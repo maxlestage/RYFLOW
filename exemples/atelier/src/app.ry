@@ -64,8 +64,8 @@ fn _pas(etat resultat) = match resultat
   Ok(sortie) -> match essai.lire(sortie)
     Err(_) -> _fautive(etat t.pas_un_ecran 0)
     Ok(pas) -> do
-      # Un essai attend, partage et copie, mais ne parle à aucun serveur.
-      [attentes autres] = partition(pas.demandes fn(d) = contains(["wait" "share" "copy"] d.method))
+      # Un essai attend, partage, copie et prend des photos, mais ne parle à aucun serveur.
+      [attentes autres] = partition(pas.demandes fn(d) = contains(["wait" "share" "copy" "photo"] d.method))
       m = {
         ..etat.marche
         etat: pas.etat

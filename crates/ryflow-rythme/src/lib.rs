@@ -402,6 +402,16 @@ fn answers(project: &Project, asks: &[(String, String, String)], screens: bool) 
                 }
                 continue;
             }
+            if ask.method == "photo" {
+                for (when, result) in [
+                    ("sans photo", "Err(\"cancelled\")"),
+                    ("quand l'appareil est plein", "Err(\"full\")"),
+                    ("avec une photo", "Ok(\"data:image/jpeg;base64,/9j/2Q==\")"),
+                ] {
+                    pages.push(after(raw, before, place, &ask, when, result));
+                }
+                continue;
+            }
             if ask.method == "run" {
                 let Some(program) = ask.body.as_str() else {
                     return Err(wrong("code.execute attend un programme, en texte".to_string()));

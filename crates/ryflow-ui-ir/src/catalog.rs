@@ -79,6 +79,8 @@ pub enum Shape {
     /// Une adresse : une page de l'application (`/profil`), un fichier du
     /// projet, ou une adresse https.
     Address,
+    /// Une image : une adresse, ou une photo reçue de `device.photo`.
+    Picture,
     /// Un nombre entre ces deux bornes, comprises.
     Number(f64, f64),
     /// Vrai ou faux.
@@ -151,8 +153,8 @@ const DISABLED: PropSpec = after("disabled", Shape::Bool);
 /// Les icônes, dessinées par la feuille de style.
 pub const ICONS: &[&str] = &[
     "plus", "minus", "check", "close", "trash", "edit", "search", "settings", "home", "list", "star", "heart", "share", "copy", "play",
-    "pause", "back", "next", "up", "down", "refresh", "download", "user", "calendar", "clock", "bell", "info", "lock", "mail", "sun",
-    "moon", "more",
+    "pause", "back", "next", "up", "down", "refresh", "download", "user", "calendar", "camera", "clock", "bell", "info", "lock", "mail",
+    "sun", "moon", "more",
 ];
 const ICON: PropSpec = after("icon", Shape::Choice(ICONS));
 const COMPACT: PropSpec = after("compact", Shape::Bool);
@@ -249,7 +251,7 @@ impl Kind {
                 &[],
             ),
             Kind::Badge => leaf("badge", const { &[needed("text", LABEL), optional("tone", Shape::Choice(TONES))] }, &[]),
-            Kind::Avatar => leaf("avatar", const { &[needed("name", LABEL), optional("source", Shape::Address)] }, &[]),
+            Kind::Avatar => leaf("avatar", const { &[needed("name", LABEL), optional("source", Shape::Picture)] }, &[]),
             Kind::Button => leaf("button", const { &[needed("label", LABEL), LOOK, ICON, COMPACT, DISABLED] }, &["press"]),
             Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address), LOOK, ICON, COMPACT] }, &[]),
             // Une description vide est permise : elle dit que l'image est décorative.
@@ -257,7 +259,7 @@ impl Kind {
                 "image",
                 const {
                     &[
-                        needed("source", Shape::Address),
+                        needed("source", Shape::Picture),
                         needed("description", Shape::Text { max: 500, empty: true }),
                         after("ratio", Shape::Choice(RATIOS)),
                     ]
@@ -270,7 +272,7 @@ impl Kind {
                     &[
                         needed("source", Shape::Address),
                         needed("description", LABEL),
-                        after("poster", Shape::Address),
+                        after("poster", Shape::Picture),
                         after("ratio", Shape::Choice(RATIOS)),
                     ]
                 },

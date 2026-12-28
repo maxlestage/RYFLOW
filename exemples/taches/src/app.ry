@@ -9,7 +9,7 @@ t = textes.t
 
 fn _ajouter(etat titre) = {..etat taches: etat.taches + [{id: etat.suivant titre: titre faite: false}] suivant: etat.suivant + 1}
 
-fn init() = fold(t.debut {screen: [] theme: "system" saisie: "" attend: false avis: "" masquer: false efface: () suivant: 1 taches: []} _ajouter)
+fn init() = fold(t.debut {screen: [] theme: "system" saisie: "" attend: false avis: "" sans_photo: () masquer: false efface: () suivant: 1 taches: []} _ajouter)
 
 fn act(etat action valeur) = match action
   "ecrire" -> {..etat saisie: take(valeur 120)}
@@ -30,6 +30,14 @@ fn act(etat action valeur) = match action
     [id note] = valeur
     {..etat taches: etat.taches |> map(fn(x) = if x.id == id then {..x note: take(note 2000)} else x)}
   end
+  # L'appareil prend ou choisit une photo ; `x.id` revient avec elle.
+  "photo" -> net.with({..etat sans_photo: ()} [device.photo("prise" valeur)])
+  "prise" -> match valeur
+    [id Ok(photo)] -> {..etat taches: etat.taches |> map(fn(x) = if x.id == id then {..x photo: photo} else x)}
+    [_ Err("cancelled")] -> etat
+    [id Err(raison)] -> {..etat sans_photo: [id (if raison == "full" then t.plein else t.pas_de_photo)]}
+  end
+  "enlever" -> {..etat taches: etat.taches |> map(fn(x) = if x.id == valeur then {..x photo: ""} else x)}
   # Une idée vient du serveur : on la demande, et la réponse revient à "recues".
   "idee" -> if etat.attend then etat else net.with({..etat attend: true avis: ""} [net.load(t.idees "recues")])
   "recues" -> match valeur
@@ -112,6 +120,19 @@ fn _liste(etat) = do
   ])
 end
 
+fn _photo(etat x) = do
+  la = _de(x "photo")
+  [
+    ..(if la == "" then [] else [ui.image(la replace(t.photo_de "\{titre\}" _nom(x)))])
+    ui.button(if la == "" then t.photo else t.autre_photo "quiet") |> ui.icon("camera") |> ui.on_press("photo" x.id) |> ui.named("photo")
+    ..(if la == "" then [] else [ui.button(t.enlever "quiet") |> ui.on_press("enlever" x.id) |> ui.named("enlever")])
+    ..(match etat.sans_photo
+      [id dit] if id == x.id -> [ui.paragraph(dit)]
+      _ -> []
+    end)
+  ]
+end
+
 fn _detail(etat x) = ui.column({gap: 16} [
   ui.nav_bar(_nom(x) [
     ui.link(t.liste "/") |> ui.icon("back") |> ui.compact()
@@ -121,6 +142,7 @@ fn _detail(etat x) = ui.column({gap: 16} [
     ui.field(t.nom x.titre) |> ui.on_change("renommer" x.id)
     ui.field(t.jour _de(x "jour")) |> ui.kind("date") |> ui.on_change("dater" x.id) |> ui.named("jour")
     ui.field(t.note _de(x "note")) |> ui.kind("long") |> ui.hint(t.note_aide) |> ui.on_change("noter" x.id) |> ui.named("note")
+    .._photo(etat x)
     ui.toggle(t.faite x.faite) |> ui.on_change("cocher" x.id)
   ])
   _barre()

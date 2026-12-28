@@ -153,6 +153,20 @@ end
 - `raison` est `"cancelled"` quand la personne referme le menu, `"unavailable"` quand l'appareil ne sait pas faire : tous les ordinateurs n'ont pas ce menu, prévoyez la copie.
 - Un navigateur n'accepte qu'à la suite d'un geste, et en https. Demandez-le depuis un bouton.
 
+## Prendre une photo
+
+```rythme
+"photo" -> net.with(etat [device.photo("prise")])
+"prise" -> match valeur
+  Ok(photo) -> {..etat photo: photo}
+  Err(_) -> etat
+end
+
+ui.image(etat.photo "Ma photo")
+```
+
+Sur un téléphone, on prend une photo ou on en choisit une ; sur un ordinateur, on choisit un fichier. Aucune permission n'est demandée d'avance : la personne choisit elle-même. La photo est réduite à 1000 pixels au plus, en JPEG, et ne quitte pas l'appareil. Elle se donne à `ui.image`, `ui.avatar` et `ui.poster`, et `keep` la garde comme le reste. `raison` est `"cancelled"`, `"unavailable"` ou `"full"` : un navigateur ne garde qu'environ 5 Mo par site, soit quelques dizaines de photos.
+
 ## Plusieurs écrans
 
 L'état porte l'adresse de l'écran, dans son champ `screen` :
@@ -288,7 +302,7 @@ ui.button("Ajouter") |> ui.icon("plus") |> ui.compact() |> ui.on_press("ajouter"
 ui.tab_bar([ui.link("Accueil" "/") |> ui.icon("home") ui.link("Réglages" "/reglages") |> ui.icon("settings")])
 ```
 
-`ui.icon` va sur un bouton, un lien ou un menu, et prend la couleur du texte. Avec `ui.compact`, on ne voit que l'icône ; l'étiquette reste obligatoire, un lecteur d'écran la lit. Les noms : `plus`, `minus`, `check`, `close`, `trash`, `edit`, `search`, `settings`, `home`, `list`, `star`, `heart`, `share`, `copy`, `play`, `pause`, `back`, `next`, `up`, `down`, `refresh`, `download`, `user`, `calendar`, `clock`, `bell`, `info`, `lock`, `mail`, `sun`, `moon`, `more`.
+`ui.icon` va sur un bouton, un lien ou un menu, et prend la couleur du texte. Avec `ui.compact`, on ne voit que l'icône ; l'étiquette reste obligatoire, un lecteur d'écran la lit. Les noms : `plus`, `minus`, `check`, `close`, `trash`, `edit`, `search`, `settings`, `home`, `list`, `star`, `heart`, `share`, `copy`, `play`, `pause`, `back`, `next`, `up`, `down`, `refresh`, `download`, `user`, `calendar`, `camera`, `clock`, `bell`, `info`, `lock`, `mail`, `sun`, `moon`, `more`.
 
 ### Un dessin
 

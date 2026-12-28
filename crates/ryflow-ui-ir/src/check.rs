@@ -81,6 +81,15 @@ pub fn is_address(text: &str) -> bool {
     !text.starts_with("//") && !text.split(['/', '?', '#']).next().unwrap_or_default().contains(':') && !text.split('/').any(|p| p == "..")
 }
 
+/// L'image d'un composant : une adresse, ou une photo que l'application a reçue.
+pub fn is_picture(text: &str) -> bool {
+    let photo = text.strip_prefix("data:image/jpeg;base64,");
+    photo.map_or_else(
+        || is_address(text),
+        |p| !p.is_empty() && p.len() <= 2_000_000 && p.bytes().all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b)),
+    )
+}
+
 /// Des réponses toutes lisibles et toutes différentes ?
 fn answers(all: &[Value]) -> Result<(), String> {
     if all.is_empty() || all.len() > 500 {
@@ -281,6 +290,8 @@ impl Checker {
             (Shape::Text { .. }, _) => Some("un texte".to_string()),
             (Shape::Address, Value::Text(t)) if is_address(t) => None,
             (Shape::Address, _) => Some("une page comme /profil, un fichier du projet ou une adresse https://".to_string()),
+            (Shape::Picture, Value::Text(t)) if is_picture(t) => None,
+            (Shape::Picture, _) => Some("un fichier du projet, une adresse https:// ou une photo de device.photo".to_string()),
             (Shape::Number(low, high), v) => match v.as_number() {
                 Some(n) if (low..=high).contains(&n) => None,
                 _ => Some(format!("un nombre de {low} à {high}")),

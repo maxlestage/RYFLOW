@@ -78,3 +78,11 @@ test "une tâche a une date et une note, une ancienne tâche n'en a pas"
   assert_eq([etat.taches[0].jour etat.taches[0].note] ["2026-12-31" "a\nb"])
   assert_eq(count(app.view(etat).children fn(x) = x.kind == "glass_card" and len(x.children) == 3) 1)
 end
+
+test "une photo va avec sa tâche, se remplace et s'enlève"
+  image = "data:image/jpeg;base64,/9j/2Q=="
+  etat = _faire(app.init() [["prise" [1 Ok(image)]] ["prise" [2 Err("cancelled")]] ["prise" [2 Err("full")]]])
+  assert_eq(etat.taches[0].photo image)
+  assert_eq([get(etat.taches[1] "photo") etat.sans_photo[0]] [None 2])
+  assert_eq(app.act(etat "enlever" 1).taches[0].photo "")
+end

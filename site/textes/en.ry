@@ -144,7 +144,7 @@ textes = {
   ]
 
   exemple_titre: "A real application, already."
-  exemple_texte: "This task list is made with RYFLOW: several screens, colours to choose from, data kept on the device, ideas fetched from a server, a list to send through the Share menu. Once opened, it also works offline. Here is everything it can do, in RYTHME."
+  exemple_texte: "This task list is made with RYFLOW: several screens, colours to choose from, data kept on the device, ideas fetched from a server, a list to send through the Share menu, a photo to add to each task. Once opened, it also works offline. Here is everything it can do, in RYTHME."
   exemple_ouvrir: "Open the application"
   atelier_titre: "And yours, from your phone."
   atelier_texte: "The workshop is a RYFLOW application for writing RYFLOW applications. Start from a template, change the screen by touch or the code, tap Try it: it runs right away, without a computer. Your applications stay on your device, and are shared with a simple link."

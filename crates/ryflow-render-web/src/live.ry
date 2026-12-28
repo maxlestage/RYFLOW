@@ -11,6 +11,9 @@ fn sure(adresse) = if adresse == "" or _trouve(adresse "[\\s\\\\]") then false
 
 fn _adresse(adresse) = if sure(adresse) then adresse else ()
 
+# Une adresse, ou une photo de `device.photo`.
+fn _image(source) = if _trouve(source "^data:image/jpeg;base64,[A-Za-z0-9+/=]+$") then source else _adresse(source)
+
 # Un texte, et rien d'autre : FACILE lirait \{raw: ...\} comme du HTML.
 fn _texte(valeur) = if type_of(valeur) == "Text" then valeur else "{valeur}"
 
@@ -132,11 +135,11 @@ fn _composant(vue vu) = do
     "avatar" -> [_avatar(vue) vu]
     "button" -> [h("button" {type: "button" .._attributs(vue) "data-retour": _retour(vue vu) disabled: _eteint(vue) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
     "link" -> [_lien(vue vu) vu]
-    "image" -> [h("img" {src: _adresse(p.source) alt: _texte(p.description) .._attributs(vue)} []) vu]
+    "image" -> [h("img" {src: _image(p.source) alt: _texte(p.description) .._attributs(vue)} []) vu]
     "video" -> [
       h("video" {
         src: _adresse(p.source)
-        poster: _adresse(unwrap_or(get(p "poster") ""))
+        poster: _image(unwrap_or(get(p "poster") ""))
         "aria-label": _texte(p.description)
         controls: true
         playsinline: true
@@ -297,7 +300,7 @@ fn _dessin(vue) = h("svg" {class: "r-drawing" viewBox: "0 0 {_centieme(vue.props
 fn _avatar(vue) = do
   p = vue.props
   match get(p "source")
-    Some(photo) -> h("img" {class: "r-avatar" src: _adresse(photo) alt: _texte(p.name) .._attributs(vue)} [])
+    Some(photo) -> h("img" {class: "r-avatar" src: _image(photo) alt: _texte(p.name) .._attributs(vue)} [])
     None -> do
       mots = split(_texte(p.name) " ") |> filter(fn(m) = m != "")
       lettres = mots |> map(fn(m) = take(m 1))
