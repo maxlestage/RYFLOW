@@ -144,9 +144,7 @@ fn shapes(all: &[Value]) -> Result<(), String> {
     // Un dégradé remplit une forme ; un trait garde une seule couleur.
     let fill = |v: &Value| match v {
         Value::List(parts) => match &parts[..] {
-            [Value::Text(kind), from, to, Value::Text(way)] => {
-                kind == "fade" && ink(from) && ink(to) && (way == "down" || way == "right")
-            }
+            [Value::Text(kind), from, to, Value::Text(way)] => kind == "fade" && ink(from) && ink(to) && (way == "down" || way == "right"),
             _ => false,
         },
         _ => ink(v),
