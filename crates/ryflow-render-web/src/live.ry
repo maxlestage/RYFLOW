@@ -109,6 +109,7 @@ fn _composant(vue vu) = do
     "field" -> _champ(vue {..vu champs: vu.champs + 1})
     "choice" -> _choix(vue {..vu champs: vu.champs + 1})
     "slider" -> _reglage(vue {..vu champs: vu.champs + 1})
+    "chart" -> [_barres(vue) vu]
     "progress" -> [_progres(vue) vu]
     "list" -> do
       [enfants apres] = _enfants(vue vu)
@@ -176,6 +177,17 @@ fn _reglage(vue vu) = do
       on_input: _quand(vue "change" fn(action) = fn(v) = _change(action lu(v)))
     } [])
   ]) vu]
+end
+
+fn _barres(vue) = do
+  points = vue.props.points
+  haut = max(points |> map(fn(x) = x[1]))
+  # En millièmes de la plus longue barre.
+  part = fn(n) = if haut > 0 then floor(n * 1000 / haut) else 0
+  h("figure" {class: "r-chart" .._attributs(vue)} [
+    h("figcaption" {} [_texte(vue.props.label)])
+    h("ul" {role: "list"} points |> map(fn([nom n]) = h("li" {style: "--part:{part(n)}"} [h("span" {} [_texte(nom)]) h("i" {} []) h("b" {} ["{_chiffre(n)}"])])))
+  ])
 end
 
 fn _progres(vue) = match get(vue.props "value")

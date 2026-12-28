@@ -93,6 +93,9 @@ fn step(reglage pas) = _regle(reglage "step" pas)
 ## Où en est un travail, de 0 à 1. Sans `valeur`, on ne sait pas quand il finira.
 fn progress(etiquette valeur = ()) = _feuille("progress" (if valeur == () then {label: etiquette} else {label: etiquette value: valeur}))
 
+## Des nombres à comparer, en barres : `[["Lundi" 12] ["Mardi" 8]]`, sans nombre négatif.
+fn chart(etiquette valeurs) = _feuille("chart" {label: etiquette points: valeurs})
+
 ## Des composants l'un sous l'autre, séparés par un trait.
 fn list(enfants) = _contenant("list" {} enfants)
 

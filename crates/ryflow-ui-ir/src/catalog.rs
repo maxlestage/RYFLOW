@@ -38,6 +38,8 @@ pub enum Kind {
     Slider,
     /// Où en est un travail.
     Progress,
+    /// Des nombres à comparer, en barres.
+    Chart,
     /// Des composants séparés par un trait.
     List,
     /// Une fenêtre par-dessus l'écran, qui attend une réponse.
@@ -65,6 +67,8 @@ pub enum Shape {
     Choice(&'static [&'static str]),
     /// Des réponses : `[["fr", "Français"], …]`, la valeur puis ce qu'on lit.
     Answers,
+    /// Des nombres et leur nom : `[["Lundi", 12], …]`.
+    Points,
 }
 
 /// Une propriété d'un composant.
@@ -132,7 +136,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 19] = [
+    pub const ALL: [Kind; 20] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
@@ -150,6 +154,7 @@ impl Kind {
         Kind::Choice,
         Kind::Slider,
         Kind::Progress,
+        Kind::Chart,
         Kind::List,
         Kind::Dialog,
     ];
@@ -250,6 +255,7 @@ impl Kind {
             ),
             // Sans `value`, on ne sait pas quand le travail finira.
             Kind::Progress => leaf("progress", const { &[needed("label", LABEL), optional("value", Shape::Number(0.0, 1.0))] }, &[]),
+            Kind::Chart => leaf("chart", const { &[needed("label", LABEL), needed("points", Shape::Points)] }, &[]),
             Kind::List => KindSpec { name: "list", props: &[], events: &[], children: true },
             Kind::Dialog => KindSpec { name: "dialog", props: const { &[needed("title", LABEL)] }, events: &["close"], children: true },
         }

@@ -104,6 +104,20 @@ fn answers(all: &[Value]) -> Result<(), String> {
     Ok(())
 }
 
+/// Des nombres à comparer : chacun a un nom, et aucun n'est négatif.
+fn points(all: &[Value]) -> Result<(), String> {
+    if all.is_empty() || all.len() > 100 {
+        return Err("de 1 à 100 nombres".to_string());
+    }
+    for point in all {
+        match point.as_point() {
+            Some((name, number)) if (0.0..=1e12).contains(&number) && !name.trim().is_empty() && name.chars().count() <= 200 => {}
+            _ => return Err(format!("un nom et un nombre positif, comme [\"Lundi\" 12], et non {}", point.to_rythme())),
+        }
+    }
+    Ok(())
+}
+
 impl Checker {
     fn add(&mut self, code: &'static str, place: &str, message: String) {
         self.problems.push(Problem { code, place: place.to_string(), message });
@@ -192,6 +206,8 @@ impl Checker {
             (Shape::Bool, _) => Some("true ou false".to_string()),
             (Shape::Answers, Value::List(all)) => answers(all).err(),
             (Shape::Answers, _) => Some("une liste de réponses, comme [[\"fr\" \"Français\"] [\"en\" \"English\"]]".to_string()),
+            (Shape::Points, Value::List(all)) => points(all).err(),
+            (Shape::Points, _) => Some("une liste de nombres, comme [[\"Lundi\" 12] [\"Mardi\" 8]]".to_string()),
             (Shape::Choice(words), Value::Text(t)) if words.contains(&t.as_str()) => None,
             (Shape::Choice(words), _) => Some(format!("un de ces mots : {}", list(words.iter().copied()))),
         };

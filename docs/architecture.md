@@ -219,6 +219,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `choice` | étiquette, réponses (`"fr"` ou `["fr" "Français"]`), la réponse choisie ou `""` ; `disabled` | `on_change` |
 | `slider` | étiquette, valeur, minimum, maximum ; `step`, `disabled` ; `act` reçoit un nombre | `on_change` |
 | `progress` | étiquette, de 0 à 1 ; sans ce nombre, une attente dont on ignore la fin | |
+| `chart` | étiquette, `[["Lundi" 12] ["Mardi" 8]]` : des nombres positifs, en barres | |
 | `list` | des composants, séparés par un trait | |
 | `dialog` | titre, des composants ; une à la fois, dans le premier composant | `on_close` |
 

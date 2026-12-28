@@ -177,6 +177,12 @@ impl Node {
         all.iter().filter_map(Value::as_answer).collect()
     }
 
+    /// Les nombres d'un graphique : leur nom, puis leur valeur.
+    pub fn points(&self) -> Vec<(&str, f64)> {
+        let Some(Value::List(all)) = self.props.get("points") else { return Vec::new() };
+        all.iter().filter_map(Value::as_point).collect()
+    }
+
     /// La fenêtre ouverte par-dessus cet écran, si ce composant en est le premier.
     pub fn dialog(&self) -> Option<&Node> {
         self.children.iter().find(|c| c.kind == Kind::Dialog)
@@ -189,6 +195,17 @@ impl Node {
 }
 
 impl Value {
+    /// Un nombre et son nom : `["Lundi", 12]`.
+    pub(crate) fn as_point(&self) -> Option<(&str, f64)> {
+        match self {
+            Value::List(pair) => match &pair[..] {
+                [Value::Text(name), number] => Some((name, number.as_number()?)),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// Cette valeur en JSON, sur une ligne.
     pub fn to_json(&self) -> String {
         serde_json::to_string(self).unwrap_or_default()

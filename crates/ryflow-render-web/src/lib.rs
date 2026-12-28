@@ -246,6 +246,17 @@ impl Writer<'_> {
                     text("label")
                 )),
             },
+            Kind::Chart => {
+                let points = n.points();
+                let most = points.iter().fold(0.0, |most: f64, (_, number)| most.max(*number));
+                self.put(&format!("<figure class=\"r-chart\"{more}><figcaption>{}</figcaption><ul role=\"list\">", text("label")));
+                for (name, number) in points {
+                    // En millièmes de la plus longue barre.
+                    let part = if most > 0.0 { (number * 1000.0 / most).floor() } else { 0.0 };
+                    self.put(&format!("<li style=\"--part:{part}\"><span>{}</span><i></i><b>{number}</b></li>", escape(name)));
+                }
+                self.put("</ul></figure>");
+            }
             Kind::List => {
                 self.put(&format!("<ul class=\"r-list\" role=\"list\"{more}>"));
                 for child in &n.children {
