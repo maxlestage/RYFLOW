@@ -47,8 +47,11 @@ fn command(words: &[&str]) -> Result<()> {
         ["check"] => {
             let project = open()?;
             let document = ryflow_rythme::interface(&project)?;
-            let tried = ryflow_rythme::try_actions(&project, &document)?;
-            println!("✓ {} : {} composants, {tried} action(s) essayée(s), aucun problème", project.manifest.app.name, document.len());
+            let tour = ryflow_rythme::tour(&project, &document)?;
+            println!(
+                "✓ {} : {} écran(s), {} composants, {} action(s) essayée(s), aucun problème",
+                project.manifest.app.name, tour.screens, tour.nodes, tour.actions
+            );
         }
         ["init"] => return init(),
         ["lint"] => return lint(),
@@ -117,7 +120,7 @@ fn lint() -> Result<()> {
         ));
     }
     let document = ryflow_rythme::interface(&project)?;
-    ryflow_rythme::try_actions(&project, &document)?;
+    ryflow_rythme::tour(&project, &document)?;
     advice.extend(document.advice().iter().map(|a| format!("{} {a}", ryflow_rythme::APP_PATH)));
     if !document.events().is_empty() && !ryflow_rythme::is_live(&project)? {
         advice.push(format!("{} : l'écran lance des actions, mais rien ne les reçoit : ajoutez `init` et `act`", ryflow_rythme::APP_PATH));

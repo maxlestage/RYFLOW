@@ -19,8 +19,8 @@ pub fn build(project: &Project) -> Result<PathBuf> {
         Theme::Light => Some("light"),
         Theme::Dark => Some("dark"),
     };
-    let addresses = live::build(project)?;
-    let live = addresses.as_ref().map(|(program, script)| Live { program, script });
+    let files = live::build(project)?;
+    let live = files.as_ref().map(|f| Live { program: &f.program, script: &f.script, screens: f.screens });
     let html = ryflow_render_web::page(&document, &Page { title: &app.name, language: &app.language, theme, live });
     let assets = project.root().join(FOLDER).join("assets");
     if assets.exists() {

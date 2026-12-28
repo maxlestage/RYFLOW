@@ -9,8 +9,8 @@ use std::fmt::Write;
 
 const STYLE: &str = include_str!("style.css");
 
-/// Le même rendu en RYTHME, pour le navigateur : `ecran(vue)` donne la vue
-/// d'un îlot de FACILE, dont chaque message est `[action valeur]`.
+/// Le même rendu en RYTHME, pour le navigateur : `ecran(vue actuel)` donne la vue
+/// d'un îlot de FACILE, dont chaque message est `[action valeur]`, et `[:lien ()]` pour un lien touché.
 pub const LIVE: &str = include_str!("live.ry");
 
 /// Ce qui rend une page vivante, à côté d'elle.
@@ -20,6 +20,9 @@ pub struct Live<'a> {
     pub program: &'a str,
     /// L'adresse du script de FACILE.
     pub script: &'a str,
+    /// A-t-elle plusieurs écrans ? Leur adresse suit alors un `#`, que tout
+    /// hébergement laisse au navigateur.
+    pub screens: bool,
 }
 
 /// Ce qui entoure l'écran.
@@ -38,7 +41,7 @@ pub struct Page<'a> {
 /// Une page HTML entière.
 pub fn page(document: &Document, page: &Page<'_>) -> String {
     let mut body = String::new();
-    let mut writer = Writer { out: &mut body, titled: false, inputs: 0 };
+    let mut writer = Writer { out: &mut body, titled: false, inputs: 0, screens: page.live.is_some_and(|l| l.screens) };
     writer.node(document.root());
     let script = match &page.live {
         Some(live) => {
@@ -78,6 +81,7 @@ struct Writer<'a> {
     out: &'a mut String,
     titled: bool,
     inputs: usize,
+    screens: bool,
 }
 
 impl Writer<'_> {
@@ -88,14 +92,27 @@ impl Writer<'_> {
             Kind::Column => self.container("r-column", n, &more),
             Kind::Row => self.container("r-row", n, &more),
             Kind::GlassCard => self.container("r-glass", n, &more),
+            Kind::TabBar => {
+                self.put(&format!("<nav class=\"r-tabs\"{more}>"));
+                n.children.iter().for_each(|c| self.node(c));
+                self.put("</nav>");
+            }
             Kind::Heading => {
                 // Un seul titre principal par page : le premier.
-                let tag = if std::mem::replace(&mut self.titled, true) { "h2" } else { "h1" };
-                self.put(&format!("<{tag}{more}>{}</{tag}>", text("text")));
+                // Il reçoit le focus à l'arrivée sur un écran, pour les lecteurs d'écran.
+                let first = !std::mem::replace(&mut self.titled, true);
+                let (tag, focus) = if first { ("h1", " tabindex=\"-1\"") } else { ("h2", "") };
+                self.put(&format!("<{tag}{focus}{more}>{}</{tag}>", text("text")));
             }
             Kind::Paragraph => self.put(&format!("<p{more}>{}</p>", text("text"))),
             Kind::Button => self.put(&format!("<button type=\"button\"{more}>{}</button>", text("label"))),
-            Kind::Link => self.put(&format!("<a href=\"{}\"{more}>{}</a>", text("to"), text("label"))),
+            Kind::Link => {
+                let inside = self.screens && n.text("to").starts_with('/');
+                let mark = if inside { "#" } else { "" };
+                // Le premier écran est à l'adresse `/`.
+                let current = if inside && n.text("to").chars().all(|c| c == '/') { " aria-current=\"page\"" } else { "" };
+                self.put(&format!("<a href=\"{mark}{}\"{current}{more}>{}</a>", text("to"), text("label")));
+            }
             Kind::Image => self.put(&format!("<img src=\"{}\" alt=\"{}\"{more}>", text("source"), text("description"))),
             Kind::Field => {
                 self.inputs += 1;

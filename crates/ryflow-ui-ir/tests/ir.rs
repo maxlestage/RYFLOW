@@ -26,6 +26,8 @@ fn chaque_probleme_a_son_code() {
         (r#"{"kind":"column","id":"a b"}"#, "UI006"),
         (r#"{"kind":"column","id":"a","children":[{"kind":"row","id":"a"}]}"#, "UI007"),
         (r#"{"kind":"heading","props":{"text":"a"},"children":[{"kind":"row"}]}"#, "UI010"),
+        (r#"{"kind":"tab_bar","children":[{"kind":"link","props":{"label":"a","to":"/"}}]}"#, "UI011"),
+        (r#"{"kind":"column","children":[{"kind":"tab_bar","children":[{"kind":"row"}]}]}"#, "UI011"),
     ] {
         assert_eq!(codes(json), [code], "{json}");
     }

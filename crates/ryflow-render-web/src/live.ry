@@ -1,4 +1,4 @@
-# Le rendu Web de RYFLOW, en RYTHME : `ecran(vue)` donne la vue d'un îlot de
+# Le rendu Web de RYFLOW, en RYTHME : `ecran(vue actuel)` donne la vue d'un îlot de
 # FACILE. La même page que celle de src/lib.rs : un test compare les deux.
 
 fn _trouve(texte motif) = find_all(texte motif) != []
@@ -45,6 +45,23 @@ fn _attributs(vue) = {
   style: _style(vue.props)
 }
 
+## L'écran qu'une adresse désigne : "#/tache/3" donne ["tache" "3"].
+fn lire(ancre) = if starts_with(ancre "#/") then drop(split(ancre "/") 1) |> filter(fn(x) = x != "") |> map(fn(x) = unwrap_or(url_decode(x) x)) else []
+
+## L'adresse d'un écran, l'inverse de `lire`.
+fn ecrire(ecran) = "#/" + join(ecran |> map(url_encode) "/")
+
+fn _lien(vue vu) = do
+  p = vue.props
+  interne = vu.actuel != () and starts_with(p.to "/") and _sure(p.to)
+  h("a" {
+    href: if interne then "#" + p.to else _adresse(p.to)
+    "aria-current": if interne and lire("#" + p.to) == vu.actuel then "page" else ()
+    .._attributs(vue)
+    on_click: if interne then [:lien ()] else ()
+  } [_texte(p.label)])
+end
+
 # Un composant, puis ce que les suivants doivent savoir : le premier titre
 # est le principal, et les champs sans nom sont numérotés.
 fn _composant(vue vu) = do
@@ -53,10 +70,11 @@ fn _composant(vue vu) = do
     "column" -> _contenant("r-column" vue vu)
     "row" -> _contenant("r-row" vue vu)
     "glass_card" -> _contenant("r-glass" vue vu)
-    "heading" -> [h(if vu.titre then "h2" else "h1" _attributs(vue) [_texte(p.text)]) {..vu titre: true}]
+    "tab_bar" -> [h("nav" {class: "r-tabs" .._attributs(vue)} vue.children |> map(fn(lien) = _lien(lien vu))) vu]
+    "heading" -> [(if vu.titre then h("h2" _attributs(vue) [_texte(p.text)]) else h("h1" {tabindex: "-1" .._attributs(vue)} [_texte(p.text)])) {..vu titre: true}]
     "paragraph" -> [h("p" _attributs(vue) [_texte(p.text)]) vu]
     "button" -> [h("button" {type: "button" .._attributs(vue) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
-    "link" -> [h("a" {href: _adresse(p.to) .._attributs(vue)} [_texte(p.label)]) vu]
+    "link" -> [_lien(vue vu) vu]
     "image" -> [h("img" {src: _adresse(p.source) alt: _texte(p.description) .._attributs(vue)} []) vu]
     "field" -> _champ(vue {..vu champs: vu.champs + 1})
     _ -> [h("label" {class: "r-toggle"} [
@@ -88,4 +106,6 @@ fn _contenant(classe vue vu) = do
   [h("div" {class: classe .._attributs(vue)} enfants) apres]
 end
 
-fn ecran(vue) = _composant(vue {titre: false champs: 0})[0]
+## La vue d'un écran. `actuel` est son adresse, comme ["tache" "3"], ou ()
+## pour une application qui n'en a qu'un.
+fn ecran(vue actuel) = _composant(vue {titre: false champs: 0 actuel: actuel})[0]

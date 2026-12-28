@@ -14,7 +14,7 @@ textes = {
   dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Étapes"]]
 
   # Ouverture
-  etat: "En conception, phase 1 sur 7"
+  etat: "En conception, phases 1 et 2 sur 7"
   accroche: "Un langage. Un framework. Trois plateformes. Un seul atelier."
   chapeau: "RYFLOW part d'un projet vide et va jusqu'à l'application distribuée. Vous l'écrivez en RYTHME ou vous la dessinez : c'est le même projet."
   essayer: "Essayer le Studio"
@@ -167,7 +167,7 @@ textes = {
 
   # Ligne de commande
   exemple_titre: "Une vraie application, déjà."
-  exemple_texte: "Cette liste de tâches est faite avec RYFLOW. Tout son comportement tient dans ces lignes de RYTHME, et l'écran suit l'état. Ouvrez-la : elle marche sur votre téléphone."
+  exemple_texte: "Cette liste de tâches est faite avec RYFLOW : plusieurs écrans, des données gardées sur l'appareil, le bouton Retour qui marche. Voici tout ce qu'elle sait faire, en RYTHME."
   exemple_ouvrir: "Ouvrir l'application"
   pied_exemple: "Exemple à essayer"
 

@@ -36,7 +36,7 @@ fn un_projet_neuf_marche_de_bout_en_bout() -> Outcome {
         let (ok, said) = ryflow(&project, words)?;
         assert!(ok, "{words:?} : {said}");
     }
-    assert!(fs::read_to_string(project.join("build/web/index.html"))?.contains("<h1>Bonjour</h1>"));
+    assert!(fs::read_to_string(project.join("build/web/index.html"))?.contains("<h1 tabindex=\"-1\">Bonjour</h1>"));
     Ok(())
 }
 
@@ -50,6 +50,7 @@ fn le_code_reecrit_donne_la_meme_interface() -> Outcome {
   ui.heading("Guillemets \" accolades \{x\} barre \\ é 日本 \n ligne")
   ui.row({} [ui.field("Nom") |> ui.on_change("nommer") ui.field("Ville" "") |> ui.on_submit("aller") ui.toggle("Oui" false) |> ui.on_change("cocher" 3)])
   ui.glass_card({material: :liquid opacity: 0.25} [ui.image("assets/a.png" "") ui.link("Site" "https://exemple.fr/?a=1&b=2")])
+  ui.tab_bar([ui.link("Un" "/") ui.link("Deux" "/deux" "main")])
   ui.button("Aller" "quiet") |> ui.on_press("aller" "là \"bas\"") |> ui.named("aller")
   ui.paragraph("")
 ])"#,
@@ -90,9 +91,9 @@ fn dev_sert_puis_refait_la_page() -> Outcome {
     let mut command = Command::new(env!("CARGO_BIN_EXE_ryflow"));
     command.args(["dev", "--port", &port.to_string()]).current_dir(&project).stdout(Stdio::null()).stderr(Stdio::null());
     let mut dev = command.spawn()?;
-    let first = wait_for(port, "<h1>Bonjour</h1>");
+    let first = wait_for(port, "<h1 tabindex=\"-1\">Bonjour</h1>");
     write_view(&project, "ui.heading(\"Changé\")")?;
-    let second = wait_for(port, "<h1>Changé</h1>");
+    let second = wait_for(port, "<h1 tabindex=\"-1\">Changé</h1>");
     Command::new("kill").arg(dev.id().to_string()).status()?;
     let ended = dev.wait()?;
     assert!(first, "la première page");
@@ -188,8 +189,37 @@ fn view(etat) = ui.column({gap: etat.n align: "center"} [
 titre = 7
 "#,
     )?;
+    same_page(&project)
+}
+
+#[test]
+fn plusieurs_ecrans_redessinent_la_meme_page() -> Outcome {
+    let project = project("ecrans")?;
+    fs::write(
+        project.join("src/app.ry"),
+        r#"use ryflow/ui
+fn init() = {screen: []}
+fn act(etat action valeur) = match action
+  "ouvrir" -> {..etat screen: ["fiche" valeur]}
+end
+fn view(etat) = ui.column({} [
+  ui.heading("{etat.screen}")
+  ui.button("Ouvrir") |> ui.on_press("ouvrir" 3)
+  ui.link("Fiche" "/fiche/l%C3%A9a" "quiet") ui.link("Ici" "/") ui.link("Dehors" "https://exemple.fr")
+  ui.tab_bar([ui.link("Un" "/") ui.link("Deux" "/deux")])
+])
+"#,
+    )?;
+    same_page(&project)?;
+    let (_, said) = ryflow(&project, &["check"])?;
+    assert!(said.contains("3 écran(s)") && said.contains("3 action(s)"), "{said}");
+    Ok(())
+}
+
+/// La page écrite par RYFLOW et celle que FACILE calcule avec l'îlot.
+fn same_page(project: &Path) -> Outcome {
     for words in [&["check"][..], &["build"]] {
-        let (ok, said) = ryflow(&project, words)?;
+        let (ok, said) = ryflow(project, words)?;
         assert!(ok, "{said}");
     }
     let inside = |html: &str| {
@@ -200,7 +230,7 @@ titre = 7
     let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
     let mut facile = Command::new("facile")
         .args(["serve", "build/live"])
-        .current_dir(&project)
+        .current_dir(project)
         .env("PORT", port.to_string())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -209,6 +239,30 @@ titre = 7
     facile.kill()?;
     facile.wait()?;
     assert_eq!(served?.as_deref().and_then(inside), Some(written));
+    Ok(())
+}
+
+#[test]
+fn la_visite_trouve_les_ecrans_casses() -> Outcome {
+    let project = project("visite")?;
+    fs::remove_file(project.join("tests/app_test.ry"))?;
+    let app = |view: &str, screen: &str| {
+        format!(
+            "use ryflow/ui\nfn init() = {{screen: {screen}}}\nfn act(etat action valeur) = etat\nfn _page(liens) = ui.column({{}} liens)\nfn view(etat) = match etat.screen\n{view}\nend\n"
+        )
+    };
+    let link = |to: &str| format!("  [] -> _page([ui.link(\"a\" \"{to}\")])");
+    for (code, expected) in [
+        (app(&format!("{}\n  _ -> _page([ui.button(\"\")])", link("/")), "[]"), "à une adresse inconnue"),
+        (app(&link("/"), "[]"), "à une adresse inconnue"),
+        (app(&format!("{}\n  [\"un\" x] -> ui.heading(1 / 0)\n  _ -> _page([])", link("/un/b%20c")), "[]"), "à l'adresse /un/b%20c"),
+        (app(&format!("{}\n  _ -> _page([])", link("/")), "[\"un\"]"), "elle vaut `[]`"),
+        (app(&format!("{}\n  _ -> _page([])\nend\nfn keep(etat) = match etat\n  _ -> etat", link("/")), "[]"), "il ne se garde pas"),
+    ] {
+        fs::write(project.join("src/app.ry"), &code)?;
+        let (ok, said) = ryflow(&project, &["check"])?;
+        assert!(!ok && said.contains(expected), "{expected} :\n{code}\n{said}");
+    }
     Ok(())
 }
 

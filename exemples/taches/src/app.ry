@@ -7,7 +7,7 @@ t = textes.t
 
 fn _ajouter(etat titre) = {..etat taches: etat.taches + [{id: etat.suivant titre: titre faite: false}] suivant: etat.suivant + 1}
 
-fn init() = fold(t.debut {saisie: "" masquer: false suivant: 1 taches: []} _ajouter)
+fn init() = fold(t.debut {screen: [] saisie: "" masquer: false suivant: 1 taches: []} _ajouter)
 
 fn act(etat action valeur) = match action
   "ecrire" -> {..etat saisie: take(valeur 120)}
@@ -16,7 +16,12 @@ fn act(etat action valeur) = match action
     [id faite] = valeur
     {..etat taches: etat.taches |> map(fn(x) = if x.id == id then {..x faite: faite} else x)}
   end
-  "supprimer" -> {..etat taches: etat.taches |> filter(fn(x) = x.id != valeur)}
+  "renommer" -> do
+    [id titre] = valeur
+    {..etat taches: etat.taches |> map(fn(x) = if x.id == id then {..x titre: take(titre 120)} else x)}
+  end
+  # Changer `screen` change d'écran : la tâche supprimée laisse la place à la liste.
+  "supprimer" -> {..etat screen: [] taches: etat.taches |> filter(fn(x) = x.id != valeur)}
   "masquer" -> {..etat masquer: valeur}
   _ -> fail("action inconnue : {action}")
 end
@@ -25,12 +30,16 @@ fn keep(etat) = {taches: etat.taches suivant: etat.suivant masquer: etat.masquer
 
 fn _reste(n) = replace(t.reste[min(n 2)] "\{n\}" "{n}")
 
+fn _barre() = ui.tab_bar([ui.link(t.titre "/") ui.link(t.apropos "/apropos")])
+
+fn _nom(x) = if trim(x.titre) == "" then t.sans_nom else x.titre
+
 fn _tache(x) = ui.glass_card({gap: 8 padding: 14 radius: 24} [
-  ui.toggle(x.titre x.faite) |> ui.on_change("cocher" x.id)
-  ui.button(t.supprimer "quiet") |> ui.on_press("supprimer" x.id)
+  ui.toggle(_nom(x) x.faite) |> ui.on_change("cocher" x.id)
+  ui.link(replace(t.detail "\{titre\}" _nom(x)) "/tache/{x.id}" "quiet")
 ])
 
-fn view(etat) = do
+fn _liste(etat) = do
   visibles = etat.taches |> filter(fn(x) = not (etat.masquer and x.faite))
   ui.column({gap: 16} [
     ui.heading(t.titre)
@@ -39,7 +48,29 @@ fn view(etat) = do
     ui.button(t.ajouter) |> ui.on_press("ajouter") |> ui.named("ajouter")
     ui.toggle(t.restantes etat.masquer) |> ui.on_change("masquer")
     ..(if visibles == [] then [ui.paragraph(t.vide)] else visibles |> map(_tache))
-    ui.paragraph(t.pied)
-    ui.link(t.retour t.adresse)
+    _barre()
   ])
+end
+
+fn _detail(x) = ui.column({gap: 16} [
+  ui.heading(_nom(x))
+  ui.glass_card({gap: 12} [
+    ui.field(t.nom x.titre) |> ui.on_change("renommer" x.id)
+    ui.toggle(t.faite x.faite) |> ui.on_change("cocher" x.id)
+  ])
+  ui.link(t.liste "/" "main")
+  ui.button(t.supprimer "quiet") |> ui.on_press("supprimer" x.id) |> ui.named("supprimer")
+  _barre()
+])
+
+fn _message(titre texte) = ui.column({gap: 16} [ui.heading(titre) ui.paragraph(texte) ui.link(t.liste "/" "main") _barre()])
+
+fn view(etat) = match etat.screen
+  [] -> _liste(etat)
+  ["tache" id] -> match find(etat.taches fn(x) = "{x.id}" == id)
+    Some(x) -> _detail(x)
+    None -> _message(t.introuvable t.introuvable_texte)
+  end
+  ["apropos"] -> ui.column({gap: 16} [ui.heading(t.apropos) ui.paragraph(t.pied) ui.link(t.retour t.adresse) _barre()])
+  _ -> _message(t.introuvable t.introuvable_texte)
 end

@@ -12,7 +12,7 @@ textes = {
   langues: "Choose a language"
   dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Roadmap"]]
 
-  etat: "In design, phase 1 of 7"
+  etat: "In design, phases 1 and 2 of 7"
   accroche: "One language. One framework. Three platforms. One workshop."
   chapeau: "RYFLOW starts from an empty project and goes all the way to a shipped app. Write it in RYTHME or draw it: it is the same project."
   essayer: "Try the Studio"
@@ -156,7 +156,7 @@ textes = {
   ]
 
   exemple_titre: "A real application, already."
-  exemple_texte: "This task list is made with RYFLOW. All its behaviour fits in these lines of RYTHME, and the screen follows the state. Open it: it runs on your phone."
+  exemple_texte: "This task list is made with RYFLOW: several screens, data kept on the device, a Back button that works. Here is everything it can do, in RYTHME."
   exemple_ouvrir: "Open the application"
   pied_exemple: "Example to try"
 

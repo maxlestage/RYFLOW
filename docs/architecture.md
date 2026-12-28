@@ -38,7 +38,28 @@ Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du
 - Le code réécrit depuis l'UI IR redonne exactement la même UI IR : un test le vérifie. L'éditeur visuel reposera dessus.
 
 - Ce que `keep` rend est écrit dans le navigateur (`localStorage`, sous l'identifiant de l'application) dès qu'il change, et revient dans l'état à l'ouverture. Un champ que `init` n'a plus, ou d'une autre sorte, est laissé. `ryflow check` vérifie que tout pourra revenir.
-- `ryflow check` lance une fois chaque action du premier écran et vérifie l'écran qui suit.
+- `ryflow check` visite l'application : il suit les liens d'écran en écran (200 au plus), lance une fois chaque action de chacun et vérifie ce qui suit.
+
+## Plusieurs écrans
+
+L'état porte l'adresse de l'écran, dans son champ `screen` :
+
+```rythme
+fn init() = {screen: [] taches: []}
+
+fn view(etat) = match etat.screen
+  [] -> _liste(etat)
+  ["tache" id] -> _detail(etat id)
+  _ -> _introuvable()
+end
+```
+
+- Un lien y mène : `ui.link("Ouvrir" "/tache/3")` donne `["tache" "3"]`. Ce sont toujours des textes : comparez `"{x.id}"` à `id`.
+- Une action aussi : `{..etat screen: []}` revient au premier écran.
+- L'adresse de la page suit, après un `#` : elle se partage, se recharge, et les boutons Retour et Avancer marchent, sur n'importe quel hébergement.
+- N'importe qui peut écrire n'importe quelle adresse : il faut un dernier cas `_ -> ...`, que `ryflow check` essaie.
+- Un lien mène en haut de l'écran et donne le focus à son titre ; le bouton Retour rend la place d'avant.
+- `screen` ne se garde pas avec `keep`.
 
 ## Une application dans le navigateur
 
@@ -63,9 +84,10 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | --- | --- | --- |
 | `column`, `row` | `gap` et `padding` (0 à 400), `align` (start, center, end, stretch) | |
 | `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200) | |
+| `tab_bar` | des liens : les écrans principaux, en bas ; une par écran, dans le premier composant | |
 | `heading`, `paragraph` | texte | |
 | `button` | étiquette, `"quiet"` au choix | `on_press` |
-| `link` | étiquette, adresse | |
+| `link` | étiquette, adresse ; `"main"` ou `"quiet"` au choix, pour la forme d'un bouton | |
 | `image` | fichier, description | |
 | `field` | étiquette, contenu au choix | `on_change`, `on_submit` |
 | `toggle` | étiquette, `true` ou `false` | `on_change` |
@@ -86,6 +108,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | UI008 | plus de 48 niveaux |
 | UI009 | plus de 10 000 composants |
 | UI010 | ce composant ne contient rien |
+| UI011 | `tab_bar` mal placée, ou qui contient autre chose que des liens |
 
 `ryflow lint` ajoute des conseils, qui n'arrêtent rien :
 
@@ -113,4 +136,4 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 
 - Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `init`, `dev`, `check`, `lint`, `test`, `build`, `ir`, `clean` et `doctor`, cette page.
 - Reste : les dépendances et les thèmes dans `project.ryflow`, l'usage des permissions et des profils (lus et vérifiés, sans effet pour l'instant).
-- Phase 2 : les actions des boutons, l'état et la navigation. Les actions et l'état marchent ; les données gardées aussi ; restent la navigation et appeler un serveur.
+- Phase 2 : les actions des boutons, l'état et la navigation. Tout cela marche, et les données gardées aussi ; reste à appeler un serveur.

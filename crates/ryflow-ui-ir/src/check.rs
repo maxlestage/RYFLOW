@@ -1,4 +1,4 @@
-use crate::{Node, PropSpec, Shape, Value};
+use crate::{Kind, Node, PropSpec, Shape, Value};
 use std::collections::HashSet;
 use std::fmt;
 
@@ -43,6 +43,7 @@ struct Checker {
     problems: Vec<Problem>,
     ids: HashSet<String>,
     nodes: usize,
+    tabs: bool,
 }
 
 pub(crate) fn check(root: &Node) -> Vec<Problem> {
@@ -120,6 +121,14 @@ impl Checker {
         }
         if !spec.children && !node.children.is_empty() {
             self.add("UI010", &place, format!("{} ne peut pas contenir d'autres composants", spec.name));
+        }
+        if node.kind == Kind::TabBar {
+            if depth != 2 || std::mem::replace(&mut self.tabs, true) {
+                self.add("UI011", &place, "une seule tab_bar par écran, directement dans son premier composant".to_string());
+            }
+            if node.children.is_empty() || node.children.iter().any(|c| c.kind != Kind::Link) {
+                self.add("UI011", &place, "une tab_bar ne contient que des liens : ui.link(\"Accueil\" \"/\")".to_string());
+            }
         }
         for (i, child) in node.children.iter().enumerate() {
             self.node(child, format!("{place} > {}[{i}]", child.kind.spec().name), depth + 1);

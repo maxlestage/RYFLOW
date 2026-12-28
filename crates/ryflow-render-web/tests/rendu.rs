@@ -20,7 +20,7 @@ fn semantique() -> Result<(), Vec<Problem>> {
     for part in [
         "<html lang=\"fr\" data-theme=\"dark\">",
         "<title>A &amp; &lt;b&gt;</title>",
-        "<div class=\"r-column\" style=\"--gap:8\"><h1>Un</h1><h2>Deux</h2>",
+        "<div class=\"r-column\" style=\"--gap:8\"><h1 tabindex=\"-1\">Un</h1><h2>Deux</h2>",
         "<button type=\"button\" id=\"envoyer\">Envoyer</button>",
         "<label>Nom<input name=\"champ_1\"></label>",
     ] {

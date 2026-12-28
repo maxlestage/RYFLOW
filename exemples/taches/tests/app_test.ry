@@ -22,3 +22,13 @@ test "supprimer ne touche que la tâche voulue"
   etat = _faire(app.init() [["supprimer" 1] ["ecrire" "Autre"] ["ajouter" ()]])
   assert_eq(etat.taches |> map(fn(x) = x.id) [2 3])
 end
+
+test "chaque tâche a son écran, et une adresse inconnue le dit"
+  titre = fn(adresse) = app.view({..app.init() screen: adresse}).children[0].props.text
+  assert_eq(titre(["tache" "2"]) app.init().taches[1].titre)
+  assert_eq(titre(["tache" "99"]) titre(["ailleurs"]))
+end
+
+test "supprimer ramène à la liste"
+  assert_eq(app.act({..app.init() screen: ["tache" "1"]} "supprimer" 1).screen [])
+end

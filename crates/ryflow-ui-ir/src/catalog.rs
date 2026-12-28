@@ -10,6 +10,8 @@ pub enum Kind {
     Row,
     /// Un panneau de verre, avec son repli opaque.
     GlassCard,
+    /// Les écrans principaux, en bas de l'application.
+    TabBar,
     /// Un titre.
     Heading,
     /// Un paragraphe.
@@ -89,14 +91,17 @@ const LABEL: Shape = Shape::Text { max: 200, empty: false };
 const GAP: PropSpec = optional("gap", Shape::Number(0.0, 400.0));
 const PADDING: PropSpec = optional("padding", Shape::Number(0.0, 400.0));
 const ALIGN: PropSpec = optional("align", Shape::Choice(&["start", "center", "end", "stretch"]));
+/// L'allure d'un bouton : principale ou discrète. Un lien qui en a une prend cette forme.
+const LOOK: PropSpec = optional("look", Shape::Choice(&["main", "quiet"]));
 const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "vibrant", "adaptive", "solid"];
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 10] = [
+    pub const ALL: [Kind; 11] = [
         Kind::Column,
         Kind::Row,
         Kind::GlassCard,
+        Kind::TabBar,
         Kind::Heading,
         Kind::Paragraph,
         Kind::Button,
@@ -129,12 +134,11 @@ impl Kind {
                 events: &[],
                 children: true,
             },
+            Kind::TabBar => KindSpec { name: "tab_bar", props: &[], events: &[], children: true },
             Kind::Heading => leaf("heading", const { &[needed("text", LABEL)] }, &[]),
             Kind::Paragraph => leaf("paragraph", const { &[needed("text", Shape::Text { max: 10_000, empty: true })] }, &[]),
-            Kind::Button => {
-                leaf("button", const { &[needed("label", LABEL), optional("look", Shape::Choice(&["main", "quiet"]))] }, &["press"])
-            }
-            Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address)] }, &[]),
+            Kind::Button => leaf("button", const { &[needed("label", LABEL), LOOK] }, &["press"]),
+            Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address), LOOK] }, &[]),
             // Une description vide est permise : elle dit que l'image est décorative.
             Kind::Image => leaf(
                 "image",

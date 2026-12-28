@@ -21,46 +21,68 @@ use client/app
 
 app(\"RYFLOW\") |> on_get(\"/\" fn(req) = page({title: \"RYFLOW\"} [island(app.component {})]))
 ";
+/// L'îlot autour de l'application, après `_cle`, `_garder` et `_ecrans`.
+///
+/// Au retour des données gardées, un champ inconnu de `init`, ou d'une autre
+/// sorte, est laissé : il vient d'une autre version de l'application.
 const COMPONENT: &str = "
-fn init(props) = {etat: _app.init()}
-
-fn update(monde message) = match message
-  [action valeur] -> {etat: _app.act(monde.etat action valeur)}
-end
-
-fn view(monde) = _rendu.ecran(_app.view(monde.etat))
-
-component = {name: \"app\" init update view}
-";
-
-/// La même, qui garde sur l'appareil les champs que donne `keep`. Au retour,
-/// un champ inconnu de `init`, ou d'une autre sorte, est laissé : il vient
-/// d'une autre version de l'application.
-const KEEPING: &str = "
 fn _revenu(etat garde) = fold(entries(garde) etat fn(e [nom valeur]) = match get(e nom)
   Some(avant) if type_of(avant) == type_of(valeur) -> put(e nom valeur)
   _ -> e
 end)
 
-fn init(props) = with_effects({etat: _app.init()} [load(_cle fn(garde) = [:garde garde])])
+# Une adresse ne porte que des textes : \"3\" et 3 sont le même écran.
+fn _net(etat) = if _ecrans then {..etat screen: etat.screen |> map(fn(x) = \"{x}\")} else etat
+
+fn init(props) = with_effects({etat: _app.init() lien: false neuf: false} [
+  ..(if _cle == () then [] else [load(_cle fn(garde) = [:garde garde])])
+  ..(if _ecrans then [location(fn(lieu) = [:lieu lieu.hash])] else [])
+])
 
 fn update(monde message) = match message
-  [:garde Some(garde)] -> if type_of(garde) == \"Record\" then {etat: _revenu(monde.etat garde)} else monde
+  [:garde Some(garde)] -> if type_of(garde) == \"Record\" then {..monde etat: _revenu(monde.etat garde)} else monde
   [:garde None] -> monde
+  [:lien _] -> {..monde lien: true}
+  [:lieu ancre] -> do
+    ecran = _rendu.lire(ancre)
+    if ecran == monde.etat.screen then {..monde lien: false} else with_effects(
+      {etat: {..monde.etat screen: ecran} lien: false neuf: true}
+      # Un lien touché mène en haut ; le bouton Retour rend la place d'avant.
+      (if monde.lien then [focus(\"h1\")] else [])
+    )
+  end
   [action valeur] -> do
-    etat = _app.act(monde.etat action valeur)
-    if _app.keep(etat) == _app.keep(monde.etat) then {etat: etat} else with_effects({etat: etat} [save(_cle _app.keep(etat))])
+    etat = _net(_app.act(monde.etat action valeur))
+    bouge = _ecrans and etat.screen != monde.etat.screen
+    with_effects({etat: etat lien: false neuf: monde.neuf or bouge} [
+      ..(if _garder(etat) == _garder(monde.etat) then [] else [save(_cle _garder(etat))])
+      ..(if bouge then [navigate(_rendu.ecrire(etat.screen) {reload: false}) focus(\"h1\")] else [])
+    ])
   end
 end
 
-fn view(monde) = _rendu.ecran(_app.view(monde.etat))
+# Chaque écran a sa clé : rien n'y reste de l'écran d'avant.
+fn view(monde) = do
+  vue = _rendu.ecran(_app.view(monde.etat) (if _ecrans then monde.etat.screen else ()))
+  if monde.neuf then {..vue attrs: {..vue.attrs key: _rendu.ecrire(monde.etat.screen) \"data-neuf\": \"\"}} else vue
+end
 
 component = {name: \"app\" init update view}
 ";
 
-/// Écrit ce qui rend la page vivante, et donne les adresses du programme et
-/// du script ; rien pour une application qui ne réagit pas.
-pub fn build(project: &Project) -> Result<Option<(String, String)>> {
+/// Ce qu'il faut écrire dans la page pour qu'elle vive.
+pub struct Files {
+    /// L'adresse du programme.
+    pub program: String,
+    /// L'adresse du script.
+    pub script: String,
+    /// L'application a-t-elle plusieurs écrans ?
+    pub screens: bool,
+}
+
+/// Écrit ce qui rend la page vivante, et ce que la page doit en
+/// savoir ; rien pour une application qui ne réagit pas.
+pub fn build(project: &Project) -> Result<Option<Files>> {
     let folder = project.root().join(web::FOLDER).join(FOLDER);
     if !ryflow_rythme::is_live(project)? {
         if folder.exists() {
@@ -68,14 +90,15 @@ pub fn build(project: &Project) -> Result<Option<(String, String)>> {
         }
         return Ok(None);
     }
-    let component = if ryflow_rythme::keeps(project)? {
+    let screens = ryflow_rythme::has_screens(project)?;
+    let (key, keep) = if ryflow_rythme::keeps(project)? {
         // L'identifiant ne contient que des lettres, des chiffres et des points.
-        format!("\n_cle = \"{}\"\n{KEEPING}", project.manifest.app.id)
+        (format!("\"{}\"", project.manifest.app.id), "_app.keep(etat)")
     } else {
-        COMPONENT.to_string()
+        ("()".to_string(), "()")
     };
     let program = format!(
-        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran}}\nend\n{component}",
+        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire}}\nend\n\n_cle = {key}\n_ecrans = {screens}\nfn _garder(etat) = {keep}\n{COMPONENT}",
         ryflow_rythme::bundle(project)?,
         ryflow_render_web::LIVE
     );
@@ -96,7 +119,7 @@ pub fn build(project: &Project) -> Result<Option<(String, String)>> {
         let path = folder.join(name);
         fs::write(&path, bytes).map_err(|e| Error::io(&path, e))?;
     }
-    Ok(Some((address("app.ry", program.as_bytes()), address("facile.js", script.as_bytes()))))
+    Ok(Some(Files { program: address("app.ry", program.as_bytes()), script: address("facile.js", script.as_bytes()), screens }))
 }
 
 /// Une adresse qui change avec le contenu : le navigateur ne garde jamais un ancien fichier.

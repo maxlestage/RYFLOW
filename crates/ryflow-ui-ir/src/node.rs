@@ -174,6 +174,19 @@ impl Document {
         found
     }
 
+    /// Les adresses de ses liens, dans l'ordre.
+    pub fn links(&self) -> Vec<&str> {
+        fn walk<'a>(n: &'a Node, found: &mut Vec<&'a str>) {
+            if n.kind == Kind::Link {
+                found.push(n.text("to"));
+            }
+            n.children.iter().for_each(|c| walk(c, found));
+        }
+        let mut found = Vec::new();
+        walk(&self.root, &mut found);
+        found
+    }
+
     /// Vérifie un arbre : le document, ou tous ses problèmes.
     pub fn new(root: Node) -> Result<Document, Vec<Problem>> {
         let problems = check::check(&root);

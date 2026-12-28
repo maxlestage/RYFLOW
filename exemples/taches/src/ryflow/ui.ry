@@ -22,6 +22,10 @@ fn row(options enfants) = _contenant("row" options enfants)
 ## Un panneau de verre. Options : material, blur, opacity, radius, gap, padding.
 fn glass_card(options enfants) = _contenant("glass_card" options enfants)
 
+## Les écrans principaux, en bas de l'application : des liens, comme
+## `ui.link("Accueil" "/")`. Une par écran, dans le premier composant.
+fn tab_bar(liens) = _contenant("tab_bar" {} liens)
+
 ## Un titre.
 fn heading(texte) = _feuille("heading" {text: texte})
 
@@ -31,8 +35,9 @@ fn paragraph(texte) = _feuille("paragraph" {text: texte})
 ## Un bouton ; `"quiet"` pour une action secondaire, plus discrète.
 fn button(etiquette look = ()) = _feuille("button" (if look == () then {label: etiquette} else {label: etiquette look: look}))
 
-## Un lien vers une page de l'application ou une adresse https.
-fn link(etiquette adresse) = _feuille("link" {label: etiquette to: adresse})
+## Un lien vers un écran de l'application, comme `"/tache/3"`, ou une adresse
+## https ; `"main"` ou `"quiet"` lui donne la forme d'un bouton.
+fn link(etiquette adresse look = ()) = _feuille("link" (if look == () then {label: etiquette to: adresse} else {label: etiquette to: adresse look: look}))
 
 ## Une image et ce qu'elle montre ; `""` pour une image décorative.
 fn image(source description) = _feuille("image" {source: source description: description})
