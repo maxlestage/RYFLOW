@@ -225,7 +225,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `scroll` | étiquette, des composants sur une ligne, que l'on fait glisser | |
 | `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200), `reflection`, `refraction`, `dynamic_light` (`true` ou `false`), `shadow` (none, soft, deep) | |
 | `nav_bar` | titre, puis au plus 4 liens, boutons ou menus : le titre de l'écran, qui reste en haut ; un premier lien d'icône `back` va à gauche | |
-| `tab_bar` | des liens : les écrans principaux, en bas ; une par écran, dans le premier composant | |
+| `tab_bar` | des liens : les écrans principaux, en bas, ou sur le côté d'un grand écran ; une par écran, dans le premier composant | |
 | `heading`, `paragraph` | texte | |
 | `rich_text` | des morceaux et des liens dans une même phrase | |
 | `span` | texte, puis au choix `strong`, `emphasis`, `mark`, `code` ou `strike` ; dans `rich_text` seulement | |
