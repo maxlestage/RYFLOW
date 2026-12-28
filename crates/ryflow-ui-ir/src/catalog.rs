@@ -40,6 +40,10 @@ pub enum Kind {
     Progress,
     /// Des nombres à comparer, en barres.
     Chart,
+    /// Une vidéo, que l'on lance soi-même.
+    Video,
+    /// Un son, que l'on lance soi-même.
+    Audio,
     /// Des textes et des nombres en lignes et en colonnes.
     Table,
     /// Un bouton qui ouvre des actions.
@@ -142,7 +146,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 22] = [
+    pub const ALL: [Kind; 24] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
@@ -155,6 +159,8 @@ impl Kind {
         Kind::Button,
         Kind::Link,
         Kind::Image,
+        Kind::Video,
+        Kind::Audio,
         Kind::Field,
         Kind::Toggle,
         Kind::Choice,
@@ -220,6 +226,19 @@ impl Kind {
                 },
                 &[],
             ),
+            Kind::Video => leaf(
+                "video",
+                const {
+                    &[
+                        needed("source", Shape::Address),
+                        needed("description", LABEL),
+                        after("poster", Shape::Address),
+                        after("ratio", Shape::Choice(RATIOS)),
+                    ]
+                },
+                &[],
+            ),
+            Kind::Audio => leaf("audio", const { &[needed("label", LABEL), needed("source", Shape::Address)] }, &[]),
             Kind::Field => leaf(
                 "field",
                 const {

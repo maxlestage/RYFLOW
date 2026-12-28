@@ -106,6 +106,25 @@ fn _composant(vue vu) = do
     "button" -> [h("button" {type: "button" .._attributs(vue) "data-retour": _retour(vue vu) disabled: _eteint(vue) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
     "link" -> [_lien(vue vu) vu]
     "image" -> [h("img" {src: _adresse(p.source) alt: _texte(p.description) .._attributs(vue)} []) vu]
+    "video" -> [
+      h("video" {
+        src: _adresse(p.source)
+        poster: _adresse(unwrap_or(get(p "poster") ""))
+        "aria-label": _texte(p.description)
+        controls: true
+        playsinline: true
+        preload: "metadata"
+        .._attributs(vue)
+      } [])
+      vu
+    ]
+    "audio" -> [
+      h("div" {class: "r-audio" .._attributs(vue)} [
+        h("span" {} [_texte(p.label)])
+        h("audio" {src: _adresse(p.source) "aria-label": _texte(p.label) controls: true preload: "metadata"} [])
+      ])
+      vu
+    ]
     "field" -> _champ(vue {..vu champs: vu.champs + 1})
     "choice" -> _choix(vue {..vu champs: vu.champs + 1})
     "slider" -> _reglage(vue {..vu champs: vu.champs + 1})

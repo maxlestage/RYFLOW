@@ -68,14 +68,26 @@ async function reseau(demande, adresse) {
   return Promise.race([neuf, vite]);
 }
 
+// Un lecteur de vidéo ou de son demande un fichier par morceaux.
+async function morceau(demande, adresse) {
+  const reponse = await garde(adresse), [, de, a] = /^bytes=(\\d+)-(\\d*)$/.exec(demande.headers.get(\"range\")) || [];
+  if (!reponse || !de) return fetch(demande);
+  const tout = await reponse.blob(), fin = Math.min(a ? +a : tout.size - 1, tout.size - 1);
+  if (+de > fin) return fetch(demande);
+  const headers = { \"content-type\": reponse.headers.get(\"content-type\") || \"\", \"content-range\": `bytes ${de}-${fin}/${tout.size}`, \"content-length\": fin - de + 1, \"accept-ranges\": \"bytes\" };
+  return new Response(tout.slice(+de, fin + 1), { status: 206, headers });
+}
+
 const appareil = async (demande, adresse) => (await garde(adresse)) || fetch(demande);
 
 self.addEventListener(\"fetch\", (e) => {
   const demande = e.request;
-  if (demande.method !== \"GET\" || demande.headers.has(\"range\")) return;
+  if (demande.method !== \"GET\") return;
   const lieu = new URL(demande.url);
   lieu.hash = \"\";
-  if (demande.mode === \"navigate\") {
+  if (demande.headers.has(\"range\")) {
+    if (AUTRES.has(lieu.href)) e.respondWith(morceau(demande, lieu.href));
+  } else if (demande.mode === \"navigate\") {
     lieu.search = \"\";
     if (lieu.href === PAGE || lieu.href === ici(\"index.html\")) e.respondWith((D_ABORD ? appareil : reseau)(demande, PAGE));
   } else if (FIXES.has(lieu.href)) e.respondWith(appareil(demande, lieu.href));

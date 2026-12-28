@@ -75,7 +75,7 @@ accent = "#ffab85"
 
 - Gardée, l'application s'ouvre hors connexion. Les adresses `/api/...` passent toujours par le réseau.
 - Une version se garde entière ou pas du tout, et le moteur ne se retélécharge que s'il a changé.
-- Les fichiers de `assets/` de plus de 2 Mo restent sur le serveur.
+- Les fichiers de `assets/` de plus de 2 Mo restent sur le serveur ; une vidéo ou un son plus petit se lit hors connexion.
 - `assets/icone.png`, carrée, 512 pixels de préférence, est l'icône de l'application installée.
 - Repasser à un profil qui ne garde rien efface ce que les appareils avaient gardé.
 
@@ -236,6 +236,8 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `slider` | étiquette, valeur, minimum, maximum ; `step`, `disabled` ; `act` reçoit un nombre | `on_change` |
 | `progress` | étiquette, de 0 à 1 ; sans ce nombre, une attente dont on ignore la fin | |
 | `chart` | étiquette, `[["Lundi" 12] ["Mardi" 8]]` : des nombres positifs, en barres | |
+| `video` | adresse, description, puis au choix `ui.poster` et `ui.ratio` ; elle ne part jamais seule | |
+| `audio` | étiquette, adresse | |
 | `table` | étiquette, `[["Équipe" "Points"] ["Rouge" 12]]` : la première ligne nomme les colonnes ; plus large que l'écran, il glisse seul sur le côté | |
 | `menu` | étiquette, des actions (`"Copier"` ou `["copier" "Copier"]`) ; `"quiet"`, `disabled` ; `act` reçoit celle que l'on a touchée | `on_change` |
 | `list` | des composants, séparés par un trait | |

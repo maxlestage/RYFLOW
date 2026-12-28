@@ -104,6 +104,15 @@ fn progress(etiquette valeur = ()) = _feuille("progress" (if valeur == () then {
 ## Des nombres à comparer, en barres : `[["Lundi" 12] ["Mardi" 8]]`, sans nombre négatif.
 fn chart(etiquette valeurs) = _feuille("chart" {label: etiquette points: valeurs})
 
+## Une vidéo, que l'on lance soi-même. Sa description est lue par un lecteur d'écran.
+fn video(source description) = _feuille("video" {source: source description: description})
+
+## L'image montrée avant qu'une vidéo commence.
+fn poster(video image) = _regle(video "poster" image)
+
+## Un son, que l'on lance soi-même, sous son nom.
+fn audio(etiquette source) = _feuille("audio" {label: etiquette source: source})
+
 ## Des textes et des nombres en lignes : `[["Équipe" "Points"] ["Rouge" 12]]`.
 ## La première ligne nomme les colonnes, et la première colonne nomme les lignes.
 fn table(etiquette lignes) = _feuille("table" {label: etiquette rows: lignes})

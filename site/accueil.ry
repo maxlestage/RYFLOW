@@ -89,7 +89,7 @@ fn _demo(_) = span({class: "d-feuille"} [h("i") h("b")])
 ## vérifie que ce sont ceux de la bibliothèque, tous et eux seuls.
 composants = [
   ["column" "row" "grid" "scroll" "glass_card"]
-  ["heading" "paragraph" "badge" "image"]
+  ["heading" "paragraph" "badge" "image" "video" "audio"]
   ["field" "toggle" "choice" "slider"]
   ["button" "menu" "link" "tab_bar"]
   ["list" "table" "chart" "progress"]

@@ -101,12 +101,12 @@ pub fn page(document: &Document, page: &Page<'_>) -> String {
     )
 }
 
-/// Ce que la page a le droit de charger : elle-même, des images en https, et
+/// Ce que la page a le droit de charger : elle-même, des images, des vidéos et des sons en https, et
 /// les serveurs déclarés. `style=` sert aux réglages des composants.
 fn policy(servers: &[String]) -> String {
     let servers: String = servers.iter().map(|s| format!(" https://{}", escape(s))).collect();
     format!(
-        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'{servers}; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https:; font-src 'self'; connect-src 'self'{servers}; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
     )
 }
 
@@ -212,6 +212,20 @@ impl Writer<'_> {
                 self.put(&format!("<a href=\"{mark}{}\"{current}{more}>{}</a>", text("to"), text("label")));
             }
             Kind::Image => self.put(&format!("<img src=\"{}\" alt=\"{}\"{more}>", text("source"), text("description"))),
+            // Rien ne part tout seul : ni le son, ni le téléchargement.
+            Kind::Video => {
+                let poster = if n.props.contains_key("poster") { format!(" poster=\"{}\"", text("poster")) } else { String::new() };
+                self.put(&format!(
+                    "<video src=\"{}\"{poster} aria-label=\"{}\" controls playsinline preload=\"metadata\"{more}></video>",
+                    text("source"),
+                    text("description")
+                ));
+            }
+            Kind::Audio => self.put(&format!(
+                "<div class=\"r-audio\"{more}><span>{0}</span><audio src=\"{1}\" aria-label=\"{0}\" controls preload=\"metadata\"></audio></div>",
+                text("label"),
+                text("source")
+            )),
             Kind::Field => {
                 let name = self.name(n);
                 let field = self.field(n, &name, &more);
