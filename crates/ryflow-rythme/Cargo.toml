@@ -1,0 +1,18 @@
+[package]
+name = "ryflow-rythme"
+description = "Le contrat entre RYTHME et RYFLOW : du code à l'UI IR."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ryflow-core.workspace = true
+ryflow-ui-ir.workspace = true
+serde.workspace = true
+serde_json.workspace = true

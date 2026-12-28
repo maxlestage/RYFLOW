@@ -1,0 +1,23 @@
+[package]
+name = "ryflow-cli"
+description = "La commande ryflow."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ryflow-core.workspace = true
+ryflow-ui-ir.workspace = true
+ryflow-rythme.workspace = true
+ryflow-render-web.workspace = true
+ctrlc.workspace = true
+
+[[bin]]
+name = "ryflow"
+path = "src/main.rs"

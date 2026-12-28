@@ -167,14 +167,14 @@ textes = {
 
   # Ligne de commande
   cli_titre: "Une commande : ryflow."
-  cli_texte: "Créer, lancer, tester, emballer. Voici l'interface prévue."
+  cli_texte: "Créer, lancer, tester, emballer. Les quatre premières commandes marchent déjà ; iOS et Android viendront en phase 5."
   cli: [
     ["ryflow new MyApplication" "projet créé"]
-    ["ryflow dev" "aperçu instantané"]
-    ["ryflow test" "tests des trois cibles"]
-    ["ryflow build --target web" "HTML, CSS, WASM"]
-    ["ryflow build --target ios" ".ipa"]
-    ["ryflow build --target android" ".aab"]
+    ["ryflow dev" "l'application, refaite à chaque changement"]
+    ["ryflow test" "tests écrits en RYTHME"]
+    ["ryflow build --target web" "HTML et CSS"]
+    ["ryflow build --target ios" "prévu, phase 5"]
+    ["ryflow build --target android" "prévu, phase 5"]
   ]
 
   # Étapes
@@ -202,7 +202,7 @@ textes = {
   tech_titre: "Technique · RYFLOW"
   tech_description: "L'architecture de RYFLOW : couches, crates Rust, exigences, tests, dépendances et décisions."
   tech_h1: "Sous le verre."
-  tech_chapeau: "Le cahier des charges, condensé. Tout ce qui suit est prévu, rien n'est encore livré."
+  tech_chapeau: "Le cahier des charges, condensé. La phase 1 a commencé ; le reste est prévu."
   couches_titre: "Dix couches"
   couches: [
     ["Application" "Code RYTHME et FACILE"]

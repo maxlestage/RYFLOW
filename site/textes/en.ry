@@ -156,14 +156,14 @@ textes = {
   ]
 
   cli_titre: "One command: ryflow."
-  cli_texte: "Create, run, test, package. This is the planned interface."
+  cli_texte: "Create, run, test, package. The first four commands already work; iOS and Android come in phase 5."
   cli: [
     ["ryflow new MyApplication" "project created"]
-    ["ryflow dev" "instant preview"]
-    ["ryflow test" "tests on all three targets"]
-    ["ryflow build --target web" "HTML, CSS, WASM"]
-    ["ryflow build --target ios" ".ipa"]
-    ["ryflow build --target android" ".aab"]
+    ["ryflow dev" "the app, rebuilt at every change"]
+    ["ryflow test" "tests written in RYTHME"]
+    ["ryflow build --target web" "HTML and CSS"]
+    ["ryflow build --target ios" "planned, phase 5"]
+    ["ryflow build --target android" "planned, phase 5"]
   ]
 
   route_titre: "Sixteen months, seven phases."
@@ -188,7 +188,7 @@ textes = {
   tech_titre: "Technical · RYFLOW"
   tech_description: "The architecture of RYFLOW: layers, Rust crates, requirements, tests, dependencies and decisions."
   tech_h1: "Under the glass."
-  tech_chapeau: "The specification, condensed. Everything below is planned; nothing has shipped yet."
+  tech_chapeau: "The specification, condensed. Phase 1 has started; the rest is planned."
   couches_titre: "Ten layers"
   couches: [
     ["Application" "RYTHME and FACILE code"]

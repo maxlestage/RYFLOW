@@ -1,0 +1,16 @@
+# L'interface de l'application : `view()` donne l'écran.
+#   ryflow dev      la voir, et la modifier en direct
+#   ryflow check    la vérifier
+
+use ryflow/ui
+
+fn view() = ui.column({gap: 20} [
+  ui.heading("Bonjour")
+  ui.paragraph("Votre première application RYFLOW, écrite en RYTHME.")
+  ui.glass_card({material: "liquid" blur: 20 radius: 28 gap: 12} [
+    ui.heading("Une carte de verre")
+    ui.paragraph("Changez ce texte dans src/app.ry, puis rechargez la page.")
+    ui.toggle("Notifications" true) |> ui.on_change("notifier")
+    ui.button("Continuer") |> ui.on_press("continuer") |> ui.named("continuer")
+  ])
+])

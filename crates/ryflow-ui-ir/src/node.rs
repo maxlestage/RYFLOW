@@ -1,0 +1,166 @@
+use crate::check::{self, Problem};
+use crate::{Kind, rythme};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// Une interface entière, vérifiée : elle ne s'obtient qu'en la lisant ou en
+/// la vérifiant, et ce qui la reçoit peut s'y fier.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct Document {
+    root: Node,
+}
+
+/// Un composant et ce qu'il contient.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Node {
+    /// Son genre.
+    pub kind: Kind,
+    /// Son nom, unique dans l'écran, pour les tests et l'éditeur.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// Ses propriétés.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub props: BTreeMap<String, Value>,
+    /// Ses événements, et le nom de l'action que chacun lance.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub events: BTreeMap<String, String>,
+    /// Ce qu'il contient, dans l'ordre.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<Node>,
+}
+
+/// La valeur d'une propriété.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(from = "Raw", untagged)]
+pub enum Value {
+    /// Vrai ou faux.
+    Bool(bool),
+    /// Un nombre entier.
+    Int(i64),
+    /// Un nombre à virgule. Un nombre rond est toujours un [`Value::Int`].
+    Float(f64),
+    /// Un texte.
+    Text(String),
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Raw {
+    Bool(bool),
+    Int(i64),
+    Float(f64),
+    Text(String),
+}
+
+impl From<Raw> for Value {
+    fn from(raw: Raw) -> Value {
+        match raw {
+            Raw::Bool(b) => Value::Bool(b),
+            Raw::Int(i) => Value::Int(i),
+            Raw::Float(f) => Value::from(f),
+            Raw::Text(t) => Value::Text(t),
+        }
+    }
+}
+
+impl From<f64> for Value {
+    fn from(f: f64) -> Value {
+        // Au-delà de 2^53, un f64 ne distingue plus deux entiers voisins.
+        if f.fract() == 0.0 && f.abs() <= 9_007_199_254_740_992.0 { Value::Int(f as i64) } else { Value::Float(f) }
+    }
+}
+
+impl From<&str> for Value {
+    fn from(text: &str) -> Value {
+        Value::Text(text.to_string())
+    }
+}
+
+impl Value {
+    /// Le nombre, entier ou non.
+    pub fn as_number(&self) -> Option<f64> {
+        match self {
+            Value::Int(i) => Some(*i as f64),
+            Value::Float(f) => Some(*f),
+            _ => None,
+        }
+    }
+
+    /// Le texte.
+    pub fn as_text(&self) -> Option<&str> {
+        match self {
+            Value::Text(t) => Some(t),
+            _ => None,
+        }
+    }
+}
+
+impl Node {
+    /// Un composant sans propriété.
+    pub fn new(kind: Kind) -> Node {
+        Node { kind, id: None, props: BTreeMap::new(), events: BTreeMap::new(), children: Vec::new() }
+    }
+
+    /// Le même, avec une propriété.
+    #[must_use]
+    pub fn with(mut self, name: &str, value: impl Into<Value>) -> Node {
+        self.props.insert(name.to_string(), value.into());
+        self
+    }
+
+    /// Une propriété en texte, vide si elle manque.
+    pub fn text(&self, name: &str) -> &str {
+        self.props.get(name).and_then(Value::as_text).unwrap_or_default()
+    }
+
+    /// Une propriété en nombre.
+    pub fn number(&self, name: &str) -> Option<f64> {
+        self.props.get(name).and_then(Value::as_number)
+    }
+}
+
+impl Document {
+    /// Vérifie un arbre : le document, ou tous ses problèmes.
+    pub fn new(root: Node) -> Result<Document, Vec<Problem>> {
+        let problems = check::check(&root);
+        if problems.is_empty() { Ok(Document { root }) } else { Err(problems) }
+    }
+
+    /// Lit et vérifie un arbre écrit en JSON.
+    pub fn from_json(json: &str) -> Result<Document, Vec<Problem>> {
+        let root = serde_json::from_str(json).map_err(|e| vec![Problem::unreadable(&e)])?;
+        Document::new(root)
+    }
+
+    /// Le document en JSON, toujours écrit de la même façon.
+    pub fn to_json(&self) -> String {
+        // Des clés en texte et des nombres finis : cette écriture n'échoue pas.
+        serde_json::to_string_pretty(self).unwrap_or_default()
+    }
+
+    /// Le code RYTHME de cette interface : une expression qui redonne le
+    /// même document. `prefix` est le nom du module, comme `ui`.
+    pub fn to_rythme(&self, prefix: &str) -> String {
+        rythme::write(&self.root, prefix)
+    }
+
+    /// Le premier composant.
+    pub fn root(&self) -> &Node {
+        &self.root
+    }
+
+    /// Le nombre de composants.
+    pub fn len(&self) -> usize {
+        fn count(n: &Node) -> usize {
+            1 + n.children.iter().map(count).sum::<usize>()
+        }
+        count(&self.root)
+    }
+
+    /// Un document a toujours au moins un composant.
+    pub fn is_empty(&self) -> bool {
+        false
+    }
+}

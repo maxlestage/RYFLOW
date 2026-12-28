@@ -1,0 +1,157 @@
+use crate::{Node, PropSpec, Shape, Value};
+use std::collections::HashSet;
+use std::fmt;
+
+/// La plus grande profondeur d'une interface.
+pub const MAX_DEPTH: usize = 48;
+/// Le plus grand nombre de composants d'un écran.
+pub const MAX_NODES: usize = 10_000;
+
+/// Un problème d'une interface, et où il est.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Problem {
+    /// Un code qui ne change pas d'une version à l'autre.
+    pub code: &'static str,
+    /// Le chemin du composant, comme `column > glass_card[1] > button[0]`.
+    pub place: String,
+    /// Ce qui ne va pas, et quoi écrire à la place.
+    pub message: String,
+}
+
+impl Problem {
+    pub(crate) fn unreadable(error: &serde_json::Error) -> Problem {
+        Problem {
+            code: "UI001",
+            place: String::new(),
+            message: format!("cette valeur n'est pas une interface : construisez-la avec les fonctions de ryflow/ui ({error})"),
+        }
+    }
+}
+
+impl fmt::Display for Problem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "[{}] ", self.code)?;
+        if !self.place.is_empty() {
+            write!(f, "{} : ", self.place)?;
+        }
+        f.write_str(&self.message)
+    }
+}
+
+#[derive(Default)]
+struct Checker {
+    problems: Vec<Problem>,
+    ids: HashSet<String>,
+    nodes: usize,
+}
+
+pub(crate) fn check(root: &Node) -> Vec<Problem> {
+    let mut checker = Checker::default();
+    checker.node(root, root.kind.spec().name.to_string(), 1);
+    if checker.nodes > MAX_NODES {
+        checker.add("UI009", "", format!("trop de composants : {} pour {MAX_NODES} au plus", checker.nodes));
+    }
+    checker.problems
+}
+
+fn list(words: impl IntoIterator<Item = &'static str>) -> String {
+    let words: Vec<&str> = words.into_iter().collect();
+    if words.is_empty() { "aucune".to_string() } else { words.join(", ") }
+}
+
+fn is_name(text: &str) -> bool {
+    text.len() <= 64
+        && text.starts_with(|c: char| c.is_ascii_lowercase())
+        && text.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+/// Une adresse sans danger : ni `javascript:`, ni un autre serveur caché
+/// derrière `//`, ni un fichier hors du projet.
+fn is_address(text: &str) -> bool {
+    let plain = !text.is_empty() && text.len() <= 2048 && !text.chars().any(|c| c.is_control() || c.is_whitespace() || c == '\\');
+    if !plain {
+        return false;
+    }
+    if let Some(rest) = text.strip_prefix("https://") {
+        return rest.starts_with(|c: char| c.is_alphanumeric());
+    }
+    !text.starts_with("//") && !text.split(['/', '?', '#']).next().unwrap_or_default().contains(':') && !text.split('/').any(|p| p == "..")
+}
+
+impl Checker {
+    fn add(&mut self, code: &'static str, place: &str, message: String) {
+        self.problems.push(Problem { code, place: place.to_string(), message });
+    }
+
+    fn node(&mut self, node: &Node, place: String, depth: usize) {
+        self.nodes += 1;
+        if depth > MAX_DEPTH {
+            self.add("UI008", &place, format!("trop de composants l'un dans l'autre : {MAX_DEPTH} au plus"));
+            return;
+        }
+        let spec = node.kind.spec();
+        for (name, value) in &node.props {
+            match spec.props.iter().find(|p| p.name == name) {
+                Some(prop) => self.value(prop, value, &place),
+                None => {
+                    let known = list(spec.props.iter().map(|p| p.name));
+                    self.add("UI002", &place, format!("pas de propriété `{name}` ici ; celles de {} : {known}", spec.name));
+                }
+            }
+        }
+        for prop in spec.props.iter().filter(|p| p.required && !node.props.contains_key(p.name)) {
+            self.add("UI003", &place, format!("il manque la propriété `{}`", prop.name));
+        }
+        for (event, action) in &node.events {
+            if !spec.events.contains(&event.as_str()) {
+                let known = list(spec.events.iter().copied());
+                self.add("UI005", &place, format!("pas d'événement `{event}` ici ; ceux de {} : {known}", spec.name));
+            }
+            if !is_name(action) {
+                self.add("UI006", &place, format!("« {action} » ne peut pas nommer une action : écrivez-la comme ouvrir_profil"));
+            }
+        }
+        if let Some(id) = &node.id {
+            if !is_name(id) {
+                self.add("UI006", &place, format!("« {id} » ne peut pas nommer un composant : écrivez-le comme bouton_envoyer"));
+            } else if !self.ids.insert(id.clone()) {
+                self.add("UI007", &place, format!("le nom `{id}` sert déjà à un autre composant"));
+            }
+        }
+        if !spec.children && !node.children.is_empty() {
+            self.add("UI010", &place, format!("{} ne peut pas contenir d'autres composants", spec.name));
+        }
+        for (i, child) in node.children.iter().enumerate() {
+            self.node(child, format!("{place} > {}[{i}]", child.kind.spec().name), depth + 1);
+        }
+    }
+
+    fn value(&mut self, prop: &PropSpec, value: &Value, place: &str) {
+        let wanted = match (prop.shape, value) {
+            (Shape::Text { max, empty }, Value::Text(t)) => {
+                let blank = t.trim().is_empty() && !empty;
+                if blank {
+                    Some("un texte qui n'est pas vide : c'est aussi ce que lit un lecteur d'écran".to_string())
+                } else if t.chars().count() > max {
+                    Some(format!("un texte d'au plus {max} caractères"))
+                } else {
+                    None
+                }
+            }
+            (Shape::Text { .. }, _) => Some("un texte".to_string()),
+            (Shape::Address, Value::Text(t)) if is_address(t) => None,
+            (Shape::Address, _) => Some("une page comme /profil, un fichier du projet ou une adresse https://".to_string()),
+            (Shape::Number(low, high), v) => match v.as_number() {
+                Some(n) if (low..=high).contains(&n) => None,
+                _ => Some(format!("un nombre de {low} à {high}")),
+            },
+            (Shape::Bool, Value::Bool(_)) => None,
+            (Shape::Bool, _) => Some("true ou false".to_string()),
+            (Shape::Choice(words), Value::Text(t)) if words.contains(&t.as_str()) => None,
+            (Shape::Choice(words), _) => Some(format!("un de ces mots : {}", list(words.iter().copied()))),
+        };
+        if let Some(wanted) = wanted {
+            self.add("UI004", place, format!("`{}` attend {wanted}", prop.name));
+        }
+    }
+}

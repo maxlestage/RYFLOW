@@ -1,0 +1,16 @@
+[package]
+name = "ryflow-core"
+description = "Le noyau de RYFLOW : erreurs, identifiants et modèle de projet."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+toml.workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "ryflow-render-web"
+description = "L'UI IR en pages Web : DOM sémantique et CSS."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ryflow-ui-ir.workspace = true

@@ -4,7 +4,32 @@
 
 L'atelier de création d'applications de l'écosystème RYTHME et FACILE : un framework d'interface, Liquid Glass, un éditeur visuel, et trois cibles, Web, iOS et Android.
 
-RYFLOW est en conception. Ce dépôt contient pour l'instant son site de présentation : **https://maxlestage.github.io/RYFLOW/** ([English](https://maxlestage.github.io/RYFLOW/en/), [Español](https://maxlestage.github.io/RYFLOW/es/)).
+RYFLOW est en conception, phase 1 sur 7. Le site : **https://maxlestage.github.io/RYFLOW/** ([English](https://maxlestage.github.io/RYFLOW/en/), [Español](https://maxlestage.github.io/RYFLOW/es/)).
+
+## La commande `ryflow`
+
+Une interface s'écrit en RYTHME :
+
+```rythme
+use ryflow/ui
+
+fn view() = ui.glass_card({blur: 20 radius: 28} [
+  ui.heading("Bonjour")
+  ui.button("Continuer") |> ui.on_press("continuer")
+])
+```
+
+```sh
+cargo build --release       # donne target/release/ryflow
+ryflow new MonApplication
+cd MonApplication
+ryflow dev                  # http://localhost:3000, refaite à chaque changement
+ryflow check                # vérifie le projet et son interface
+ryflow test                 # lance ses tests
+ryflow build                # écrit build/web/
+```
+
+Il faut `rythme` et, pour `dev`, `facile`. L'architecture, les composants et ce qui reste à faire : [docs/architecture.md](docs/architecture.md).
 
 ## Le site
 

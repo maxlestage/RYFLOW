@@ -1,0 +1,5 @@
+use ../src/app
+
+test "l'écran commence par un titre"
+  assert_eq(app.view().children[0].props.text "Bonjour")
+end

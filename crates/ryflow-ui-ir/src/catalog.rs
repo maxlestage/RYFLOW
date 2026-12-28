@@ -1,0 +1,145 @@
+use serde::{Deserialize, Serialize};
+
+/// Les composants que RYFLOW connaît.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    /// Des composants l'un sous l'autre.
+    Column,
+    /// Des composants côte à côte, qui passent à la ligne s'il le faut.
+    Row,
+    /// Un panneau de verre, avec son repli opaque.
+    GlassCard,
+    /// Un titre.
+    Heading,
+    /// Un paragraphe.
+    Paragraph,
+    /// Un bouton.
+    Button,
+    /// Un lien.
+    Link,
+    /// Une image et sa description.
+    Image,
+    /// Un champ de saisie et son étiquette.
+    Field,
+    /// Un interrupteur et son étiquette.
+    Toggle,
+}
+
+/// Ce qu'une propriété accepte.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Shape {
+    /// Un texte d'au plus ce nombre de caractères, vide ou non.
+    Text {
+        /// Le plus long accepté.
+        max: usize,
+        /// Un texte vide est-il accepté ?
+        empty: bool,
+    },
+    /// Une adresse : une page de l'application (`/profil`), un fichier du
+    /// projet, ou une adresse https.
+    Address,
+    /// Un nombre entre ces deux bornes, comprises.
+    Number(f64, f64),
+    /// Vrai ou faux.
+    Bool,
+    /// Un de ces mots.
+    Choice(&'static [&'static str]),
+}
+
+/// Une propriété d'un composant.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PropSpec {
+    /// Son nom.
+    pub name: &'static str,
+    /// Ce qu'elle accepte.
+    pub shape: Shape,
+    /// Doit-elle être donnée ? Les propriétés obligatoires sont, dans cet
+    /// ordre, les arguments de la fonction RYTHME du composant.
+    pub required: bool,
+}
+
+/// Un événement d'un composant.
+pub type EventSpec = &'static str;
+
+/// Le contrat d'un composant.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct KindSpec {
+    /// Le nom de sa fonction RYTHME.
+    pub name: &'static str,
+    /// Ses propriétés.
+    pub props: &'static [PropSpec],
+    /// Ses événements.
+    pub events: &'static [EventSpec],
+    /// Peut-il contenir d'autres composants ?
+    pub children: bool,
+}
+
+const fn needed(name: &'static str, shape: Shape) -> PropSpec {
+    PropSpec { name, shape, required: true }
+}
+
+const fn optional(name: &'static str, shape: Shape) -> PropSpec {
+    PropSpec { name, shape, required: false }
+}
+
+/// Une étiquette : c'est aussi ce que lit un lecteur d'écran, elle ne peut pas être vide.
+const LABEL: Shape = Shape::Text { max: 200, empty: false };
+const GAP: PropSpec = optional("gap", Shape::Number(0.0, 400.0));
+const PADDING: PropSpec = optional("padding", Shape::Number(0.0, 400.0));
+const ALIGN: PropSpec = optional("align", Shape::Choice(&["start", "center", "end", "stretch"]));
+const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "vibrant", "adaptive", "solid"];
+
+impl Kind {
+    /// Tous les composants, dans l'ordre du catalogue.
+    pub const ALL: [Kind; 10] = [
+        Kind::Column,
+        Kind::Row,
+        Kind::GlassCard,
+        Kind::Heading,
+        Kind::Paragraph,
+        Kind::Button,
+        Kind::Link,
+        Kind::Image,
+        Kind::Field,
+        Kind::Toggle,
+    ];
+
+    /// Le contrat de ce composant.
+    pub const fn spec(self) -> KindSpec {
+        const fn leaf(name: &'static str, props: &'static [PropSpec], events: &'static [EventSpec]) -> KindSpec {
+            KindSpec { name, props, events, children: false }
+        }
+        match self {
+            Kind::Column => KindSpec { name: "column", props: &[GAP, PADDING, ALIGN], events: &[], children: true },
+            Kind::Row => KindSpec { name: "row", props: &[GAP, PADDING, ALIGN], events: &[], children: true },
+            Kind::GlassCard => KindSpec {
+                name: "glass_card",
+                props: const {
+                    &[
+                        GAP,
+                        PADDING,
+                        optional("material", Shape::Choice(MATERIALS)),
+                        optional("blur", Shape::Number(0.0, 80.0)),
+                        optional("opacity", Shape::Number(0.0, 1.0)),
+                        optional("radius", Shape::Number(0.0, 200.0)),
+                    ]
+                },
+                events: &[],
+                children: true,
+            },
+            Kind::Heading => leaf("heading", const { &[needed("text", LABEL)] }, &[]),
+            Kind::Paragraph => leaf("paragraph", const { &[needed("text", Shape::Text { max: 10_000, empty: true })] }, &[]),
+            Kind::Button => leaf("button", const { &[needed("label", LABEL)] }, &["press"]),
+            Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address)] }, &[]),
+            // Une description vide est permise : elle dit que l'image est décorative.
+            Kind::Image => leaf(
+                "image",
+                const { &[needed("source", Shape::Address), needed("description", Shape::Text { max: 500, empty: true })] },
+                &[],
+            ),
+            Kind::Field => leaf("field", const { &[needed("label", LABEL)] }, &["change"]),
+            Kind::Toggle => leaf("toggle", const { &[needed("label", LABEL), needed("on", Shape::Bool)] }, &["change"]),
+        }
+    }
+}

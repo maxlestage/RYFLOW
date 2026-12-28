@@ -1,0 +1,15 @@
+//! L'UI IR : la représentation d'une interface que partagent le code RYTHME,
+//! l'éditeur visuel et le rendu.
+//!
+//! Un écran est un arbre de [`Node`]. [`Document::from_json`] le lit et le
+//! vérifie contre le catalogue ([`Kind::spec`]) ; [`Document::to_rythme`] en
+//! réécrit le code RYTHME, qui redonne le même arbre.
+
+mod catalog;
+mod check;
+mod node;
+mod rythme;
+
+pub use catalog::{EventSpec, Kind, KindSpec, PropSpec, Shape};
+pub use check::{MAX_DEPTH, MAX_NODES, Problem};
+pub use node::{Document, Node, Value};

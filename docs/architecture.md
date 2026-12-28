@@ -1,0 +1,81 @@
+# L'architecture de RYFLOW
+
+RYFLOW n'ajoute pas de langage : une interface s'écrit en RYTHME, FACILE sert les applications, et le cœur est en Rust.
+
+```
+src/app.ry ──rythme──▶ JSON ──▶ UI IR vérifiée ──▶ rendu Web ──▶ build/web/
+    ▲                              │
+    └────────── code RYTHME ◀──────┘   (pour l'éditeur visuel)
+```
+
+## Les crates
+
+| Crate | Rôle | Ne connaît pas |
+| --- | --- | --- |
+| `ryflow-core` | erreurs, identifiants, versions, `project.ryflow`, appel des outils | les interfaces |
+| `ryflow-ui-ir` | l'arbre d'une interface, le catalogue des composants, la vérification, l'écriture en RYTHME | RYTHME comme programme, les plateformes |
+| `ryflow-rythme` | exécute `src/app.ry` et en reçoit l'UI IR ; contient `ryflow/ui.ry` | le rendu |
+| `ryflow-render-web` | l'UI IR en HTML sémantique et en CSS | le projet, le disque |
+| `ryflow-cli` | la commande `ryflow` | |
+
+Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du cahier des charges viendront avec leur premier usage.
+
+## Le contrat avec RYTHME
+
+- `src/app.ry` définit `view()`, qui rend un composant.
+- Chaque fonction de `ryflow/ui` rend un simple enregistrement : `{kind props events children id}`.
+- RYFLOW exécute le code avec `rythme run --sandbox` : sans fichiers, réseau, variables d'environnement ni autres programmes, et 30 secondes au plus.
+- Le code réécrit depuis l'UI IR redonne exactement la même UI IR : un test le vérifie. L'éditeur visuel reposera dessus.
+
+## Le contrat avec FACILE
+
+`ryflow dev` écrit une petite application FACILE dans `build/dev/`, qui sert `build/web/`. FACILE et `ryflow` s'arrêtent ensemble.
+
+## Les composants
+
+| Fonction | Options ou arguments | Événement |
+| --- | --- | --- |
+| `column`, `row` | `gap` et `padding` (0 à 400), `align` (start, center, end, stretch) | |
+| `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200) | |
+| `heading`, `paragraph` | texte | |
+| `button` | étiquette | `on_press` |
+| `link` | étiquette, adresse | |
+| `image` | fichier, description | |
+| `field` | étiquette | `on_change` |
+| `toggle` | étiquette, `true` ou `false` | `on_change` |
+
+`named` donne à un composant un nom unique dans l'écran. Une étiquette ne peut pas être vide, parce que c'est aussi ce que lit un lecteur d'écran.
+
+## Les problèmes d'une interface
+
+| Code | Problème |
+| --- | --- |
+| UI001 | la valeur n'est pas une interface |
+| UI002 | propriété inconnue |
+| UI003 | propriété manquante |
+| UI004 | valeur refusée |
+| UI005 | événement inconnu |
+| UI006 | nom refusé |
+| UI007 | nom déjà pris |
+| UI008 | plus de 48 niveaux |
+| UI009 | plus de 10 000 composants |
+| UI010 | ce composant ne contient rien |
+
+## `project.ryflow`
+
+Un fichier TOML, au format 1. Un champ inconnu est refusé.
+
+| Champ | Valeur |
+| --- | --- |
+| `format` | `1` |
+| `ryflow` | la version de RYFLOW demandée |
+| `[app]` | `id`, `name`, `version`, `language`, `theme` (system, light, dark) |
+| `[targets]` | `web`, `ios`, `android` |
+| `[permissions]` | `camera`, `microphone`, `location`, `notifications`, `photos` |
+| `[build]` | `profile` : development, debug, release, release-optimized, release-small, release-performance |
+
+## Où en est la phase 1
+
+- Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `dev`, `check`, `test`, `build`, `ir` et `doctor`, cette page.
+- Reste : `ryflow init`, `lint` et `clean`, les dépendances et les thèmes dans `project.ryflow`, l'usage des permissions et des profils (lus et vérifiés, sans effet pour l'instant).
+- Phase 2 : les actions des boutons, l'état et la navigation. Aujourd'hui, une action est écrite dans la page mais ne lance rien.

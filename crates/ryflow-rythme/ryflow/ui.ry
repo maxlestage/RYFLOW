@@ -1,0 +1,53 @@
+# RYFLOW UI : les composants d'un écran, en RYTHME.
+#
+# Ce fichier est fourni par RYFLOW. Chaque fonction donne un simple
+# enregistrement : il se compare, se transforme et se teste comme les autres.
+#
+#   use ryflow/ui
+#   ui.column({gap: 16} [
+#     ui.heading("Bonjour")
+#     ui.button("Continuer") |> ui.on_press("continuer")
+#   ])
+
+fn _contenant(genre options enfants) = {kind: genre props: options children: enfants}
+fn _feuille(genre props) = {kind: genre props: props}
+fn _evenement(vue nom action) = {..vue events: put(unwrap_or(get(vue "events") {}) nom action)}
+
+## Des composants l'un sous l'autre. Options : gap, padding, align.
+fn column(options enfants) = _contenant("column" options enfants)
+
+## Des composants côte à côte. Options : gap, padding, align.
+fn row(options enfants) = _contenant("row" options enfants)
+
+## Un panneau de verre. Options : material, blur, opacity, radius, gap, padding.
+fn glass_card(options enfants) = _contenant("glass_card" options enfants)
+
+## Un titre.
+fn heading(texte) = _feuille("heading" {text: texte})
+
+## Un paragraphe.
+fn paragraph(texte) = _feuille("paragraph" {text: texte})
+
+## Un bouton.
+fn button(etiquette) = _feuille("button" {label: etiquette})
+
+## Un lien vers une page de l'application ou une adresse https.
+fn link(etiquette adresse) = _feuille("link" {label: etiquette to: adresse})
+
+## Une image et ce qu'elle montre ; `""` pour une image décorative.
+fn image(source description) = _feuille("image" {source: source description: description})
+
+## Un champ de saisie.
+fn field(etiquette) = _feuille("field" {label: etiquette})
+
+## Un interrupteur, allumé ou non.
+fn toggle(etiquette allume) = _feuille("toggle" {label: etiquette on: allume})
+
+## Le même composant, qui lance `action` quand on le touche.
+fn on_press(vue action) = _evenement(vue "press" action)
+
+## Le même composant, qui lance `action` quand sa valeur change.
+fn on_change(vue action) = _evenement(vue "change" action)
+
+## Le même composant, avec un nom unique dans l'écran.
+fn named(vue nom) = {..vue id: nom}
