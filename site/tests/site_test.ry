@@ -2,6 +2,8 @@
 # sans ouvrir de port.
 
 use ../langues
+use ../accueil
+use ../client/studio
 
 chemins = ["/" "/technique" "/mentions" "/confidentialite"]
 
@@ -67,4 +69,15 @@ end
 test "le plan du site a chaque page"
   plan = client.get("/sitemap.xml").body
   assert_eq(len(captures_all(plan "(<loc>)")) len(pages))
+end
+
+test "le code du Studio est celui de RYFLOW, et revient au même écran"
+  for code in langues.codes do
+    noeuds = studio.init({t: langues.textes(code).studio biblio: accueil.biblio}).noeuds
+    tous = noeuds + [{..noeuds[0] genre: "Switch" label: "\{a\} \"b\"" actif: false} {..noeuds[0] genre: "Text"}]
+    assert_eq(studio.ecrire(unwrap(studio.lire(studio.ecrire(tous) accueil.biblio))) studio.ecrire(tous))
+  end
+  for faux in ["" "fn view() = 1" "fn view() = ui.column(\{\} [ui.link(\"a\" \"/\")])" "fn view() = ui.absent()"] do
+    assert(is_err(studio.lire(faux accueil.biblio)) faux)
+  end
 end

@@ -17,7 +17,7 @@ hote = "http://127.0.0.1:{port}"
 
 # Le serveur s'arrête quand ce fichier apparaît : `cancel` n'arrêterait pas le programme.
 arret = "{sortie}/.arret"
-veille = "facile serve site & while [ ! -e \"$ARRET\" ]; do sleep 0.1; done; kill $!; rm \"$ARRET\""
+veille = "facile serve site & n=0; while [ $n -lt 1200 ] && [ ! -e \"$ARRET\" ]; do sleep 0.1; n=$((n+1)); done; kill $!; rm -f \"$ARRET\""
 
 async fn servir(adresse numero) = run(["sh" "-c" veille] {seconds: 600 env: {SITE_URL: adresse PORT: numero WEB_CONCURRENCY: "1" ARRET: arret}})
 

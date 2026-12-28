@@ -2,24 +2,12 @@
 #
 # Un seul modèle, la liste `noeuds`. Le visuel le modifie, le code l'écrit : un
 # geste dans l'aperçu produit du code RYTHME, et ce code, modifié à la main, est
-# exécuté par `evaluate` pour redonner la même liste.
+# exécuté par `evaluate`, avec la vraie bibliothèque de RYFLOW (`biblio`), pour
+# redonner la même liste.
 
 type Message = Ajouter(genre) | Choisir(rang) | Monter | Descendre | Supprimer | Annuler | Retablir | Cible(nom) | Ecrire(texte) | Regler(champ valeur) | Basculer
 
 genres = ["Heading" "Text" "Image" "GlassCard" "Switch" "Button"]
-
-# Ce que le code du visiteur a sous la main : les composants, et `screen` qui
-# les donne en JSON.
-prelude = "type Vue = Heading(label) | Text(label) | Button(label) | Switch(label on) | Image(label options) | GlassCard(label options)
-fn _n(options nom defaut) = unwrap_or(get(options nom) defaut)
-fn _vers(Heading(l)) = \{genre: \"Heading\" label: l\}
-fn _vers(Text(l)) = \{genre: \"Text\" label: l\}
-fn _vers(Button(l)) = \{genre: \"Button\" label: l\}
-fn _vers(Switch(l o)) = \{genre: \"Switch\" label: l actif: o == true\}
-fn _vers(Image(l o)) = \{genre: \"Image\" label: l teinte: _n(o \"hue\" 18)\}
-fn _vers(GlassCard(l o)) = \{genre: \"GlassCard\" label: l flou: _n(o \"blur\" 18) rayon: _n(o \"radius\" 24)\}
-fn screen(vues) = print(to_json(vues.map(_vers)))
-"
 
 fn _nombre(valeur bas haut) = match valeur
   n if type_of(n) == "Int" or type_of(n) == "Float" -> constrain(round(n) bas haut)
@@ -32,33 +20,46 @@ fn _noeud(n) = {
   label: text(unwrap_or(get(n "label") ""))
   flou: _nombre(unwrap_or(get(n "flou") 18) 0 40)
   rayon: _nombre(unwrap_or(get(n "rayon") 24) 0 40)
-  teinte: _nombre(unwrap_or(get(n "teinte") 18) 0 360)
   actif: unwrap_or(get(n "actif") true) == true
 }
 
 fn _ligne(n) = match n.genre
-  "Image" -> "  Image({inspect(n.label)} \{hue: {n.teinte}\})"
-  "GlassCard" -> "  GlassCard({inspect(n.label)} \{blur: {n.flou} radius: {n.rayon}\})"
-  "Switch" -> "  Switch({inspect(n.label)} {n.actif})"
-  genre -> "  {genre}({inspect(n.label)})"
+  "Heading" -> "ui.heading({inspect(n.label)})"
+  "Text" -> "ui.paragraph({inspect(n.label)})"
+  "Image" -> "ui.image(\"assets/image.png\" {inspect(n.label)})"
+  "GlassCard" -> "ui.glass_card(\{blur: {n.flou} radius: {n.rayon}\} [\n    ui.heading({inspect(n.label)})\n  ])"
+  "Switch" -> "ui.toggle({inspect(n.label)} {n.actif})"
+  _ -> "ui.button({inspect(n.label)})"
 end
 
-## Le code RYTHME de l'écran.
-fn ecrire([]) = "screen([])"
-fn ecrire(noeuds) = "screen([\n{noeuds.map(_ligne).join("\n")}\n])"
+## Le code RYTHME de l'écran : le contenu de `src/app.ry`.
+fn ecrire(noeuds) = "use ryflow/ui\n\nfn view() = ui.column(\{gap: 14\} [\n{noeuds.map(fn(n) = "  " + _ligne(n) + "\n").join("")}])"
 
-## L'écran d'un code RYTHME : `Ok(noeuds)`, ou `Err` quand il ne s'exécute pas.
-fn lire(code) = do
-  r = evaluate(prelude + code)
+## Un composant de l'écran, tel que l'aperçu sait le montrer.
+fn _lu({kind: "heading" props}) = {genre: "Heading" label: props.text}
+fn _lu({kind: "paragraph" props}) = {genre: "Text" label: props.text}
+fn _lu({kind: "button" props}) = {genre: "Button" label: props.label}
+fn _lu({kind: "toggle" props}) = {genre: "Switch" label: props.label actif: props.on}
+fn _lu({kind: "image" props}) = {genre: "Image" label: props.description}
+fn _lu({kind: "glass_card" props children: [{kind: "heading" props: titre}]}) = {genre: "GlassCard" label: titre.text flou: unwrap_or(get(props "blur") 20) rayon: unwrap_or(get(props "radius") 24)}
+fn _lu(_) = ()
+
+## L'écran d'un code RYTHME : `Ok(noeuds)`, ou `Err` quand il ne s'exécute pas
+## ou montre ce que cet aperçu n'a pas.
+fn lire(code biblio) = do
+  r = evaluate(biblio + replace(code "use ryflow/ui" "") + "\nprint(to_json(view()))\n")
   if r.ok then match parse_json(trim(r.output))
-    Ok(liste) if type_of(liste) == "List" -> Ok(liste.take(12).map(_noeud))
+    Ok({kind: "column" children}) -> do
+      lus = children.map(_lu)
+      if contains(lus ()) or len(lus) > 12 then Err("inconnu") else Ok(lus.map(_noeud))
+    end
     _ -> Err("sortie")
   end else Err(r.errors)
 end
 
 fn init(props) = do
   noeuds = props.t.depart.map(_noeud)
-  {t: props.t noeuds: noeuds choisi: 2 passe: [] futur: [] geste: "" cible: "ios" code: ecrire(noeuds) erreur: false}
+  {t: props.t biblio: props.biblio noeuds: noeuds choisi: 2 passe: [] futur: [] geste: "" cible: "ios" code: ecrire(noeuds) erreur: false}
 end
 
 ## L'état après un changement fait dans le visuel. Un même geste qui continue
@@ -107,7 +108,7 @@ fn update(etat message) = match message
   Cible(nom) -> {..etat cible: nom}
   Regler(champ valeur) -> _regler(etat champ valeur)
   Basculer -> _changer(etat "" fn(n) = {..n actif: not n.actif})
-  Ecrire(texte) -> match lire(texte)
+  Ecrire(texte) -> match lire(texte etat.biblio)
     Ok(noeuds) -> {.._poser(etat noeuds _borner(etat.choisi noeuds) "code") code: texte}
     Err(_) -> {..etat code: texte erreur: true}
   end
@@ -116,7 +117,7 @@ end
 # --- Les vues ---
 
 fn _contenu(n) = match n.genre
-  "Image" -> span({class: "vague" style: {"--teinte": n.teinte}} [h("i") h("i") h("i")])
+  "Image" -> span({class: "vague"} [h("i") h("i") h("i")])
   "GlassCard" -> [strong(n.label) span({class: "trait"}) span({class: "trait court"})]
   "Switch" -> [span(n.label) span({class: if n.actif then "bascule oui" else "bascule"} h("i"))]
   _ -> [n.label]
@@ -142,7 +143,6 @@ fn _curseur(nom champ valeur haut) = label({class: "curseur"} [
 
 fn _reglages(t n) = match n.genre
   "GlassCard" -> [_curseur(t.flou "flou" n.flou 40) _curseur(t.rayon "rayon" n.rayon 40)]
-  "Image" -> [_curseur(t.teinte "teinte" n.teinte 360)]
   "Switch" -> [button({type: "button" class: "rangee" role: "switch" "aria-checked": if n.actif then "true" else "false" on_click: Basculer} [span(t.actif) span({class: if n.actif then "bascule oui" else "bascule"} h("i"))])]
   _ -> []
 end

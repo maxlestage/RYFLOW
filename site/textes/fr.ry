@@ -47,7 +47,7 @@ textes = {
   # Studio
   studio_titre: "Dessinez, le code suit. Codez, le dessin suit."
   studio_texte: "Une maquette du Studio, à toucher. Le code affiché est du vrai RYTHME, exécuté dans votre navigateur : modifiez l'un des côtés, l'autre se met à jour."
-  studio_note: "Maquette de démonstration. Les noms de composants illustrent l'API prévue."
+  studio_note: "Maquette de démonstration. Le code, lui, est celui de RYFLOW : copiez-le dans src/app.ry, et mettez votre image dans assets."
   studio: {
     ajouter: "Ajouter"
     apercu: "Aperçu"
@@ -64,15 +64,14 @@ textes = {
     flou: "Flou"
     rayon: "Rayon"
     actif: "Activé"
-    teinte: "Teinte"
     cible: "Plateforme de l'aperçu"
     synchro: "Code et visuel synchronisés"
-    erreur: "Ce code ne s'exécute pas encore. L'aperçu garde la dernière version valide."
+    erreur: "Ce code ne s'exécute pas encore, ou montre ce que cette maquette n'a pas. L'aperçu garde la dernière version valide."
     noms: {Heading: "Titre" Text: "Texte" Button: "Bouton" GlassCard: "Verre" Switch: "Bascule" Image: "Image"}
     defauts: {Heading: "Nouveau titre" Text: "Un texte simple." Button: "Valider" GlassCard: "Carte en verre" Switch: "Notifications" Image: "Paysage"}
     depart: [
       {genre: "Heading" label: "Bienvenue"}
-      {genre: "Image" label: "Vague" teinte: 18}
+      {genre: "Image" label: "Vague"}
       {genre: "GlassCard" label: "Mon application" flou: 18 rayon: 24}
       {genre: "Button" label: "Continuer"}
     ]
@@ -81,7 +80,7 @@ textes = {
   # Verre
   verre_titre: "Le verre est une matière, pas un thème."
   verre_texte: "Huit matériaux, réglables un par un. Et toujours un repli opaque : aucun composant n'exige le Liquid Glass."
-  verre_note: "Aperçu en CSS dans votre navigateur. Le moteur prévu ajoutera de vraies réfractions, calculées par le GPU."
+  verre_note: "Aperçu en CSS dans votre navigateur. Le reflet, la réfraction et la lumière ne s'écrivent pas encore : ils viendront avec le moteur graphique, calculés par le GPU."
   verre: {
     materiau: "Matériau"
     flou: "Flou"
@@ -167,7 +166,7 @@ textes = {
 
   # Ligne de commande
   exemple_titre: "Une vraie application, déjà."
-  exemple_texte: "Cette liste de tâches est faite avec RYFLOW : plusieurs écrans, des données gardées sur l'appareil, des idées demandées à un serveur, le bouton Retour qui marche. Voici tout ce qu'elle sait faire, en RYTHME."
+  exemple_texte: "Cette liste de tâches est faite avec RYFLOW : plusieurs écrans, des couleurs au choix, des données gardées sur l'appareil, des idées demandées à un serveur. Une fois ouverte, elle marche aussi sans réseau. Voici tout ce qu'elle sait faire, en RYTHME."
   exemple_ouvrir: "Ouvrir l'application"
   pied_exemple: "Exemple à essayer"
 

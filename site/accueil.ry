@@ -54,10 +54,16 @@ fn _pile(t) = section({class: "pile" "aria-labelledby": "titre-pile"} [
   ])
 ])
 
+# La vraie bibliothèque de RYFLOW, sans ses commentaires : le Studio exécute
+# le code du visiteur avec elle.
+_ui_source = unwrap(read_file("../crates/ryflow-rythme/ryflow/ui.ry")) |> lines |> filter(fn(l) = l != "" and not starts_with(l "#")) |> join("\n")
+_ui_noms = lines(_ui_source) |> filter(fn(l) = starts_with(l "fn ") and not starts_with(l "fn _")) |> map(fn(l) = split(drop(l 3) "(")[0]) |> map(fn(nom) = "{nom}: {nom}") |> join(" ")
+biblio = "ui = do\n{_ui_source}\n\{{_ui_noms}\}\nend\n"
+
 fn _studio(t) = section({class: "studio" id: "studio"} [
   div({class: "large"} [
     cadre.intro(t.studio_titre t.studio_texte)
-    div({class: "eclot"} island(studio.component {t: t.studio}))
+    div({class: "eclot"} island(studio.component {t: t.studio biblio: biblio}))
     p({class: "note"} t.studio_note)
   ])
 ])

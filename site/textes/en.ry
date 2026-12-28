@@ -42,7 +42,7 @@ textes = {
 
   studio_titre: "Draw, and the code follows. Code, and the drawing follows."
   studio_texte: "A model of the Studio you can touch. The code is real RYTHME, run in your browser: change either side and the other updates."
-  studio_note: "Demonstration model. Component names illustrate the planned API."
+  studio_note: "Demonstration model. The code is genuine RYFLOW: paste it into src/app.ry, and put your image in assets."
   studio: {
     ajouter: "Add"
     apercu: "Preview"
@@ -59,15 +59,14 @@ textes = {
     flou: "Blur"
     rayon: "Radius"
     actif: "On"
-    teinte: "Hue"
     cible: "Preview platform"
     synchro: "Code and visual in sync"
-    erreur: "This code does not run yet. The preview keeps the last valid version."
+    erreur: "This code does not run yet, or shows something this model lacks. The preview keeps the last valid version."
     noms: {Heading: "Heading" Text: "Text" Button: "Button" GlassCard: "Glass" Switch: "Switch" Image: "Image"}
     defauts: {Heading: "New heading" Text: "Some plain text." Button: "Confirm" GlassCard: "Glass card" Switch: "Notifications" Image: "Landscape"}
     depart: [
       {genre: "Heading" label: "Welcome"}
-      {genre: "Image" label: "Wave" teinte: 18}
+      {genre: "Image" label: "Wave"}
       {genre: "GlassCard" label: "My application" flou: 18 rayon: 24}
       {genre: "Button" label: "Continue"}
     ]
@@ -75,7 +74,7 @@ textes = {
 
   verre_titre: "Glass is a material, not a theme."
   verre_texte: "Eight materials, each one adjustable. And always an opaque fallback: no component requires Liquid Glass."
-  verre_note: "A CSS preview in your browser. The planned engine will add true refraction, computed by the GPU."
+  verre_note: "CSS preview in your browser. Reflection, refraction and light cannot be written yet: they will come with the graphics engine, computed by the GPU."
   verre: {
     materiau: "Material"
     flou: "Blur"
@@ -156,7 +155,7 @@ textes = {
   ]
 
   exemple_titre: "A real application, already."
-  exemple_texte: "This task list is made with RYFLOW: several screens, data kept on the device, ideas fetched from a server, a Back button that works. Here is everything it can do, in RYTHME."
+  exemple_texte: "This task list is made with RYFLOW: several screens, colours to choose from, data kept on the device, ideas fetched from a server. Once opened, it also works offline. Here is everything it can do, in RYTHME."
   exemple_ouvrir: "Open the application"
   pied_exemple: "Example to try"
 

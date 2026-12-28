@@ -21,15 +21,14 @@ fn update(etat message) = match message
   Basculer(champ) -> put(etat champ not etat[champ])
 end
 
-fn code_de(e) = "glass_panel(\{
-  material: :{lower(e.nom)}
+fn code_de(e) = "ui.glass_card(\{
+  material: \"{lower(e.nom)}\"
   blur: {e.flou}
   opacity: {e.opacite / 100}
   radius: {e.rayon}
-  reflection: {e.reflet}
-  refraction: {e.refraction}
-  dynamic_light: {e.lumiere}
-\})"
+\} [
+  ui.heading(\"Liquid Glass\")
+])"
 
 fn _choix(etat nom) = button({type: "button" class: "materiau" "aria-pressed": if etat.nom == nom then "true" else "false" on_click: Materiau(nom)} nom)
 

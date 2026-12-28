@@ -42,7 +42,7 @@ textes = {
 
   studio_titre: "Dibuja y el código te sigue. Programa y el dibujo te sigue."
   studio_texte: "Una maqueta del Studio que puedes tocar. El código es RYTHME de verdad, ejecutado en tu navegador: cambia un lado y el otro se actualiza."
-  studio_note: "Maqueta de demostración. Los nombres de los componentes ilustran la API prevista."
+  studio_note: "Maqueta de demostración. El código es el de RYFLOW: cópialo en src/app.ry y pon tu imagen en assets."
   studio: {
     ajouter: "Añadir"
     apercu: "Vista previa"
@@ -59,15 +59,14 @@ textes = {
     flou: "Desenfoque"
     rayon: "Radio"
     actif: "Activado"
-    teinte: "Tono"
     cible: "Plataforma de la vista previa"
     synchro: "Código y diseño sincronizados"
-    erreur: "Este código aún no se ejecuta. La vista previa conserva la última versión válida."
+    erreur: "Este código aún no se ejecuta, o muestra algo que esta maqueta no tiene. La vista previa conserva la última versión válida."
     noms: {Heading: "Título" Text: "Texto" Button: "Botón" GlassCard: "Cristal" Switch: "Interruptor" Image: "Imagen"}
     defauts: {Heading: "Nuevo título" Text: "Un texto sencillo." Button: "Aceptar" GlassCard: "Tarjeta de cristal" Switch: "Notificaciones" Image: "Paisaje"}
     depart: [
       {genre: "Heading" label: "Bienvenida"}
-      {genre: "Image" label: "Ola" teinte: 18}
+      {genre: "Image" label: "Ola"}
       {genre: "GlassCard" label: "Mi aplicación" flou: 18 rayon: 24}
       {genre: "Button" label: "Continuar"}
     ]
@@ -75,7 +74,7 @@ textes = {
 
   verre_titre: "El cristal es un material, no un tema."
   verre_texte: "Ocho materiales, ajustables uno por uno. Y siempre una alternativa opaca: ningún componente exige Liquid Glass."
-  verre_note: "Vista previa en CSS en tu navegador. El motor previsto añadirá refracciones reales, calculadas por la GPU."
+  verre_note: "Vista previa en CSS en tu navegador. El reflejo, la refracción y la luz aún no se escriben: llegarán con el motor gráfico, calculados por la GPU."
   verre: {
     materiau: "Material"
     flou: "Desenfoque"
@@ -156,7 +155,7 @@ textes = {
   ]
 
   exemple_titre: "Una aplicación de verdad, ya."
-  exemple_texte: "Esta lista de tareas está hecha con RYFLOW: varias pantallas, datos guardados en el dispositivo, ideas pedidas a un servidor y un botón Atrás que funciona. Esto es todo lo que sabe hacer, en RYTHME."
+  exemple_texte: "Esta lista de tareas está hecha con RYFLOW: varias pantallas, colores a elegir, datos guardados en el dispositivo, ideas pedidas a un servidor. Una vez abierta, también funciona sin conexión. Esto es todo lo que sabe hacer, en RYTHME."
   exemple_ouvrir: "Abrir la aplicación"
   pied_exemple: "Ejemplo para probar"
 
