@@ -46,6 +46,8 @@ pub enum Kind {
     Video,
     /// Un son, que l'on lance soi-même.
     Audio,
+    /// Une personne : sa photo, ou ses initiales.
+    Avatar,
     /// Un texte fait de morceaux et de liens.
     RichText,
     /// Un morceau de texte, avec son style.
@@ -166,7 +168,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 28] = [
+    pub const ALL: [Kind; 29] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
@@ -179,6 +181,7 @@ impl Kind {
         Kind::RichText,
         Kind::Span,
         Kind::Badge,
+        Kind::Avatar,
         Kind::Button,
         Kind::Link,
         Kind::Image,
@@ -243,6 +246,7 @@ impl Kind {
                 &[],
             ),
             Kind::Badge => leaf("badge", const { &[needed("text", LABEL), optional("tone", Shape::Choice(TONES))] }, &[]),
+            Kind::Avatar => leaf("avatar", const { &[needed("name", LABEL), optional("source", Shape::Address)] }, &[]),
             Kind::Button => leaf("button", const { &[needed("label", LABEL), LOOK, ICON, COMPACT, DISABLED] }, &["press"]),
             Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address), LOOK, ICON, COMPACT] }, &[]),
             // Une description vide est permise : elle dit que l'image est décorative.

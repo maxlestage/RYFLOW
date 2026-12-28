@@ -251,6 +251,16 @@ impl Writer<'_> {
                 self.put(&format!("<{tag}{more}>{}</{tag}>", text("text")));
             }
             Kind::Badge => self.put(&format!("<span class=\"r-badge\"{more}>{}</span>", text("text"))),
+            Kind::Avatar if n.props.contains_key("source") => {
+                self.put(&format!("<img class=\"r-avatar\" src=\"{}\" alt=\"{}\"{more}>", text("source"), text("name")));
+            }
+            Kind::Avatar => {
+                // La première lettre du premier mot et du dernier ; les styles les mettent en capitales.
+                let words: Vec<&str> = n.text("name").split(' ').filter(|w| !w.is_empty()).collect();
+                let last = if words.len() > 1 { words.last() } else { None };
+                let letters: String = words.first().into_iter().chain(last).filter_map(|w| w.chars().next()).collect();
+                self.put(&format!("<span class=\"r-avatar\" role=\"img\" aria-label=\"{}\"{more}>{}</span>", text("name"), escape(&letters)));
+            }
             Kind::Button => self.put(&format!("<button type=\"button\"{more}{}>{}</button>", disabled(n), text("label"))),
             Kind::Link => {
                 let inside = self.screens && n.text("to").starts_with('/');

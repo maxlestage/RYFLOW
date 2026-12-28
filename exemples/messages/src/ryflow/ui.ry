@@ -51,6 +51,9 @@ fn paragraph(texte) = _feuille("paragraph" {text: texte})
 ## warning, danger. La couleur ne suffit pas : le texte doit tout dire.
 fn badge(texte sens = ()) = _feuille("badge" (if sens == () then {text: texte} else {text: texte tone: sens}))
 
+## Une personne : sa photo, ou ses initiales dans un rond.
+fn avatar(nom photo = ()) = _feuille("avatar" (if photo == () then {name: nom} else {name: nom source: photo}))
+
 ## Un bouton ; `"quiet"` pour une action secondaire, plus discrète.
 fn button(etiquette look = ()) = _feuille("button" (if look == () then {label: etiquette} else {label: etiquette look: look}))
 

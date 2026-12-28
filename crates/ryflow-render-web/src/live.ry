@@ -129,6 +129,7 @@ fn _composant(vue vu) = do
       [h(balise _attributs(vue) [_texte(p.text)]) vu]
     end
     "badge" -> [h("span" {class: "r-badge" .._attributs(vue)} [_texte(p.text)]) vu]
+    "avatar" -> [_avatar(vue) vu]
     "button" -> [h("button" {type: "button" .._attributs(vue) "data-retour": _retour(vue vu) disabled: _eteint(vue) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
     "link" -> [_lien(vue vu) vu]
     "image" -> [h("img" {src: _adresse(p.source) alt: _texte(p.description) .._attributs(vue)} []) vu]
@@ -278,6 +279,18 @@ fn _forme(forme) = match forme
 end
 
 fn _dessin(vue) = h("svg" {class: "r-drawing" viewBox: "0 0 {_centieme(vue.props.width)} {_centieme(vue.props.height)}" role: "img" "aria-label": _texte(vue.props.description) .._attributs(vue)} vue.props.shapes |> map(_forme))
+
+fn _avatar(vue) = do
+  p = vue.props
+  match get(p "source")
+    Some(photo) -> h("img" {class: "r-avatar" src: _adresse(photo) alt: _texte(p.name) .._attributs(vue)} [])
+    None -> do
+      mots = split(_texte(p.name) " ") |> filter(fn(m) = m != "")
+      lettres = mots |> map(fn(m) = take(m 1))
+      h("span" {class: "r-avatar" role: "img" "aria-label": _texte(p.name) .._attributs(vue)} [if len(lettres) > 1 then lettres[0] + lettres[len(lettres) - 1] else join(lettres "")])
+    end
+  end
+end
 
 fn _tableau(vue) = do
   [noms ..lignes] = vue.props.rows

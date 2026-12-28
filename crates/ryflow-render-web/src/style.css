@@ -203,3 +203,6 @@ a[data-look][data-icon]:not([data-compact]){display:flex;align-items:center;just
 .r-nav [data-icon=back]{padding-inline:.4rem .5rem}.r-nav [data-icon=back]::before{margin-inline-end:.15em}
 .r-nav>[data-compact][data-icon],.r-nav>.r-menu>button[data-compact][data-icon]{display:inline-grid;grid-template:1fr/1fr;place-items:center;gap:0;width:44px;padding:0;overflow:hidden;font-size:0}.r-nav [data-compact][data-icon]::before{margin:0}
 :root:has(.r-nav){scroll-padding-top:calc(5rem + env(safe-area-inset-top))}
+.r-avatar{display:inline-grid;flex:none;place-items:center;width:3rem;height:3rem;border-radius:50%;background:var(--accent);color:var(--sur-accent);font-weight:700;line-height:1;object-fit:cover;overflow:hidden;text-transform:uppercase;user-select:none;-webkit-user-select:none}
+@media (forced-colors:active){.r-avatar{border:1px solid}}
+.r-row>.r-avatar+:is(p,.r-column){flex:1 1 8rem}

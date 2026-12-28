@@ -230,6 +230,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `rich_text` | des morceaux et des liens dans une même phrase | |
 | `span` | texte, puis au choix `strong`, `emphasis`, `mark`, `code` ou `strike` ; dans `rich_text` seulement | |
 | `badge` | texte, et son sens au choix : accent, success, warning, danger | |
+| `avatar` | nom, puis au choix l'adresse d'une photo ; sans elle, ses initiales | |
 | `button` | étiquette, `"quiet"` au choix ; `disabled` | `on_press` |
 | `link` | étiquette, adresse ; `"main"` ou `"quiet"` au choix, pour la forme d'un bouton | |
 | `image` | fichier, description ; `ratio` | |
