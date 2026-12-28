@@ -1,0 +1,97 @@
+# L'écran d'une application, modifié sans écrire de code : son dernier bloc
+# `... [` à `])`, un composant par morceau. Tout se fait sur les lignes du
+# code : ce que l'atelier ne comprend pas, il le laisse tel quel.
+
+fn _rangs(de a) = if a <= de then [] else de..(a - 1)
+
+fn _marge(ligne) = len(ligne) - len(trim_start(ligne))
+
+# Ce qui continue le composant d'avant, au lieu d'en commencer un.
+fn _continue(ligne) = any(["|>" "else" "]" ")" "\}" "end"] fn(x) = starts_with(trim(ligne) x))
+
+# Les morceaux d'un bloc, d'une ligne à une autre : [[de a] ...].
+fn _morceaux(lignes de a marge) = fold(_rangs(de a) [] fn(faits i) = do
+  ligne = lignes[i]
+  # Un commentaire va avec le composant qu'il précède.
+  suite = faits != [] and all(slice(lignes faits[-1][0] i) fn(l) = starts_with(trim(l) "#"))
+  if faits != [] and (suite or _marge(ligne) != marge or trim(ligne) == "" or _continue(ligne))
+    then take(faits len(faits) - 1) + [[faits[-1][0] i + 1]]
+    else faits + [[i i + 1]]
+end)
+
+fn _lu(brut) = join(split(brut "\\\\") |> map(fn(x) = replace(replace(replace(x "\\\"" "\"") "\\\{" "\{") "\\\}" "\}")) "\\")
+
+_debut = "^ *ui\\.([a-z_]+)\\("
+
+# Le composant qu'une ligne commence : son genre, et son texte s'il est simple.
+fn _composant(ligne) = match captures_all(ligne _debut)
+  [[_ genre]] -> match captures_all(ligne _debut + "\"((?:[^\"\\\\]|\\\\.)*)\"")
+    [[_ _ brut]] if find_all(brut "(^|[^\\\\])[\{]|\\\\[nt]") == [] -> [genre Some(_lu(brut))]
+    _ -> [genre None]
+  end
+  _ -> ["" None]
+end
+
+fn _arbre(lignes de a marge niveau) = do
+  morceaux = _morceaux(lignes de a marge)
+  morceaux |> enumerate |> flat_map(fn([i [debut fin]]) = do
+    tete = unwrap_or(find(_rangs(debut fin) fn(n) = not starts_with(trim(lignes[n]) "#")) debut)
+    [genre texte] = _composant(lignes[tete])
+    ouvert = fin - tete >= 2 and ends_with(trim(lignes[tete]) "[") and starts_with(trim(lignes[fin - 1]) "]")
+    ici = {
+      de: debut
+      a: fin
+      tete: tete
+      niveau: niveau
+      genre: genre
+      texte: texte
+      ligne: trim(lignes[tete])
+      ouvert: ouvert
+      avant: if i == 0 then () else morceaux[i - 1][0]
+      apres: if i == len(morceaux) - 1 then () else morceaux[i + 1][1]
+    }
+    [ici] + (if ouvert then _arbre(lignes tete + 1 fin - 1 marge + 2 niveau + 1) else [])
+  end)
+end
+
+## Les composants du dernier écran, dans l'ordre où on les lit ; aucun s'il est
+## écrit autrement.
+fn composants(code) = do
+  lignes = lines(code)
+  fin = find(reverse(_rangs(0 len(lignes))) fn(i) = starts_with(lignes[i] "])"))
+  match fin
+    Some(f) -> match find(reverse(_rangs(0 f)) fn(i) = trim(lignes[i]) != "" and _marge(lignes[i]) == 0)
+      Some(d) if ends_with(trim(lignes[d]) "[") -> _arbre(lignes d + 1 f 2 0)
+      _ -> []
+    end
+    None -> []
+  end
+end
+
+fn _ecrit(lignes) = join(lignes "\n") + "\n"
+
+fn _echange(lignes de milieu a) = _ecrit(take(lignes de) + slice(lignes milieu a) + slice(lignes de milieu) + drop(lignes a))
+
+# Le code changé, et la ligne où est maintenant le composant choisi.
+
+## Le composant passe devant celui d'avant.
+fn monter(code x) = if x.avant == () then [code x.de] else [_echange(lines(code) x.avant x.de x.a) x.avant]
+
+## Le composant passe derrière celui d'après.
+fn descendre(code x) = if x.apres == () then [code x.de] else [_echange(lines(code) x.de x.a x.apres) x.de + x.apres - x.a]
+
+fn retirer(code x) = [_ecrit(take(lines(code) x.de) + drop(lines(code) x.a)) -1]
+
+fn _inserer(code ligne marge morceau) = [_ecrit(take(lines(code) ligne) + [repeat(" " marge) + morceau] + drop(lines(code) ligne)) ligne]
+
+## Un composant de plus, derrière celui-ci ou, s'il en contient, à la fin de ce qu'il contient.
+fn ajouter(code x dedans morceau) = if dedans then _inserer(code x.a - 1 x.niveau * 2 + 4 morceau) else _inserer(code x.a x.niveau * 2 + 2 morceau)
+
+## Le même composant, qui dit autre chose.
+fn renommer(code x texte) = do
+  ligne = lines(code)[x.tete]
+  debut = unwrap_or(first(find_all(ligne _debut)) "")
+  apres = drop(ligne len(debut))
+  brut = unwrap_or(first(find_all(apres "^\"(?:[^\"\\\\]|\\\\.)*\"")) "")
+  [_ecrit(take(lines(code) x.tete) + [debut + inspect(texte) + drop(apres len(brut))] + drop(lines(code) x.tete + 1)) x.de]
+end

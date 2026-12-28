@@ -1,0 +1,53 @@
+use ../src/dessin
+use ../src/modeles
+
+_code = "use ryflow/ui
+
+fn view() = ui.column(\{\} [
+  ui.heading(\"Un \\\"deux\\\"\")
+  # Une carte.
+  ui.glass_card(\{\} [
+    ui.paragraph(\"Total : \{3\}\")
+    ui.button(\"Aller\")
+      |> ui.on_press(\"aller\")
+  ])
+  if true then ui.badge(\"a\")
+  else ui.badge(\"b\")
+])
+"
+
+fn _genres(code) = dessin.composants(code) |> map(fn(x) = "{x.niveau}{x.genre}")
+
+test "chaque composant a ses lignes, et ceux d'une carte sont dedans"
+  vus = dessin.composants(_code)
+  assert_eq(_genres(_code) ["0heading" "0glass_card" "1paragraph" "1button" "0"])
+  assert_eq(vus |> map(fn(x) = x.texte) [Some("Un \"deux\"") None None Some("Aller") None])
+  assert_eq(vus |> map(fn(x) = [x.de x.a]) [[3 4] [4 10] [6 7] [7 9] [10 12]])
+end
+
+test "monter puis descendre redonne le même code"
+  for x in dessin.composants(_code) |> filter(fn(x) = x.avant != ()) do
+    [monte de] = dessin.monter(_code x)
+    ici = unwrap(find(dessin.composants(monte) fn(y) = y.de == de))
+    assert_eq([ici.genre dessin.descendre(monte ici)] [x.genre [_code x.de]])
+  end
+end
+
+test "retirer, ajouter après et dedans"
+  [titre carte] = take(dessin.composants(_code) 2)
+  assert_eq(_genres(dessin.retirer(_code carte)[0]) ["0heading" "0"])
+  assert_eq(_genres(dessin.ajouter(_code titre false "ui.badge(\"n\")")[0]) ["0heading" "0badge" "0glass_card" "1paragraph" "1button" "0"])
+  assert_eq(_genres(dessin.ajouter(_code carte true "ui.badge(\"n\")")[0]) ["0heading" "0glass_card" "1paragraph" "1button" "1badge" "0"])
+end
+
+test "un nouveau texte se relit, quel qu'il soit"
+  for mot in ["Été" "a \"b\" \{c\} \\ d" "" "\\"] do
+    [code _] = dessin.renommer(_code dessin.composants(_code)[0] mot)
+    assert_eq(dessin.composants(code)[0].texte Some(mot))
+  end
+end
+
+test "tous les modèles se dessinent, et un code quelconque ne casse rien"
+  for m in modeles.tous do assert(len(dessin.composants(m.code)) >= 2 m.nom)
+  for faux in ["" "])" "x = [\n])" "fn view() = 1" "a [\n\n  # rien\n])"] do dessin.composants(faux)
+end

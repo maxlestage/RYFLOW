@@ -79,6 +79,19 @@ test "les gestes de l'essai reviennent à l'atelier"
   assert_eq(essai.geste([["change" ["nom" 3]] "Léa"]) ["geste" "nom" [3 "Léa"]])
 end
 
+test "l'écran se change sans écrire, et s'annule"
+  avant = _cree.projets[0].code
+  de = 11
+  assert_eq(find_index(lines(avant) fn(l) = starts_with(trim(l) "ui.heading")) Some(de))
+  change = _faire(_cree [["choisir" de] ["renommer" [[1 de] "A"]] ["renommer" [[1 de] "Ab"]]])
+  assert(contains(change.projets[0].code "ui.heading(\"Ab\")"))
+  assert_eq(len(change.passe) 1)
+  bouge = _faire(change [["descendre" [1 de]]])
+  assert(bouge.choisi > de)
+  assert_eq(_faire(bouge [["annuler" 1] ["annuler" 1]]).projets[0].code avant)
+  assert_eq(_faire(_cree [["annuler" 1] ["monter" [1 999]]]).projets _cree.projets)
+end
+
 test "une application voyage dans une adresse"
   code = "print(\"é ~ ÿ ☂\")\n"
   paquet = essai.emballer("Été ?" code)

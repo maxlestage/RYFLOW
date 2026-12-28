@@ -169,7 +169,7 @@ textes = {
   exemple_texte: "Cette liste de tâches est faite avec RYFLOW : plusieurs écrans, des couleurs au choix, des données gardées sur l'appareil, des idées demandées à un serveur. Une fois ouverte, elle marche aussi sans réseau. Voici tout ce qu'elle sait faire, en RYTHME."
   exemple_ouvrir: "Ouvrir l'application"
   atelier_titre: "Et la vôtre, depuis votre téléphone."
-  atelier_texte: "L'atelier est une application RYFLOW où l'on écrit des applications RYFLOW. Partez d'un modèle, changez le code, touchez Essayer : elle tourne aussitôt, sans ordinateur. Vos applications restent sur votre appareil, et se partagent par un simple lien."
+  atelier_texte: "L'atelier est une application RYFLOW où l'on écrit des applications RYFLOW. Partez d'un modèle, changez l'écran du doigt ou le code, touchez Essayer : elle tourne aussitôt, sans ordinateur. Vos applications restent sur votre appareil, et se partagent par un simple lien."
   atelier_ouvrir: "Ouvrir l'atelier"
   pied_atelier: "Atelier"
   pied_exemple: "Exemple à essayer"
