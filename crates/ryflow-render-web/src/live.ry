@@ -109,6 +109,7 @@ fn _composant(vue vu) = do
     "field" -> _champ(vue {..vu champs: vu.champs + 1})
     "choice" -> _choix(vue {..vu champs: vu.champs + 1})
     "slider" -> _reglage(vue {..vu champs: vu.champs + 1})
+    "menu" -> _menu(vue {..vu champs: vu.champs + 1})
     "chart" -> [_barres(vue) vu]
     "progress" -> [_progres(vue) vu]
     "list" -> do
@@ -176,6 +177,22 @@ fn _reglage(vue vu) = do
       disabled: _eteint(vue)
       on_input: _quand(vue "change" fn(action) = fn(v) = _change(action lu(v)))
     } [])
+  ]) vu]
+end
+
+# Le navigateur ouvre et ferme ce menu ; seule l'action touchée vient jusqu'ici.
+fn _menu(vue vu) = do
+  p = vue.props
+  nom = unwrap_or(get(vue "id") "champ_{vu.champs}") + "_menu"
+  dire = fn(valeur) = _quand(vue "change" fn(action) = _change(action valeur))
+  retour = vu.geste != () and any(p.options fn(o) = dire(o[0]) == vu.geste)
+  [h("div" {class: "r-menu"} [
+    h("button" {type: "button" popovertarget: nom .._attributs(vue) "data-retour": if retour then "" else () disabled: _eteint(vue)} [_texte(p.label)])
+    h("div" {id: nom popover: "auto" role: "group" "aria-label": _texte(p.label)} [
+      # Toucher à côté ferme le menu, sans rien lancer dessous.
+      h("button" {type: "button" class: "r-dehors" popovertarget: nom popovertargetaction: "hide" "aria-label": _texte(p.label) tabindex: "-1"} [])
+      h("div" {} p.options |> map(fn([valeur texte]) = h("button" {type: "button" popovertarget: nom popovertargetaction: "hide" on_click: dire(valeur)} [_texte(texte)])))
+    ])
   ]) vu]
 end
 

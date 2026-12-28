@@ -77,6 +77,14 @@ fn error(champ texte) = _regle(champ "error" texte)
 ## Le même bouton, champ, interrupteur ou choix, que l'on ne peut pas toucher.
 fn disabled(vue eteint = true) = _regle(vue "disabled" eteint)
 
+## Un bouton qui ouvre des actions, dont on touche une seule : `["Copier"
+## "Supprimer"]`, ou `[["copier" "Copier"] …]`. Avec `on_change`, `act` reçoit
+## celle que l'on a touchée. `"quiet"` pour un bouton plus discret.
+fn menu(etiquette actions look = ()) = do
+  props = {label: etiquette options: actions |> map(fn(a) = if type_of(a) == "List" then a else [a a])}
+  _feuille("menu" (if look == () then props else {..props look: look}))
+end
+
 ## Un interrupteur, allumé ou non.
 fn toggle(etiquette allume) = _feuille("toggle" {label: etiquette on: allume})
 

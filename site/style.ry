@@ -23,8 +23,8 @@ feuille = [base.regles accueil.regles ilots.regles pied.regles base.mouvement].m
 
 fn _source(chemin) = unwrap_or(read_file(chemin) "")
 
-# Le nom change avec les styles, les textes et les îlots : une version publiée
+# Le nom change avec les styles, les textes, les pages et le code qu'elles montrent : une version publiée
 # remplace ce que le service worker avait gardé.
-_empreinte = ([feuille] + ["client/studio.ry" "client/verre.ry" "accueil.ry" "textes/fr.ry" "textes/en.ry" "textes/es.ry"].map(_source)).join("") |> sha256 |> take(10)
+_empreinte = ([feuille] + ["client/studio.ry" "client/verre.ry" "cadre.ry" "accueil.ry" "technique.ry" "infos.ry" "../exemples/taches/src/app.ry" "../exemples/atelier/src/modeles.ry" "textes/fr.ry" "textes/en.ry" "textes/es.ry"].map(_source)).join("") |> sha256 |> take(10)
 
 adresse = "/ryflow-{_empreinte}.css"

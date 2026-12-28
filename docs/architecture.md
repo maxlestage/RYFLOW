@@ -236,6 +236,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `slider` | étiquette, valeur, minimum, maximum ; `step`, `disabled` ; `act` reçoit un nombre | `on_change` |
 | `progress` | étiquette, de 0 à 1 ; sans ce nombre, une attente dont on ignore la fin | |
 | `chart` | étiquette, `[["Lundi" 12] ["Mardi" 8]]` : des nombres positifs, en barres | |
+| `menu` | étiquette, des actions (`"Copier"` ou `["copier" "Copier"]`) ; `"quiet"`, `disabled` ; `act` reçoit celle que l'on a touchée | `on_change` |
 | `list` | des composants, séparés par un trait | |
 | `dialog` | titre, des composants ; une à la fois, dans le premier composant | `on_close` |
 
@@ -322,7 +323,7 @@ Le verre est en CSS, sans programme. Si l'appareil demande moins de transparence
 | Code | Conseil |
 | --- | --- |
 | UI101 | aucun titre dans l'écran |
-| UI102 | un bouton sans action |
+| UI102 | un bouton ou un menu sans action |
 | UI103 | deux liens du même nom vers deux endroits |
 | UI104 | du verre dans du verre |
 | UI105 | une fenêtre sans bouton ou sans `on_close` |

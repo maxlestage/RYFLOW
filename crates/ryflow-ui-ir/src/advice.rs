@@ -34,6 +34,9 @@ impl<'a> Advisor<'a> {
             Kind::Button if n.events.is_empty() => {
                 self.add("UI102", &place, "ce bouton ne lance rien : ajoutez |> ui.on_press(\"action\")".to_string());
             }
+            Kind::Menu if n.events.is_empty() => {
+                self.add("UI102", &place, "ce menu ne lance rien : ajoutez |> ui.on_change(\"action\")".to_string());
+            }
             Kind::Link => {
                 let (label, to) = (n.text("label"), n.text("to"));
                 if *self.links.entry(label).or_insert(to) != to {

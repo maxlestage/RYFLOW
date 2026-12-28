@@ -40,6 +40,8 @@ pub enum Kind {
     Progress,
     /// Des nombres à comparer, en barres.
     Chart,
+    /// Un bouton qui ouvre des actions.
+    Menu,
     /// Des composants séparés par un trait.
     List,
     /// Une fenêtre par-dessus l'écran, qui attend une réponse.
@@ -136,7 +138,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 20] = [
+    pub const ALL: [Kind; 21] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
@@ -155,6 +157,7 @@ impl Kind {
         Kind::Slider,
         Kind::Progress,
         Kind::Chart,
+        Kind::Menu,
         Kind::List,
         Kind::Dialog,
     ];
@@ -256,6 +259,7 @@ impl Kind {
             // Sans `value`, on ne sait pas quand le travail finira.
             Kind::Progress => leaf("progress", const { &[needed("label", LABEL), optional("value", Shape::Number(0.0, 1.0))] }, &[]),
             Kind::Chart => leaf("chart", const { &[needed("label", LABEL), needed("points", Shape::Points)] }, &[]),
+            Kind::Menu => leaf("menu", const { &[needed("label", LABEL), needed("options", Shape::Answers), LOOK, DISABLED] }, &["change"]),
             Kind::List => KindSpec { name: "list", props: &[], events: &[], children: true },
             Kind::Dialog => KindSpec { name: "dialog", props: const { &[needed("title", LABEL)] }, events: &["close"], children: true },
         }

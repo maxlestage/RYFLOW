@@ -272,10 +272,12 @@ pub fn tour(project: &Project, first: &Document) -> Result<Tour> {
         let mut links = Vec::new();
         for (state, place, document) in &open {
             for (node, event, action) in document.events() {
-                let raw = format!("app.act({state} {} {})", Value::from(action.name.as_str()).to_rythme(), given(node, event, action));
-                let after = settled(&raw, state, screens);
-                asks.push((format!("{place}après l'action `{}` : ", action.name), state.clone(), raw));
-                actions.push((format!("{place}après l'action `{}` : ", action.name), view(&after)));
+                for value in given(node, event, action) {
+                    let raw = format!("app.act({state} {} {value})", Value::from(action.name.as_str()).to_rythme());
+                    let after = settled(&raw, state, screens);
+                    asks.push((format!("{place}après l'action `{}` : ", action.name), state.clone(), raw));
+                    actions.push((format!("{place}après l'action `{}` : ", action.name), view(&after)));
+                }
             }
             for link in document.links().into_iter().filter(|l| screens && l.starts_with('/')) {
                 if seen.len() < MAX_SCREENS && seen.insert(link.to_string()) {
@@ -449,22 +451,24 @@ fn at(link: &str, enters: bool) -> String {
     if enters { format!("_net(_etat(app.enter({state})))") } else { state }
 }
 
-/// Ce que le navigateur donnerait à `act` avec cette action.
-fn given(node: &Node, event: &str, action: &Action) -> String {
+/// Ce que le navigateur donnerait à `act` avec cette action. Chaque ligne d'un
+/// menu fait autre chose : toutes s'essaient.
+fn given(node: &Node, event: &str, action: &Action) -> Vec<String> {
     let bound = action.value.as_ref().map(Value::to_rythme);
     // Un interrupteur change de côté, un choix de réponse, un champ garde son texte.
     let now = node.text("value");
     let end = |name: &str| node.props.get(name).filter(|_| node.kind == Kind::Slider);
-    let content = match (node.props.get("on"), end("low"), end("high")) {
+    let content = || match (node.props.get("on"), end("low"), end("high")) {
         (Some(Value::Bool(on)), ..) => Value::Bool(!on),
         // Un réglage va à l'autre bout.
         (_, Some(low), Some(high)) => if node.number("value") == high.as_number() { low } else { high }.clone(),
         _ => Value::from(node.answers().iter().map(|(value, _)| *value).find(|value| *value != now).unwrap_or(now)),
     };
+    let all = if node.kind == Kind::Menu { node.answers().iter().map(|(value, _)| Value::from(*value)).collect() } else { vec![content()] };
     match (event == "change", bound) {
-        (true, Some(bound)) => format!("[{bound} {}]", content.to_rythme()),
-        (true, None) => content.to_rythme(),
-        (false, bound) => bound.unwrap_or_else(|| "()".to_string()),
+        (true, Some(bound)) => all.iter().map(|v| format!("[{bound} {}]", v.to_rythme())).collect(),
+        (true, None) => all.iter().map(Value::to_rythme).collect(),
+        (false, bound) => vec![bound.unwrap_or_else(|| "()".to_string())],
     }
 }
 

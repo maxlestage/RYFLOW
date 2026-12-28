@@ -51,6 +51,11 @@ fn act(etat action valeur) = match action
   "garder" -> {..etat efface: ()}
   # Changer `screen` change d'écran : la tâche supprimée laisse la place à la liste.
   "supprimer" -> {..etat screen: [] efface: () taches: etat.taches |> filter(fn(x) = x.id != valeur)}
+  # Un menu donne l'action que l'on a touchée.
+  "tout" -> match valeur
+    "cocher" -> {..etat taches: etat.taches |> map(fn(x) = {..x faite: true})}
+    _ -> {..etat taches: etat.taches |> filter(fn(x) = not x.faite)}
+  end
   "masquer" -> {..etat masquer: valeur}
   # Changer `theme` change les couleurs : "system", "light" ou "dark".
   "couleurs" -> {..etat theme: valeur}
@@ -99,7 +104,10 @@ fn _liste(etat) = do
     ..(if etat.avis == "" then [] else [ui.paragraph(etat.avis)])
     ui.toggle(t.restantes etat.masquer) |> ui.on_change("masquer")
     ..(if visibles == [] then [ui.paragraph(t.vide)] else visibles |> map(_tache))
-    ..(if etat.taches == [] then [] else [ui.button(t.envoyer "quiet") |> ui.on_press("partager") |> ui.named("envoyer")])
+    ..(if etat.taches == [] then [] else [
+      ui.menu(t.tout [["cocher" t.tout_cocher] ["retirer" t.retirer]] "quiet") |> ui.on_change("tout") |> ui.named("tout")
+      ui.button(t.envoyer "quiet") |> ui.on_press("partager") |> ui.named("envoyer")
+    ])
     _barre()
   ])
 end

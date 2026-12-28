@@ -54,6 +54,11 @@ test "la liste s'envoie en texte, ou se copie"
   assert(app.act(etat "copiee" Ok(true)).avis != app.act(etat "copiee" Err("unavailable")).avis)
 end
 
+test "le menu coche tout, ou retire ce qui est fait"
+  assert(app.act(app.init() "tout" "cocher").taches |> all(fn(x) = x.faite))
+  assert_eq(_faire(app.init() [["cocher" [1 true]] ["tout" "retirer"]]).taches |> map(fn(x) = x.id) [2])
+end
+
 test "les couleurs choisies se gardent"
   etat = app.act(app.init() "couleurs" "dark")
   assert_eq(etat.theme "dark")

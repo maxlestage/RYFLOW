@@ -257,6 +257,21 @@ impl Writer<'_> {
                 }
                 self.put("</ul></figure>");
             }
+            Kind::Menu => {
+                let name = self.name(n);
+                self.put(&format!(
+                    "<div class=\"r-menu\"><button type=\"button\" popovertarget=\"{name}_menu\"{more}{}>{label}</button><div id=\"{name}_menu\" popover=\"auto\" role=\"group\" aria-label=\"{label}\"><button type=\"button\" class=\"r-dehors\" popovertarget=\"{name}_menu\" popovertargetaction=\"hide\" aria-label=\"{label}\" tabindex=\"-1\"></button><div>",
+                    disabled(n),
+                    label = text("label")
+                ));
+                for (_, action) in n.answers() {
+                    self.put(&format!(
+                        "<button type=\"button\" popovertarget=\"{name}_menu\" popovertargetaction=\"hide\">{}</button>",
+                        escape(action)
+                    ));
+                }
+                self.put("</div></div></div>");
+            }
             Kind::List => {
                 self.put(&format!("<ul class=\"r-list\" role=\"list\"{more}>"));
                 for child in &n.children {
