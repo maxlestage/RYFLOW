@@ -48,7 +48,7 @@ fn image(source description) = _feuille("image" {source: source description: des
 fn field(etiquette valeur = ()) = _feuille("field" (if valeur == () then {label: etiquette} else {label: etiquette value: valeur}))
 
 ## Le même champ, pour autre chose qu'un texte : number, date, time, email,
-## password, phone, url, search, ou long pour plusieurs lignes. `act` reçoit
+## password, phone, url, search, long pour plusieurs lignes, ou code. `act` reçoit
 ## toujours un texte : `"2.5"`, `"2026-12-31"`, `"18:30"`, ou `""`.
 fn kind(champ sorte) = _regle(champ "kind" sorte)
 

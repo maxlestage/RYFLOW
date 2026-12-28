@@ -1,0 +1,116 @@
+# L'essai d'une application écrite dans l'atelier : le programme qui la fait
+# avancer d'un pas, et son écran, dont chaque geste revient à l'atelier.
+
+_marque = "@atelier "
+
+fn _definit(code nom) = any(lines(code) fn(l) = starts_with(l "fn {nom}("))
+
+fn _entrer(code etat) = if _definit(code "enter") then "_rendu(enter({etat}))" else etat
+
+# Le pas à faire, en RYTHME.
+fn _pas(code avant geste) = match geste
+  ["debut" reste] -> _entrer(code (if reste == [] then "_rendu(init())" else "\{.._rendu(init()) screen: {inspect(reste)}\}"))
+  ["ecran" reste] -> _entrer(code "\{..{avant} screen: {inspect(reste)}\}")
+  [_ nom valeur] -> "_rendu(act({avant} {inspect(nom)} {inspect(valeur)}))"
+end
+
+## Le code, suivi de ce qui le fait avancer d'un pas. `avant` est son état, en
+## RYTHME. Le code vient d'abord : les lignes de ses erreurs sont les siennes.
+fn programme(code avant geste) = if not _definit(code "init") then "{code}\n\nprint(\"{_marque}\" + to_json(\{etat: \"()\" ecran: () vue: view()\}))\n" else "{code}
+
+fn _rendu(r) = match r
+  \{ryflow_ask: _liste state\} -> state
+  _ -> r
+end
+_apres = {_pas(code avant geste)}
+_ecran = match _apres
+  \{screen\} -> screen
+  _ -> ()
+end
+print(\"{_marque}\" + to_json(\{etat: inspect(_apres) ecran: _ecran vue: view(_apres)\}))
+"
+
+# Ce que chaque composant doit avoir pour se dessiner.
+_besoins = {
+  column: [] row: [] glass_card: [] list: [] tab_bar: [] dialog: ["title"] heading: ["text"] paragraph: ["text"] button: ["label"]
+  link: ["label" "to"] image: ["source" "description"] field: ["label"] toggle: ["label" "on"] choice: ["label" "options" "value"] progress: ["label"]
+}
+
+fn _enfants(vue) = unwrap_or(get(vue "children") [])
+
+## Cette valeur est-elle bien un écran ?
+fn sain(vue) = type_of(vue) == "Record" and match get(_besoins "{unwrap_or(get(vue "kind") "")}")
+  Some(noms) -> do
+    props = unwrap_or(get(vue "props") ())
+    type_of(props) == "Record" and all(noms fn(nom) = contains(props nom)) and type_of(_enfants(vue)) == "List" and all(_enfants(vue) sain)
+  end
+  None -> false
+end
+
+# JSON écrit `()` comme null, qui revient `None` : le rien redevient `()`.
+fn _nu(valeur) = match type_of(valeur)
+  "Option" -> ()
+  "List" -> valeur |> map(_nu)
+  "Record" -> fold(entries(valeur) {} fn(faits [nom x]) = put(faits nom _nu(x)))
+  _ -> valeur
+end
+
+## Ce que le programme a écrit : `Ok({etat ecran vue})`, ou `Err(())`.
+fn lire(sortie) = match find(reverse(lines(sortie)) fn(l) = starts_with(l _marque))
+  Some(ligne) -> match parse_json(drop(ligne len(_marque)))
+    Ok(lu) -> do
+      pas = _nu(lu)
+      if sain(pas.vue) then Ok(pas) else Err(())
+    end
+    _ -> Err(())
+  end
+  None -> Err(())
+end
+
+# Un geste revient à l'atelier avec l'action qu'il devait lancer, et un lien
+# reste dans l'essai.
+fn _brancher(vue base) = {
+  ..vue
+  props: if vue.kind == "link" and starts_with(vue.props.to "/") then {..vue.props to: base + vue.props.to} else vue.props
+  events: fold(entries(unwrap_or(get(vue "events") {})) {} fn(faits [nom action]) = put(faits nom ["jouer" [(if nom == "change" then "change" else "fait") action]]))
+  children: _enfants(vue) |> map(fn(x) = _brancher(x base))
+}
+
+## L'écran de l'essai, prêt à être montré sous `tete`.
+fn ecran(vue base tete) = do
+  branche = _brancher(vue base)
+  if branche.kind == "column" then {..branche children: [tete] + branche.children} else {kind: "column" props: {gap: 16} children: [tete branche]}
+end
+
+## L'action et la valeur d'un geste, comme RYFLOW les donne à `act`.
+fn geste(valeur) = match valeur
+  [[_ action] contenu] -> match action
+    [nom liee] -> ["geste" nom [liee contenu]]
+    nom -> ["geste" nom contenu]
+  end
+  [_ action] -> match action
+    [nom liee] -> ["geste" nom liee]
+    nom -> ["geste" nom ()]
+  end
+end
+
+## Le même écran, où le champ que l'on touche a déjà son nouveau contenu : la
+## réponse du programme arrive un peu après, et rien ne doit s'effacer entre deux.
+fn deviner(vue valeur) = match valeur
+  [[_ action] contenu] -> _ecrire(vue action contenu)
+  _ -> vue
+end
+
+fn _ecrire(vue action contenu) = if get(unwrap_or(get(vue "events") {}) "change") == Some(action)
+  then {..vue props: put(vue.props (if vue.kind == "toggle" then "on" else "value") contenu)}
+  else {..vue children: _enfants(vue) |> map(fn(x) = _ecrire(x action contenu))}
+
+## Le code, avec un composant de plus à la fin de son dernier écran.
+fn ajouter(code morceau) = do
+  ecrites = lines(code)
+  derniere = ecrites |> enumerate |> filter(fn([_ l]) = starts_with(l "])")) |> last(1)
+  match derniere
+    [[i _]] -> Some(join(take(ecrites i) + ["  {morceau}"] + drop(ecrites i) "\n"))
+    _ -> None
+  end
+end

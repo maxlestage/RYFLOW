@@ -113,7 +113,7 @@ const LOOK: PropSpec = optional("look", Shape::Choice(&["main", "quiet"]));
 /// Ce que l'on ne peut pas toucher pour le moment.
 const DISABLED: PropSpec = after("disabled", Shape::Bool);
 /// Ce que contient un champ ; un texte sur une ligne sans rien dire.
-const FIELDS: &[&str] = &["number", "date", "time", "email", "password", "phone", "url", "search", "long"];
+const FIELDS: &[&str] = &["number", "date", "time", "email", "password", "phone", "url", "search", "long", "code"];
 const NOTE: Shape = Shape::Text { max: 500, empty: true };
 const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "vibrant", "adaptive", "solid"];
 

@@ -26,7 +26,7 @@ fn view(etat) = ui.glass_card({blur: 20 radius: 28} [
 ])
 ```
 
-Un exemple entier : [exemples/taches](exemples/taches), à essayer sur https://maxlestage.github.io/RYFLOW/exemple/. Avec son serveur : [exemples/messages](exemples/messages).
+Un exemple entier : [exemples/taches](exemples/taches), à essayer sur https://maxlestage.github.io/RYFLOW/exemple/. Avec son serveur : [exemples/messages](exemples/messages). Pour écrire et essayer une application depuis un téléphone : [exemples/atelier](exemples/atelier), sur https://maxlestage.github.io/RYFLOW/atelier/.
 
 ```sh
 cargo build --release       # donne target/release/ryflow

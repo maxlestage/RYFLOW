@@ -21,7 +21,7 @@ use client/app
 
 app(\"RYFLOW\") |> on_get(\"/\" fn(req) = page({title: \"RYFLOW\"} [island(app.component {})]))
 ";
-/// L'îlot autour de l'application, après `_cle`, `_retient`, `_garder`, `_ecrans`,
+/// L'îlot autour de l'application, après `_cle`, `_retient`, `_garder`, `_arriver`, `_ecrans`,
 /// `_themes`, `_fenetres`,
 /// `_journal` et `_serveurs`.
 ///
@@ -51,7 +51,36 @@ fn _permis(adresse) = _rendu.sure(adresse) and (
   not starts_with(adresse \"https://\") or contains(_serveurs split_by(remove_prefix(adresse \"https://\") \"[/?#]\")[0])
 )
 
-fn _envoi(d) = if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
+# La première erreur d'un programme, et sa ligne chez celui qui l'a écrit.
+fn _erreur(dit avant) = do
+  # Des avertissements peuvent passer avant elle.
+  dites = lines(dit) |> filter(fn(l) = trim(l) != \"\")
+  suite = match drop_while(dites fn(l) = find_all(l \"\\\\[E[0-9]\") == [])
+    [] -> dites
+    reste -> reste
+  end
+  premiere = unwrap_or(first(suite) \"\")
+  ligne = match captures_all(join(suite \"\\n\") \"essai\\\\.ry:([0-9]+):\")
+    [[_ n] .._reste] -> unwrap_or(parse_int(n) 0) - avant
+    _ -> 0
+  end
+  Err({message: match split(premiere \": \")
+    [_ mot ..mots] -> join([mot] + mots \": \")
+    _ -> premiere
+  end line: max([ligne 0])})
+end
+
+# `use ryflow/ui` donne la vraie bibliothèque, écrite avant le programme.
+fn _executer(programme) = do
+  dites = lines(programme)
+  pris = _biblios |> filter(fn([nom _]) = any(dites fn(l) = trim(l) == \"use ryflow/{nom}\")) |> map(fn([_ bloc]) = bloc)
+  avant = join(pris \"\")
+  reste = join(dites |> map(fn(l) = if any(_biblios fn([nom _]) = trim(l) == \"use ryflow/{nom}\") then \"\" else l) \"\\n\")
+  r = evaluate(avant + reste)
+  if r.ok then Ok(r.output) else _erreur(r.errors len(lines(avant)))
+end
+
+fn _envoi(d) = if d.method == \"run\" then [after(0 [:reponse d.n _executer(d.body)])] else if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
   if d.method == \"get\" then fetch_json(d.to fn(r) = [:reponse d.n r]) else send_json(d.method d.to d.body fn(r) = [:reponse d.n r])
   after(20000 [:reponse d.n Err(\"timeout\")])
 ]
@@ -81,13 +110,15 @@ end
 # Ce qui suit un appel de `init` ou de `act` : l'état, ce qu'il faut garder,
 # l'écran à ouvrir et les demandes à envoyer.
 fn _suite(monde rendu effets) = do
-  etat = _net(_etat(rendu))
+  suivant = _net(_etat(rendu))
+  bouge = _ecrans and suivant.screen != monde.etat.screen
+  arrivee = if bouge then _arriver(suivant) else suivant
+  etat = _net(_etat(arrivee))
   avant = _fenetre(monde.etat)
   apres = _fenetre(etat)
   ouvre = avant == None and apres != None
-  demandes = enumerate(_demandes(rendu)) |> map(fn([i d]) = {..d n: monde.numero + i})
-  bouge = _ecrans and etat.screen != monde.etat.screen
-  with_effects({etat: etat lien: false neuf: monde.neuf or bouge geste: monde.geste ouvreur: if ouvre then monde.geste else monde.ouvreur numero: monde.numero + len(demandes) attente: monde.attente + demandes} [
+  demandes = enumerate(_demandes(rendu) + _demandes(arrivee)) |> map(fn([i d]) = {..d n: monde.numero + i})
+  with_effects({..monde etat: etat lien: false neuf: monde.neuf or bouge ouvreur: if ouvre then monde.geste else monde.ouvreur numero: monde.numero + len(demandes) attente: monde.attente + demandes} [
     ..effets
     ..(if _garder(etat) == _garder(monde.etat) then [] else [save(_cle _garder(etat))])
     ..(if bouge then [navigate(_rendu.ecrire(etat.screen) {reload: false}) focus(\"h1\")] else [])
@@ -99,7 +130,7 @@ end
 
 fn init(props) = do
   rendu = _app.init()
-  _suite({etat: _etat(rendu) lien: false neuf: false geste: () ouvreur: () numero: 0 attente: []} rendu [
+  _suite({etat: _etat(rendu) lien: false neuf: false arrive: false geste: () ouvreur: () numero: 0 attente: []} rendu [
     ..(if not _retient then [] else [load(_cle fn(garde) = [:garde garde])])
     ..(if _ecrans then [location(fn(lieu) = [:lieu lieu.hash])] else [])
   ])
@@ -119,12 +150,14 @@ fn _apres(monde message) = match message
   [:lien _] -> {..monde lien: true}
   [:lieu ancre] -> do
     ecran = _rendu.lire(ancre)
-    if ecran == monde.etat.screen then {..monde lien: false} else with_effects(
+    meme = ecran == monde.etat.screen
+    if meme and monde.arrive then {..monde lien: false} else do
       # Une fenêtre se ferme avec l'écran qu'elle couvrait.
-      {..monde etat: {.._fermee(monde.etat) screen: ecran} lien: false neuf: true}
+      etat = {..(if meme then monde.etat else _fermee(monde.etat)) screen: ecran}
       # Un lien touché mène en haut ; le bouton Retour rend la place d'avant.
-      (if monde.lien then [focus(\"h1\")] else [])
-    )
+      ici = {..monde etat: etat lien: false neuf: monde.neuf or not meme arrive: true}
+      _suite(ici _arriver(etat) (if monde.lien then [focus(\"h1\")] else []))
+    end
   end
   # Une seule réponse compte : la première, du serveur ou du délai.
   [:reponse n resultat] -> match find(monde.attente fn(d) = d.n == n)
@@ -181,6 +214,7 @@ pub fn build(project: &Project, themes: bool, profile: Profile) -> Result<Option
     } else {
         ("\"\"".to_string(), "()")
     };
+    let enter = if ryflow_rythme::enters(project)? { "_app.enter(etat)" } else { "etat" };
     // Des noms vérifiés : des lettres, des chiffres, des tirets et des points.
     let servers: Vec<String> = project.manifest.network.servers.iter().map(|s| format!("\"{s}\"")).collect();
     let servers = servers.join(" ");
@@ -188,9 +222,16 @@ pub fn build(project: &Project, themes: bool, profile: Profile) -> Result<Option
     let bundle = ryflow_rythme::bundle(project)?;
     // Une fois dans ryflow/ui ; davantage, et l'application s'en sert.
     let dialogs = bundle.matches("dialog(").count() > 1;
+    // Un programme écrit dans l'application peut lui aussi dessiner des écrans.
+    let libraries = if bundle.contains("method: \"run\"") {
+        let text = |t: &str| ryflow_ui_ir::Value::from(t).to_rythme();
+        ryflow_rythme::embedded().iter().map(|(name, block)| format!("[{} {}]", text(name), text(block))).collect::<Vec<_>>().join(" ")
+    } else {
+        String::new()
+    };
     let log = profile == Profile::Debug;
     let program = format!(
-        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\nfn _garder(etat) = {keep}\n{COMPONENT}",
+        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\n_biblios = [{libraries}]\nfn _garder(etat) = {keep}\nfn _arriver(etat) = {enter}\n{COMPONENT}",
         bundle,
         ryflow_render_web::LIVE
     );

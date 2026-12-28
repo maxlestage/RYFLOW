@@ -147,6 +147,31 @@ end
 - Un lien mène en haut de l'écran et donne le focus à son titre ; le bouton Retour rend la place d'avant.
 - `screen` ne se garde pas avec `keep`.
 
+`enter`, si l'application la définit, est appelée à chaque arrivée sur un écran, par un lien, une action, le bouton Retour ou l'adresse de la page. Elle rend l'état, et des demandes s'il le faut :
+
+```rythme
+fn enter(etat) = match etat.screen
+  ["tache" id] -> net.with({..etat tache: ()} [net.load("/api/taches/{id}" "recue")])
+  _ -> etat
+end
+```
+
+## Exécuter du code écrit dans l'application
+
+`ryflow/code` exécute un programme RYTHME que la personne a écrit, à part de l'application : il ne voit ni son état, ni la page, ni un serveur, et s'arrête s'il boucle.
+
+```rythme
+use ryflow/code
+
+"lancer" -> net.with(etat [code.execute(etat.programme "fini")])
+"fini" -> match valeur
+  Ok(ecrit) -> {..etat sortie: ecrit}
+  Err({message line}) -> {..etat sortie: "ligne {line} : {message}"}
+end
+```
+
+Le programme peut écrire `use ryflow/ui` : `exemples/atelier` s'en sert pour essayer, dans une application RYFLOW, des applications RYFLOW.
+
 ## Une application dans le navigateur
 
 RYFLOW n'a pas de moteur à lui : une application qui réagit est un îlot de FACILE, où son code RYTHME tourne en WebAssembly.
@@ -190,7 +215,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 ui.field("Âge" etat.age) |> ui.kind("number") |> ui.error(etat.faute) |> ui.on_change("age")
 ```
 
-`kind` choisit le clavier du téléphone et ce que le navigateur propose : `number`, `date`, `time`, `email`, `password`, `phone`, `url`, `search`, ou `long` pour plusieurs lignes. `act` reçoit toujours un texte : `"2.5"` (la virgule devient un point), `"2026-12-31"`, `"18:30"`. Le clavier des nombres d'un iPhone n'a pas de signe moins : pour un nombre négatif, laissez un champ ordinaire.
+`kind` choisit le clavier du téléphone et ce que le navigateur propose : `number`, `date`, `time`, `email`, `password`, `phone`, `url`, `search`, `long` pour plusieurs lignes, ou `code`, sans majuscules ni corrections automatiques. `act` reçoit toujours un texte : `"2.5"` (la virgule devient un point), `"2026-12-31"`, `"18:30"`. Le clavier des nombres d'un iPhone n'a pas de signe moins : pour un nombre négatif, laissez un champ ordinaire.
 
 `hint` explique, `error` dit ce qui ne va pas à la place de `hint`, et un lecteur d'écran lit l'un et l'autre. `disabled` éteint un bouton, un champ, un interrupteur ou un choix.
 

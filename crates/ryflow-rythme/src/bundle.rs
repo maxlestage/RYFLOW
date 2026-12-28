@@ -42,7 +42,7 @@ fn start(line: &str) -> Option<Start<'_>> {
 
 /// Le fichier définit-il cette fonction ?
 pub(crate) fn defines(source: &str, name: &str) -> bool {
-    source.lines().any(|l| start(l) == Some(Start::Function(name)))
+    lines(source).any(|(line, free)| free && start(line) == Some(Start::Function(name)))
 }
 
 struct Bundle<'a> {
@@ -104,8 +104,8 @@ impl Bundle<'_> {
         let (mut values, mut functions, mut skipped) = (String::new(), String::new(), String::new());
         let mut exports = Vec::new();
         let mut current = &mut values;
-        for (i, line) in source.lines().enumerate() {
-            match start(line) {
+        for (i, (line, free)) in lines(&source).enumerate() {
+            match start(line).filter(|_| free) {
                 Some(Start::Function(name)) => {
                     exports.push(name);
                     current = &mut functions;
@@ -143,52 +143,75 @@ impl Bundle<'_> {
         exports.sort_unstable();
         exports.dedup();
         let record: Vec<String> = exports.iter().filter(|n| !n.starts_with('_')).map(|n| format!("{n}: {n}")).collect();
-        let name = format!("_module_{}", self.modules.len());
+        // Son rang parmi les fichiers finis : un fichier commencé n'a pas encore de nom.
+        let name = format!("_module_{}", self.modules.values().flatten().count() + 1);
         self.blocks.push_str(&format!("# {shown}\n{name} = do\n{values}{functions}{{{}}}\nend\n\n", record.join(" ")));
         self.modules.insert(path, Some(name.clone()));
         Ok(name)
     }
 }
 
-/// Le même code sans ses commentaires ni ses lignes vides : ce qu'on écrit
-/// pour soi ne part pas chez tout le monde. Un texte peut contenir du code,
-/// entre accolades, et ce code d'autres textes.
-pub fn without_comments(code: &str) -> String {
-    #[derive(PartialEq)]
-    enum Inside {
-        Text,
-        Braces,
-    }
-    let mut out = String::with_capacity(code.len());
-    let mut inside: Vec<Inside> = Vec::new();
-    let mut chars = code.chars().peekable();
-    while let Some(c) = chars.next() {
-        if inside.last() == Some(&Inside::Text) {
-            out.push(c);
+/// Où se trouve un caractère.
+#[derive(Clone, Copy, PartialEq)]
+enum Place {
+    Code,
+    Text,
+    Comment,
+}
+
+/// Chaque caractère, où il se trouve, et si tout texte et toute accolade sont
+/// fermés après lui. Un texte peut contenir du code, entre accolades, et ce
+/// code d'autres textes.
+fn places(code: &str) -> impl Iterator<Item = (char, Place, bool)> + '_ {
+    // Ce qui est ouvert : `true` pour un texte, `false` pour une accolade.
+    let mut open: Vec<bool> = Vec::new();
+    let (mut comment, mut escaped) = (false, false);
+    code.chars().map(move |c| {
+        let place = if open.last() == Some(&true) {
             match c {
-                '\\' => out.extend(chars.next()),
-                '"' => drop(inside.pop()),
-                '{' => inside.push(Inside::Braces),
+                _ if escaped => escaped = false,
+                '\\' => escaped = true,
+                '"' => drop(open.pop()),
+                '{' => open.push(false),
                 _ => {}
             }
+            Place::Text
+        } else if comment && c != '\n' {
+            Place::Comment
+        } else {
+            comment = c == '#';
+            match c {
+                '"' => open.push(true),
+                '{' => open.push(false),
+                '}' => drop(open.pop()),
+                _ => {}
+            }
+            if comment { Place::Comment } else { Place::Code }
+        };
+        (c, place, open.is_empty())
+    })
+}
+
+/// Les lignes, et si chacune commence hors de tout texte et de toute accolade :
+/// seules celles-là peuvent définir quelque chose.
+fn lines(source: &str) -> impl Iterator<Item = (&str, bool)> {
+    let after = places(source).filter(|(c, ..)| *c == '\n').map(|(.., closed)| closed);
+    source.lines().zip(std::iter::once(true).chain(after))
+}
+
+/// Le même code sans ses commentaires ni ses lignes vides : ce qu'on écrit
+/// pour soi ne part pas chez tout le monde.
+pub fn without_comments(code: &str) -> String {
+    let mut out = String::with_capacity(code.len());
+    for (c, place, _) in places(code) {
+        if place == Place::Comment {
             continue;
         }
-        match c {
-            '#' => {
-                while chars.next_if(|c| *c != '\n').is_some() {}
-                out.truncate(out.trim_end_matches([' ', '\t']).len());
+        if place == Place::Code && c == '\n' {
+            out.truncate(out.trim_end_matches([' ', '\t']).len());
+            if out.is_empty() || out.ends_with('\n') {
                 continue;
             }
-            '\n' => {
-                out.truncate(out.trim_end_matches([' ', '\t']).len());
-                if out.is_empty() || out.ends_with('\n') {
-                    continue;
-                }
-            }
-            '"' => inside.push(Inside::Text),
-            '{' => inside.push(Inside::Braces),
-            '}' => drop(inside.pop()),
-            _ => {}
         }
         out.push(c);
     }
@@ -222,6 +245,14 @@ mod tests {
         for other in ["  fn x() = 1", "])", "a == b", "|> f", "end", "", "# x = 1", "types.f(1)"] {
             assert_eq!(start(other), None, "{other}");
         }
+    }
+
+    #[test]
+    fn un_texte_ne_definit_rien() {
+        let code = "fn a() = \"\nfn b() = 1\n\\\"{f(\"\nx = 1\n\")}\n\"  # \"\nfn c() = {\nd = 1}\ne = 2\n";
+        let found: Vec<&str> = lines(code).filter(|(l, free)| *free && start(l).is_some()).map(|(l, _)| l).collect();
+        assert_eq!(found, ["fn a() = \"", "fn c() = {", "e = 2"]);
+        assert!(defines(code, "c") && !defines(code, "b"));
     }
 
     #[test]

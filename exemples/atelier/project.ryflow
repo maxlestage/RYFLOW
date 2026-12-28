@@ -1,0 +1,11 @@
+format = 1
+ryflow = "0.1"
+
+[app]
+id = "app.atelier"
+name = "Atelier"
+version = "0.1.0"
+language = "fr"
+
+[theme]
+backdrop = "color"

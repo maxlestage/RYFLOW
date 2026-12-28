@@ -61,6 +61,7 @@ _champs = {
   phone: {type: "tel" autocomplete: "tel"}
   url: {type: "url" autocomplete: "url"}
   search: {type: "search" autocomplete: "off"}
+  code: {class: "r-code" autocapitalize: "off" autocorrect: "off" autocomplete: "off" spellcheck: "false"}
 }
 
 ## L'écran qu'une adresse désigne : "#/tache/3" donne ["tache" "3"].
@@ -168,7 +169,7 @@ fn _champ(vue vu) = do
   champ = h("div" {class: "r-field"} [
     h("label" {} [
       _texte(p.label)
-      if sorte == "long" then h("textarea" {name: nom value: valeur ..reglages} [unwrap_or(get(p "value") "")])
+      if contains(["long" "code"] sorte) then h("textarea" {name: nom ..unwrap_or(get(_champs sorte) {}) value: valeur ..reglages} [unwrap_or(get(p "value") "")])
       else h("input" {name: nom ..unwrap_or(get(_champs sorte) {}) value: valeur ..reglages} [])
     ])
     ..(if note == "" then [] else [h("p" {id: "{nom}_aide" role: if faute == "" then () else "alert"} [note])])

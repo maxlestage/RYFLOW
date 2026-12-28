@@ -1,0 +1,78 @@
+use ../src/app
+use ../src/essai
+use ../src/modeles
+use ../src/ryflow/net
+
+# L'état après chaque action, et la dernière chose rendue.
+fn _faire(etat actions) = fold(actions etat fn(e [action valeur]) = net.state(app.act(net.state(e) action valeur)))
+
+_cree = _faire(app.init() [["creer" "compteur"]])
+
+fn _ecran(props = {}) = {kind: "column" props: props events: {} children: []}
+
+fn _sortie(etat ecran vue) = "bonjour\n@atelier {to_json({etat: etat ecran: ecran vue: vue})}\n"
+
+test "un modèle devient une application, et s'ouvre"
+  assert_eq(_cree.projets |> map(fn(x) = x.nom) [modeles.tous[0].nom])
+  assert_eq(_cree.screen ["code" "1"])
+end
+
+test "les guillemets courbes d'un clavier redeviennent droits"
+  assert_eq(_faire(_cree [["ecrire" [1 "print(“a”)"]]]).projets[0].code "print(\"a\")")
+end
+
+test "un essai demande un pas, et montre son écran"
+  demande = app.enter({.._cree screen: ["essai" "1"]})
+  assert_eq(net.asked(demande) |> map(fn(d) = [d.method d.action]) [["run" "pas"]])
+  etat = net.state(demande)
+  fini = net.state(app.act(etat "pas" [etat.tour Ok(_sortie("\{total: 0\}" () _ecran()))]))
+  assert_eq(fini.marche.etat "\{total: 0\}")
+  assert_eq(fini.screen ["essai" "1"])
+end
+
+test "une réponse d'avant ne compte plus"
+  etat = net.state(app.enter({.._cree screen: ["essai" "1"]}))
+  assert_eq(app.act(etat "pas" [etat.tour - 1 Ok("")]) etat)
+end
+
+test "un geste fait pendant un pas attend son tour"
+  etat = net.state(app.enter({.._cree screen: ["essai" "1"]}))
+  attend = _faire(etat [["jouer" ["fait" "zero"]]])
+  assert_eq(attend.marche.file [["geste" "zero" ()]])
+  suite = app.act(attend "pas" [etat.tour Ok(_sortie("\{total: 0\}" () _ecran()))])
+  assert_eq(len(net.asked(suite)) 1)
+end
+
+test "une erreur se montre avec sa ligne, et le code corrigé repart"
+  etat = net.state(app.enter({.._cree screen: ["essai" "1"]}))
+  faux = net.state(app.act(etat "pas" [etat.tour Err({message: "non" line: 3})]))
+  assert_eq(faux.marche.faute {message: "non" ligne: 3})
+  assert(contains(to_json(app.view(faux)) "3") "la ligne")
+  assert_eq(net.state(app.enter(faux)).marche.faute ())
+end
+
+test "un écran mal fait est refusé"
+  assert(essai.sain(_ecran()))
+  assert(not essai.sain("texte"))
+  assert(not essai.sain({kind: "button" props: {}}))
+  assert_eq(essai.lire("rien") Err(()))
+end
+
+test "les gestes de l'essai reviennent à l'atelier"
+  bouton = {kind: "button" props: {label: "x"} events: {press: ["ajouter" 1]} children: []}
+  lien = {kind: "link" props: {label: "x" to: "/a"} events: {} children: []}
+  vue = essai.ecran({.._ecran() children: [bouton lien]} "/essai/1" lien)
+  assert_eq(vue.children[1].events.press ["jouer" ["fait" ["ajouter" 1]]])
+  assert_eq(vue.children[2].props.to "/essai/1/a")
+  assert_eq(essai.geste(["fait" ["ajouter" 1]]) ["geste" "ajouter" 1])
+  assert_eq(essai.geste([["change" ["nom" 3]] "Léa"]) ["geste" "nom" [3 "Léa"]])
+end
+
+test "un composant s'ajoute à la fin de l'écran"
+  assert_eq(essai.ajouter("fn view() = ui.column([\n])" "ui.divider()") Some("fn view() = ui.column([\n  ui.divider()\n])"))
+  assert_eq(essai.ajouter("rien" "x") None)
+end
+
+test "chaque modèle marche tel quel, et l'écran vide aussi"
+  for modele in modeles.tous do assert(contains(modele.code "use ryflow/ui") and contains(modele.code "fn view(") modele.nom)
+end

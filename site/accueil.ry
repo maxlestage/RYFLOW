@@ -5,6 +5,7 @@ use cadre
 use icones
 use client/studio
 use client/verre
+use ../exemples/atelier/src/modeles
 
 fn _affiche() = [["Build" "l1"] ["Beyond" "l2"] ["Limits." "l3"]].map(fn([mot classe]) = span({class: "ligne {classe}"} chars(mot).enumerate.map(fn([i c]) = span({class: "lettre" style: {"--i": i}} c))))
 
@@ -133,6 +134,17 @@ fn _securite(t) = section({class: "securite" id: "securite"} [
   ])
 ])
 
+# L'atelier, et le premier de ses modèles : le code montré est celui qu'il donne.
+fn _atelier(t) = section({class: "cli exemple" id: "atelier"} [
+  div({class: "large cli-grille"} [
+    div([
+      cadre.intro(t.atelier_titre t.atelier_texte)
+      div({class: "actions monte"} [a({class: "bouton plein" href: langues.lien(t.code "/atelier/")} t.atelier_ouvrir)])
+    ])
+    div({class: "extrait eclot"} [pre({class: "code" tabindex: "0" "aria-label": "RYTHME"} [code([highlight(modeles.par_langue[t.code][0].code)])])])
+  ])
+])
+
 # Le code est lu dans l'exemple lui-même : ce qui est montré est ce qui tourne.
 _source = unwrap(read_file("../exemples/taches/src/app.ry"))
 _regles = _source |> split("\n\n") |> filter(fn(bloc) = starts_with(bloc "fn act(")) |> join("\n\n")
@@ -185,6 +197,6 @@ fn _fin(t) = section({class: "fin"} [
 fn accueil(langue) = do
   t = langues.textes(langue)
   cadre.page_du_site(langue {titre: t.titre description: t.description chemin: "/"} [
-    _ouverture(t) _metamorphose(t) _pile(t) _studio(t) _verre(t) _ui(t) _compilation(t) _performances(t) _securite(t) _exemple(t) _cli(t) _route(t) _fin(t)
+    _ouverture(t) _metamorphose(t) _pile(t) _studio(t) _verre(t) _ui(t) _compilation(t) _performances(t) _securite(t) _exemple(t) _atelier(t) _cli(t) _route(t) _fin(t)
   ])
 end

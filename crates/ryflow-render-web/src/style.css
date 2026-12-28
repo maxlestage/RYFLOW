@@ -96,3 +96,4 @@ textarea{min-height:7rem;max-height:60svh;line-height:1.4;resize:vertical;field-
 button:disabled,label:has(:disabled),.r-choice:disabled{opacity:.5}
 .r-choice:disabled label{opacity:1;cursor:not-allowed}
 ::-webkit-calendar-picker-indicator{filter:brightness(0) invert(var(--nuit))}
+.r-code.r-code{min-height:16rem;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:400;tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere}

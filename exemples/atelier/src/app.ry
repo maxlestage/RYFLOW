@@ -1,0 +1,176 @@
+# L'atelier : écrire une application RYFLOW dans une application RYFLOW, et
+# l'essayer aussitôt, sans ordinateur.
+
+use ryflow/ui
+use ryflow/net
+use ryflow/code
+use essai
+use modeles
+use textes
+
+t = textes.t
+
+fn init() = {screen: [] theme: "system" projets: [] suivant: 1 efface: () marche: () tour: 0}
+
+fn keep(etat) = {theme: etat.theme projets: etat.projets suivant: etat.suivant}
+
+fn _projet(etat id) = find(etat.projets fn(x) = "{x.id}" == "{id}")
+
+fn _changer(etat id fait) = {..etat projets: etat.projets |> map(fn(x) = if x.id == id then fait(x) else x)}
+
+# Un clavier d'iPhone met des guillemets courbes, que RYTHME ne connaît pas.
+fn _propre(ecrit) = replace(replace(ecrit "“" "\"") "”" "\"")
+
+# --- L'essai -----------------------------------------------------------------
+
+# Un pas de l'application essayée. Un geste fait pendant un pas attend son tour.
+fn _avancer(etat geste) = if etat.marche.occupe then {..etat marche: {..etat.marche file: etat.marche.file + [geste]}} else do
+  m = etat.marche
+  net.with({..etat marche: {..m occupe: true} tour: etat.tour + 1} [
+    code.execute(essai.programme(m.code m.etat geste) "pas" etat.tour + 1)
+  ])
+end
+
+fn _commencer(etat projet reste) = _avancer({..etat marche: {id: projet.id code: projet.code etat: "()" vue: () ecran: reste faute: () occupe: false file: []}} ["debut" reste])
+
+fn enter(etat) = match etat.screen
+  ["essai" id ..reste] -> match _projet(etat id)
+    None -> etat
+    Some(projet) -> do
+      m = etat.marche
+      if m == () then _commencer(etat projet reste) else if m.id != projet.id or m.code != projet.code or m.faute != () then _commencer(etat projet reste)
+      else if m.ecran == reste then etat else _avancer({..etat marche: {..m ecran: reste}} ["ecran" reste])
+    end
+  end
+  _ -> {..etat marche: ()}
+end
+
+fn _fautive(etat message ligne) = {..etat marche: {..etat.marche faute: {message: message ligne: ligne} occupe: false file: []}}
+
+fn _pas(etat resultat) = match resultat
+  Err({message line}) -> _fautive(etat message (if line > len(lines(etat.marche.code)) then 0 else line))
+  Err(_) -> _fautive(etat t.trop_long 0)
+  Ok(sortie) -> match essai.lire(sortie)
+    Err(_) -> _fautive(etat t.pas_un_ecran 0)
+    Ok(pas) -> do
+      m = {..etat.marche etat: pas.etat occupe: false}
+      match m.file
+        [geste ..file] -> _avancer({..etat marche: {..m file: file}} geste)
+        [] -> do
+          ecran = if pas.ecran == () then m.ecran else pas.ecran |> map(fn(x) = "{x}")
+          {..etat marche: {..m vue: pas.vue ecran: ecran} screen: ["essai" "{m.id}"] + ecran}
+        end
+      end
+    end
+  end
+end
+
+# --- Les actions -------------------------------------------------------------
+
+fn act(etat action valeur) = match action
+  "creer" -> do
+    modele = unwrap_or(find(modeles.tous fn(x) = x.cle == valeur) modeles.tous[0])
+    {
+      ..etat
+      projets: [{id: etat.suivant nom: modele.nom code: modele.code}] + etat.projets
+      suivant: etat.suivant + 1
+      screen: ["code" "{etat.suivant}"]
+    }
+  end
+  "nommer" -> do
+    [id nom] = valeur
+    _changer(etat id fn(x) = {..x nom: take(nom 60)})
+  end
+  "ecrire" -> do
+    [id ecrit] = valeur
+    _changer(etat id fn(x) = {..x code: _propre(ecrit)})
+  end
+  "ajouter" -> do
+    [id cle] = valeur
+    morceau = unwrap_or(find(t.morceaux fn(x) = x[0] == cle) ["" ""])[1]
+    _changer(etat id fn(x) = {..x code: unwrap_or(essai.ajouter(x.code morceau) x.code)})
+  end
+  "effacer" -> {..etat efface: valeur}
+  "garder" -> {..etat efface: ()}
+  "supprimer" -> {..etat screen: [] efface: () projets: etat.projets |> filter(fn(x) = x.id != valeur)}
+  "couleurs" -> {..etat theme: valeur}
+  # Un geste dans l'application essayée, puis la réponse de son code.
+  "jouer" -> if etat.marche == () then etat else _avancer({..etat marche: {..etat.marche vue: essai.deviner(etat.marche.vue valeur)}} essai.geste(valeur))
+  "pas" -> do
+    [tour resultat] = valeur
+    if etat.marche == () or tour != etat.tour then etat else _pas(etat resultat)
+  end
+  _ -> fail("action inconnue : {action}")
+end
+
+# --- Les écrans --------------------------------------------------------------
+
+fn _accueil(etat) = ui.column({gap: 18} [
+  ui.heading(t.titre)
+  ui.paragraph(t.chapeau)
+  ..(if etat.projets == [] then [] else [
+    ui.glass_card({material: "liquid" padding: 16} [ui.heading(t.miennes) ui.list(etat.projets |> map(_ligne))])
+  ])
+  ui.glass_card({material: "frosted" gap: 10} [
+    ui.heading(t.nouvelle)
+    ui.paragraph(t.nouvelle_texte)
+    ..(modeles.tous |> map(fn(m) = ui.button(m.nom (if m.cle == "vide" then "quiet" else "main")) |> ui.on_press("creer" m.cle)))
+  ])
+  ui.choice(t.couleurs t.themes etat.theme) |> ui.on_change("couleurs")
+  ui.link(t.retour t.adresse)
+])
+
+fn _nom(projet) = if trim(projet.nom) == "" then t.sans_nom else projet.nom
+
+fn _ligne(projet) = ui.column({gap: 8} [
+  ui.paragraph(_nom(projet))
+  ui.row({gap: 8} [
+    ui.link(replace(t.essayer_nom "\{nom\}" _nom(projet)) "/essai/{projet.id}" "main")
+    ui.link(replace(t.modifier_nom "\{nom\}" _nom(projet)) "/code/{projet.id}" "quiet")
+  ])
+])
+
+fn _editeur(etat projet) = ui.column({gap: 16} [
+  ui.heading(_nom(projet))
+  ui.link(t.essayer "/essai/{projet.id}" "main")
+  ui.field(t.code projet.code) |> ui.kind("code") |> ui.hint(t.code_aide) |> ui.on_change("ecrire" projet.id) |> ui.named("code")
+  ui.choice(t.ajouter t.morceaux |> map(fn(x) = [x[0] x[0]]) "") |> ui.on_change("ajouter" projet.id) |> ui.named("ajouter")
+  ui.field(t.nom projet.nom) |> ui.on_change("nommer" projet.id) |> ui.named("nom")
+  ui.link(t.liste "/" "quiet")
+  ui.button(t.supprimer "quiet") |> ui.on_press("effacer" projet.id) |> ui.named("supprimer")
+  ..(if etat.efface != projet.id then [] else [
+    ui.dialog(t.sur [
+      ui.paragraph(t.sur_texte)
+      ui.button(t.supprimer) |> ui.on_press("supprimer" projet.id) |> ui.named("oui")
+      ui.button(t.garder "quiet") |> ui.on_press("garder") |> ui.named("non")
+    ]) |> ui.on_close("garder")
+  ])
+])
+
+fn _essai(etat projet) = do
+  m = etat.marche
+  tete = ui.link(t.modifier "/code/{projet.id}" "quiet")
+  if m == () then ui.column({gap: 16} [tete ui.progress(t.patience)])
+  else if m.faute != () then ui.column({gap: 16} [
+    ui.heading(t.faute)
+    ui.glass_card({material: "frosted"} [ui.paragraph((if m.faute.ligne > 0 then replace(t.ligne "\{n\}" "{m.faute.ligne}") else "") + m.faute.message)])
+    ui.link(t.modifier "/code/{projet.id}" "main")
+  ])
+  else if m.vue == () then ui.column({gap: 16} [tete ui.progress(t.patience)])
+  else essai.ecran(m.vue "/essai/{projet.id}" tete)
+end
+
+fn _perdu() = ui.column({gap: 16} [ui.heading(t.introuvable) ui.paragraph(t.introuvable_texte) ui.link(t.liste "/" "main")])
+
+fn view(etat) = match etat.screen
+  [] -> _accueil(etat)
+  ["code" id] -> match _projet(etat id)
+    Some(projet) -> _editeur(etat projet)
+    None -> _perdu()
+  end
+  ["essai" id .._reste] -> match _projet(etat id)
+    Some(projet) -> _essai(etat projet)
+    None -> _perdu()
+  end
+  _ -> _perdu()
+end

@@ -242,7 +242,7 @@ fn init() = {a: "1.5"}
 fn act(etat action valeur) = match action
   "a" -> {..etat a: valeur}
 end
-sortes = ["number" "date" "time" "email" "password" "phone" "url" "search" "long"]
+sortes = ["number" "date" "time" "email" "password" "phone" "url" "search" "long" "code"]
 fn view(etat) = ui.column({} [
   ui.heading("Champs")
   ..(sortes |> map(fn(s) = ui.field(s etat.a) |> ui.kind(s) |> ui.on_change("a")))
@@ -384,7 +384,7 @@ fn keep_se_verifie() -> Outcome {
 /// Les exemples du dépôt gardent la bibliothèque de cette version.
 #[test]
 fn les_exemples_sont_a_jour() -> Outcome {
-    for name in ["taches", "messages"] {
+    for name in ["taches", "messages", "atelier"] {
         let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../exemples").join(name);
         for words in [&["lint"][..], &["check"], &["test"]] {
             let (ok, said) = ryflow(&example, words)?;
@@ -664,5 +664,25 @@ fn la_bibliotheque_se_met_a_jour() -> Outcome {
     assert_eq!(fs::read_to_string(&library)?, new);
     let (ok, said) = ryflow(&project, &["check"])?;
     assert!(ok, "{said}");
+    Ok(())
+}
+
+/// Un fichier que plusieurs autres utilisent garde sa place dans l'application
+/// assemblée, et un texte de plusieurs lignes n'y définit rien.
+#[test]
+fn les_fichiers_partages_s_assemblent() -> Outcome {
+    let project = project("partages")?;
+    fs::write(project.join("src/langue.ry"), "code = \"fr\"\n")?;
+    fs::write(project.join("src/a.ry"), "use langue\nmot = \"a-{langue.code}\"\n")?;
+    fs::write(project.join("src/b.ry"), "use langue\nuse seul\nmot = \"b-{langue.code}{seul.x}\ny = \\\"fin\\\"\n\"\n")?;
+    fs::write(project.join("src/seul.ry"), "x = 1\n")?;
+    fs::write(
+        project.join("src/app.ry"),
+        "use ryflow/ui\nuse a\nuse b\nfn init() = {}\nfn act(etat _action _valeur) = etat\nfn view(_etat) = ui.column({} [ui.heading(a.mot) ui.paragraph(b.mot)])\n",
+    )?;
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(ok, "{said}");
+    let page = fs::read_to_string(project.join("build/web/index.html"))?;
+    assert!(page.contains("a-fr") && page.contains("b-fr1\ny = &quot;fin&quot;"), "{page}");
     Ok(())
 }

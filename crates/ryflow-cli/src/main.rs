@@ -114,10 +114,11 @@ fn open() -> Result<Project> {
 }
 
 /// Les fichiers de départ d'un projet.
-const FILES: [(&str, &str); 5] = [
+const FILES: [(&str, &str); 6] = [
     (ryflow_rythme::APP_PATH, include_str!("../modele/src/app.ry")),
     ryflow_rythme::LIBRARIES[0],
     ryflow_rythme::LIBRARIES[1],
+    ryflow_rythme::LIBRARIES[2],
     ("tests/app_test.ry", include_str!("../modele/tests/app_test.ry")),
     (".gitignore", "/build/\n"),
 ];

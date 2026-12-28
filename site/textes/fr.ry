@@ -168,6 +168,10 @@ textes = {
   exemple_titre: "Une vraie application, déjà."
   exemple_texte: "Cette liste de tâches est faite avec RYFLOW : plusieurs écrans, des couleurs au choix, des données gardées sur l'appareil, des idées demandées à un serveur. Une fois ouverte, elle marche aussi sans réseau. Voici tout ce qu'elle sait faire, en RYTHME."
   exemple_ouvrir: "Ouvrir l'application"
+  atelier_titre: "Et la vôtre, depuis votre téléphone."
+  atelier_texte: "L'atelier est une application RYFLOW où l'on écrit des applications RYFLOW. Partez d'un modèle, changez le code, touchez Essayer : elle tourne aussitôt, sans ordinateur. Vos applications restent sur votre appareil."
+  atelier_ouvrir: "Ouvrir l'atelier"
+  pied_atelier: "Atelier"
   pied_exemple: "Exemple à essayer"
 
   cli_titre: "Une commande : ryflow."
@@ -299,7 +303,7 @@ textes = {
 
   # Pages simples
   mentions_corps: "## Éditeur\n\nCe site présente RYFLOW, un projet conçu par Maxime Nathan Lestage.\n\n## Hébergement\n\nLe site est un export statique hébergé sur GitHub Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.\n\n## Licence\n\nRYFLOW est sous licence privée. © 2026 Maxime Nathan Lestage, tous droits réservés. Rien de ce qui compose RYFLOW ou ce site (code, textes, images, nom) ne peut être copié, modifié, distribué ou réutilisé sans l'accord écrit de son auteur.\n\n## Polices et marques\n\nLes polices Anybody, Instrument Sans et Martian Mono sont sous licence SIL Open Font. Les noms et marques cités (Apple, iOS, Android, Rust, GitHub...) appartiennent à leurs propriétaires."
-  confidentialite_corps: "## Ce que ce site ne fait pas\n\nPas de publicité, pas de traceur, pas de mesure d'audience, pas de cookie, pas de formulaire. Les polices, les scripts et les styles viennent tous de ce site.\n\n## Ce qui reste sur votre appareil\n\nPour marcher sans connexion, le site garde sur votre appareil une copie des pages ouvertes et des fichiers qui les affichent. Ce que vous écrivez dans le Studio reste dans la page et disparaît quand vous la fermez. Les tâches écrites dans l'application d'exemple restent dans votre navigateur : elles ne sont envoyées à personne. Pour tout effacer, supprimez les données de ce site dans les réglages de votre navigateur.\n\n## L'hébergeur\n\nLe site est hébergé par GitHub Pages. Comme tout hébergeur, GitHub reçoit l'adresse IP des visiteurs et peut la garder dans ses journaux.\n\n## Vos droits\n\nL'auteur de ce site ne reçoit aucune donnée sur vous."
+  confidentialite_corps: "## Ce que ce site ne fait pas\n\nPas de publicité, pas de traceur, pas de mesure d'audience, pas de cookie, pas de formulaire. Les polices, les scripts et les styles viennent tous de ce site.\n\n## Ce qui reste sur votre appareil\n\nPour marcher sans connexion, le site garde sur votre appareil une copie des pages ouvertes et des fichiers qui les affichent. Ce que vous écrivez dans le Studio reste dans la page et disparaît quand vous la fermez. Les tâches écrites dans l'application d'exemple et les applications écrites dans l'atelier restent dans votre navigateur : elles ne sont envoyées à personne. Pour tout effacer, supprimez les données de ce site dans les réglages de votre navigateur.\n\n## L'hébergeur\n\nLe site est hébergé par GitHub Pages. Comme tout hébergeur, GitHub reçoit l'adresse IP des visiteurs et peut la garder dans ses journaux.\n\n## Vos droits\n\nL'auteur de ce site ne reçoit aucune donnée sur vous."
   perdu_titre: "Cette page a pris un autre courant."
   perdu_texte: "Elle n'existe pas, ou plus."
   perdu_bouton: "Retour à l'accueil"

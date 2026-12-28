@@ -157,6 +157,10 @@ textes = {
   exemple_titre: "Una aplicación de verdad, ya."
   exemple_texte: "Esta lista de tareas está hecha con RYFLOW: varias pantallas, colores a elegir, datos guardados en el dispositivo, ideas pedidas a un servidor. Una vez abierta, también funciona sin conexión. Esto es todo lo que sabe hacer, en RYTHME."
   exemple_ouvrir: "Abrir la aplicación"
+  atelier_titre: "Y la tuya, desde tu teléfono."
+  atelier_texte: "El taller es una aplicación RYFLOW para escribir aplicaciones RYFLOW. Parte de un modelo, cambia el código, toca Probar: funciona al momento, sin ordenador. Tus aplicaciones se quedan en tu dispositivo."
+  atelier_ouvrir: "Abrir el taller"
+  pied_atelier: "Taller"
   pied_exemple: "Ejemplo para probar"
 
   cli_titre: "Un solo comando: ryflow."
@@ -283,7 +287,7 @@ textes = {
   haut: "Volver arriba"
 
   mentions_corps: "## Editor\n\nEste sitio presenta RYFLOW, un proyecto concebido por Maxime Nathan Lestage.\n\n## Alojamiento\n\nEl sitio es una exportación estática alojada en GitHub Pages: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, Estados Unidos.\n\n## Licencia\n\nRYFLOW está bajo licencia privada. © 2026 Maxime Nathan Lestage, todos los derechos reservados. Nada de lo que compone RYFLOW o este sitio (código, textos, imágenes, nombre) puede copiarse, modificarse, distribuirse ni reutilizarse sin el permiso escrito de su autor.\n\n## Fuentes y marcas\n\nLas fuentes Anybody, Instrument Sans y Martian Mono están bajo la licencia SIL Open Font. Los nombres y marcas citados (Apple, iOS, Android, Rust, GitHub...) pertenecen a sus propietarios."
-  confidentialite_corps: "## Lo que este sitio no hace\n\nSin publicidad, sin rastreadores, sin medición de audiencia, sin cookies, sin formularios. Las fuentes, los scripts y los estilos vienen todos de este sitio.\n\n## Lo que queda en tu dispositivo\n\nPara funcionar sin conexión, el sitio guarda en tu dispositivo una copia de las páginas abiertas y de los archivos que las muestran. Lo que escribes en el Studio se queda en la página y desaparece al cerrarla. Las tareas que escribes en la aplicación de ejemplo se quedan en tu navegador: no se envían a nadie. Para borrarlo todo, elimina los datos de este sitio en los ajustes de tu navegador.\n\n## El alojamiento\n\nEl sitio está alojado en GitHub Pages. Como todo proveedor, GitHub recibe la dirección IP de los visitantes y puede guardarla en sus registros.\n\n## Tus derechos\n\nEl autor de este sitio no recibe ningún dato sobre ti."
+  confidentialite_corps: "## Lo que este sitio no hace\n\nSin publicidad, sin rastreadores, sin medición de audiencia, sin cookies, sin formularios. Las fuentes, los scripts y los estilos vienen todos de este sitio.\n\n## Lo que queda en tu dispositivo\n\nPara funcionar sin conexión, el sitio guarda en tu dispositivo una copia de las páginas abiertas y de los archivos que las muestran. Lo que escribes en el Studio se queda en la página y desaparece al cerrarla. Las tareas que escribes en la aplicación de ejemplo y las aplicaciones que escribes en el taller se quedan en tu navegador: no se envían a nadie. Para borrarlo todo, elimina los datos de este sitio en los ajustes de tu navegador.\n\n## El alojamiento\n\nEl sitio está alojado en GitHub Pages. Como todo proveedor, GitHub recibe la dirección IP de los visitantes y puede guardarla en sus registros.\n\n## Tus derechos\n\nEl autor de este sitio no recibe ningún dato sobre ti."
   perdu_titre: "Esta página tomó otra corriente."
   perdu_texte: "No existe, o ya no."
   perdu_bouton: "Volver al inicio"

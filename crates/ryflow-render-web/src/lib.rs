@@ -256,10 +256,10 @@ impl Writer<'_> {
         let mut state = if note.is_empty() { String::new() } else { format!(" aria-describedby=\"{name}_aide\"") };
         state.push_str(if error { " aria-invalid=\"true\"" } else { "" });
         state.push_str(disabled(n));
-        let input = if kind == "long" {
-            format!("<textarea name=\"{name}\"{given}{more}{state}>{value}</textarea>")
+        let settings = FIELDS.iter().find(|(name, _)| *name == kind).map(|(_, settings)| *settings).unwrap_or_default();
+        let input = if ["long", "code"].contains(&kind) {
+            format!("<textarea name=\"{name}\"{settings}{given}{more}{state}>{value}</textarea>")
         } else {
-            let settings = FIELDS.iter().find(|(name, _)| *name == kind).map(|(_, settings)| *settings).unwrap_or_default();
             format!("<input name=\"{name}\"{settings}{given}{more}{state}>")
         };
         let role = if error { " role=\"alert\"" } else { "" };
@@ -331,7 +331,7 @@ impl Writer<'_> {
 
 /// Ce que chaque sorte de champ dit au clavier du téléphone. Un nombre reste un
 /// texte : un vrai champ de nombre s'efface pendant qu'on y écrit « 1, ».
-const FIELDS: [(&str, &str); 8] = [
+const FIELDS: [(&str, &str); 9] = [
     ("number", " inputmode=\"decimal\" autocomplete=\"off\""),
     ("date", " type=\"date\""),
     ("time", " type=\"time\""),
@@ -340,6 +340,7 @@ const FIELDS: [(&str, &str); 8] = [
     ("phone", " type=\"tel\" autocomplete=\"tel\""),
     ("url", " type=\"url\" autocomplete=\"url\""),
     ("search", " type=\"search\" autocomplete=\"off\""),
+    ("code", " class=\"r-code\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\" spellcheck=\"false\""),
 ];
 
 fn disabled(n: &Node) -> &'static str {
