@@ -138,6 +138,14 @@ const ALIGN: PropSpec = optional("align", Shape::Choice(&["start", "center", "en
 const LOOK: PropSpec = optional("look", Shape::Choice(&["main", "quiet"]));
 /// Ce que l'on ne peut pas toucher pour le moment.
 const DISABLED: PropSpec = after("disabled", Shape::Bool);
+/// Les icônes, dessinées par la feuille de style.
+pub const ICONS: &[&str] = &[
+    "plus", "minus", "check", "close", "trash", "edit", "search", "settings", "home", "list", "star", "heart", "share", "copy", "play",
+    "pause", "back", "next", "up", "down", "refresh", "download", "user", "calendar", "clock", "bell", "info", "lock", "mail", "sun",
+    "moon", "more",
+];
+const ICON: PropSpec = after("icon", Shape::Choice(ICONS));
+const COMPACT: PropSpec = after("compact", Shape::Bool);
 /// Ce que contient un champ ; un texte sur une ligne sans rien dire.
 const FIELDS: &[&str] = &["number", "date", "time", "email", "password", "phone", "url", "search", "long", "code"];
 const NOTE: Shape = Shape::Text { max: 500, empty: true };
@@ -217,8 +225,8 @@ impl Kind {
             Kind::Heading => leaf("heading", const { &[needed("text", LABEL)] }, &[]),
             Kind::Paragraph => leaf("paragraph", const { &[needed("text", Shape::Text { max: 10_000, empty: true })] }, &[]),
             Kind::Badge => leaf("badge", const { &[needed("text", LABEL), optional("tone", Shape::Choice(TONES))] }, &[]),
-            Kind::Button => leaf("button", const { &[needed("label", LABEL), LOOK, DISABLED] }, &["press"]),
-            Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address), LOOK] }, &[]),
+            Kind::Button => leaf("button", const { &[needed("label", LABEL), LOOK, ICON, COMPACT, DISABLED] }, &["press"]),
+            Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address), LOOK, ICON, COMPACT] }, &[]),
             // Une description vide est permise : elle dit que l'image est décorative.
             Kind::Image => leaf(
                 "image",
@@ -301,7 +309,11 @@ impl Kind {
             Kind::Progress => leaf("progress", const { &[needed("label", LABEL), optional("value", Shape::Number(0.0, 1.0))] }, &[]),
             Kind::Chart => leaf("chart", const { &[needed("label", LABEL), needed("points", Shape::Points)] }, &[]),
             Kind::Table => leaf("table", const { &[needed("label", LABEL), needed("rows", Shape::Rows)] }, &[]),
-            Kind::Menu => leaf("menu", const { &[needed("label", LABEL), needed("options", Shape::Answers), LOOK, DISABLED] }, &["change"]),
+            Kind::Menu => leaf(
+                "menu",
+                const { &[needed("label", LABEL), needed("options", Shape::Answers), LOOK, ICON, COMPACT, DISABLED] },
+                &["change"],
+            ),
             Kind::List => KindSpec { name: "list", props: &[], events: &[], children: true },
             Kind::Dialog => KindSpec { name: "dialog", props: const { &[needed("title", LABEL)] }, events: &["close"], children: true },
         }

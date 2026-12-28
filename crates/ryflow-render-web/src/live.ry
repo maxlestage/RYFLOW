@@ -51,6 +51,8 @@ fn _attributs(vue) = {
   "data-look": unwrap_or(get(vue.props "look") ())
   "data-tone": unwrap_or(get(vue.props "tone") ())
   "data-ratio": unwrap_or(get(vue.props "ratio") ())
+  "data-icon": unwrap_or(get(vue.props "icon") ())
+  "data-compact": if get(vue.props "compact") == Some(true) then "true" else ()
   style: _style(vue.props)
 }
 

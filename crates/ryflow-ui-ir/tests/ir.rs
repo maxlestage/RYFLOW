@@ -38,6 +38,7 @@ fn chaque_probleme_a_son_code() {
         (r#"{"kind":"drawing","props":{"description":"a","width":9,"height":9,"shapes":[["disc",1,1,1,"red;}"]]}}"#, "UI004"),
         (r#"{"kind":"drawing","props":{"description":"a","width":9,"height":9,"shapes":[["polygon",[[1,1],[2]],"text"]]}}"#, "UI004"),
         (r#"{"kind":"drawing","props":{"description":"a","width":9,"height":0,"shapes":[]}}"#, "UI004"),
+        (r#"{"kind":"button","props":{"label":"a","icon":"dragon"}}"#, "UI004"),
         (r#"{"kind":"table","props":{"label":"a","rows":[]}}"#, "UI004"),
         (r#"{"kind":"table","props":{"label":"a","rows":[["a","b"],["c"]]}}"#, "UI004"),
         (r#"{"kind":"table","props":{"label":"a","rows":[["a"],[true]]}}"#, "UI004"),

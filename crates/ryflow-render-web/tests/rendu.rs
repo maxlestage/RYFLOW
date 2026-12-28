@@ -53,3 +53,11 @@ fn textes_echappes() -> Result<(), Vec<Problem>> {
     assert!(!html.contains("<script") && !html.contains("\" onload") && !html.contains("\"onerror"), "{html}");
     Ok(())
 }
+
+#[test]
+fn chaque_icone_a_son_dessin() {
+    let style = include_str!("../src/style.css");
+    for name in ryflow_ui_ir::ICONS {
+        assert!(style.contains(&format!("[data-icon={name}]{{--icone:url(")), "{name}");
+    }
+}

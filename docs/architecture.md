@@ -267,6 +267,16 @@ ui.scroll("Photos" [ui.image("assets/mer.webp" "La mer") |> ui.ratio("3:4") ..])
 - `scroll` est le seul composant qui dépasse de l'écran : lui seul glisse, la page jamais. Il se parcourt aussi au clavier, d'où son étiquette.
 - `ui.ratio` coupe une image à 1:1, 4:3, 3:4, 3:2, 2:3, 16:9 ou 9:16, et prend sa place avant qu'elle arrive.
 
+### Les icônes
+
+```rythme
+ui.button("Supprimer" "quiet") |> ui.icon("trash") |> ui.on_press("supprimer")
+ui.button("Ajouter") |> ui.icon("plus") |> ui.compact() |> ui.on_press("ajouter")
+ui.tab_bar([ui.link("Accueil" "/") |> ui.icon("home") ui.link("Réglages" "/reglages") |> ui.icon("settings")])
+```
+
+`ui.icon` va sur un bouton, un lien ou un menu, et prend la couleur du texte. Avec `ui.compact`, on ne voit que l'icône ; l'étiquette reste obligatoire, un lecteur d'écran la lit. Les noms : `plus`, `minus`, `check`, `close`, `trash`, `edit`, `search`, `settings`, `home`, `list`, `star`, `heart`, `share`, `copy`, `play`, `pause`, `back`, `next`, `up`, `down`, `refresh`, `download`, `user`, `calendar`, `clock`, `bell`, `info`, `lock`, `mail`, `sun`, `moon`, `more`.
+
 ### Un dessin
 
 ```rythme

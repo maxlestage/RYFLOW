@@ -77,6 +77,13 @@ fn error(champ texte) = _regle(champ "error" texte)
 ## Le même bouton, champ, interrupteur ou choix, que l'on ne peut pas toucher.
 fn disabled(vue eteint = true) = _regle(vue "disabled" eteint)
 
+## Le même bouton, lien ou menu, avec une icône devant son étiquette ; au-dessus dans
+## `tab_bar`. Les noms sont dans docs/architecture.md : "plus", "trash", "home"…
+fn icon(vue nom) = _regle(vue "icon" nom)
+
+## Le même bouton, dont on ne voit que l'icône. L'étiquette est toujours lue à voix haute.
+fn compact(vue seule = true) = _regle(vue "compact" seule)
+
 ## Un bouton qui ouvre des actions, dont on touche une seule : `["Copier"
 ## "Supprimer"]`, ou `[["copier" "Copier"] …]`. Avec `on_change`, `act` reçoit
 ## celle que l'on a touchée. `"quiet"` pour un bouton plus discret.

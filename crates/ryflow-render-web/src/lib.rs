@@ -503,10 +503,13 @@ fn attributes(n: &Node) -> String {
     if let Some(id) = &n.id {
         let _ = write!(out, " id=\"{}\"", escape(id));
     }
-    for name in ["align", "material", "shadow", "look", "tone", "ratio"] {
+    for name in ["align", "material", "shadow", "look", "tone", "ratio", "icon"] {
         if n.props.contains_key(name) {
             let _ = write!(out, " data-{name}=\"{}\"", escape(n.text(name)));
         }
+    }
+    if n.props.get("compact") == Some(&Value::Bool(true)) {
+        out.push_str(" data-compact=\"true\"");
     }
     let style: Vec<String> = ["min", "gap", "padding", "radius", "blur", "opacity", "reflection", "refraction", "dynamic_light"]
         .iter()
