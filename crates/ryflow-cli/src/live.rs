@@ -202,6 +202,8 @@ pub struct Files {
 
 /// Où le script de FACILE envoie toutes ses requêtes, et ce que RYFLOW y ajoute.
 const REQUEST: &str = "const r = await fetch(url, init);";
+/// Safari ne montre un bouton enfoncé que si la page écoute le doigt.
+const TOUCH: &str = "\ndocument.addEventListener(\"touchstart\", () => {}, { passive: true });\n";
 const DEVICE: &str = include_str!("appareil.js");
 
 /// Ce qui courbe le fond sous le verre, et ce qui montre qu'une application s'en sert.
@@ -268,6 +270,7 @@ pub fn build(project: &Project, themes: bool, profile: Profile) -> Result<Option
     if !script.contains("import.meta.url") || (shares && !script.contains("? ryflowAppareil")) {
         return Err(Error::tool(FACILE.name, "cette version charge son moteur autrement : mettez RYFLOW à jour"));
     }
+    script.push_str(TOUCH);
     fs::create_dir_all(&folder).map_err(|e| Error::io(&folder, e))?;
     for (name, bytes) in [("app.ry", program.as_bytes()), ("facile.js", script.as_bytes()), ("facile.wasm", &wasm)] {
         let path = folder.join(name);

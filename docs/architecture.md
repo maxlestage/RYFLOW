@@ -359,8 +359,9 @@ Aucun style ne sait déformer dans Safari ce qui est derrière un panneau. RYFLO
 
 - Il lit les formes et les couleurs dans les styles calculés : elles ne sont écrites qu'une fois.
 - La toile avance avec la page, et se redessine quand quelque chose bouge. Au repos, rien ne tourne.
-- Sous le doigt, une goutte grossit le fond et revient en souplesse ; pas si l'appareil demande moins d'animations.
-- Seul le fond se courbe. Un verre dans un autre, dans une fenêtre ou dans une rangée qui glisse garde le verre des styles, comme un appareil sans WebGL 2 ou qui demande moins de transparence ou plus de contraste.
+- Sous le doigt, une goutte grossit le fond, le panneau gonfle un peu et se laisse tirer, puis tout revient en souplesse ; pas si l'appareil demande moins d'animations.
+- Dans une rangée qui glisse, la courbure s'efface pendant un geste rapide et revient à l'arrêt.
+- Seul le fond se courbe. Un verre dans un autre ou dans une fenêtre garde le verre des styles, comme un appareil sans WebGL 2 ou qui demande moins de transparence ou plus de contraste.
 
 Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de transparence ou plus de contraste, ou si le navigateur ne sait pas flouter, le panneau est opaque.
 

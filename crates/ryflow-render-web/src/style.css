@@ -42,7 +42,7 @@ label{display:grid;gap:.35rem;font-weight:600}
 input:not([type=checkbox],[type=radio]),select,textarea{width:100%;min-height:44px;padding:.5rem .8rem;border:1px solid var(--doux);border-radius:calc(var(--coin)*.4px);background:var(--surface);color:inherit;font:inherit}
 .r-toggle{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:44px}
 .r-toggle input{appearance:none;-webkit-appearance:none;flex:none;width:3.25rem;height:2rem;margin:0;padding:.2rem;border:1px solid var(--doux);border-radius:1rem;background:var(--surface);cursor:pointer;transition:background .2s}
-.r-toggle input::before{content:"";display:block;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--doux);transition:margin .2s,background .2s}
+.r-toggle input::before{content:"";display:block;width:1.5rem;height:1.5rem;border-radius:1rem;background:var(--doux);transition:margin .2s,width .2s,background .2s}
 .r-toggle input:checked{background:var(--accent);border-color:var(--accent)}
 .r-toggle input:checked::before{margin-left:1.3rem;background:var(--sur-accent)}
 @media (forced-colors:active){.r-toggle input{appearance:auto;-webkit-appearance:auto}.r-toggle input::before{content:none}}
@@ -216,3 +216,5 @@ a[data-look][data-icon]:not([data-compact]){display:flex;align-items:center;just
 .r-collection>li>*{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.2rem;width:100%;min-width:0;padding:.75rem;border:1px solid var(--trait);border-radius:calc(var(--coin)*.75px);background:var(--surface);color:var(--encre);font-weight:400;text-align:start;overflow-wrap:anywhere}
 .r-collection b{font-weight:600;line-height:1.3}.r-collection span{color:var(--doux);font-size:.9rem;line-height:1.35}
 .r-collection img{display:block;width:calc(100% + .9rem);max-width:none;aspect-ratio:4/3;margin:-.45rem -.45rem .35rem;border-radius:calc(var(--coin)*.75px - .3rem);object-fit:cover}
+.r-toggle input:active::before{width:1.8rem}.r-toggle input:checked:active::before{margin-left:1rem}
+@media (prefers-reduced-motion:no-preference){button:not(.r-dehors),a[data-look],:is(.r-tabs,.r-nav) a,.r-choice label{-webkit-tap-highlight-color:transparent;transition:scale .4s cubic-bezier(.3,1.9,.5,1),background .2s,color .2s}:is(button:not(.r-dehors),a[data-look],:is(.r-tabs,.r-nav) a,.r-choice label):active{scale:.96;transition-duration:.09s,.2s,.2s}[data-compact]:is(button,a):active{scale:.88}}

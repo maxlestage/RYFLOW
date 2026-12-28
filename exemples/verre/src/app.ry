@@ -48,6 +48,8 @@ fn _curseur(etat nom haut) = ui.slider(t.reglages[nom] _regle(etat nom) 0 haut) 
 
 fn _bascule(etat nom) = ui.toggle(t.reglages[nom] _regle(etat nom)) |> ui.on_change("regler" nom) |> ui.disabled(etat.matiere == "solid") |> ui.named(nom)
 
+fn _matiere(nom) = ui.glass_card({material: nom} [ui.paragraph(t.noms[nom]) ui.paragraph(t.descriptions[nom])])
+
 fn view(etat) = ui.column({gap: 18} [
   ui.heading(t.titre)
   ui.paragraph(t.chapeau)
@@ -63,6 +65,8 @@ fn view(etat) = ui.column({gap: 18} [
   _bascule(etat "reflection")
   _bascule(etat "refraction")
   _bascule(etat "dynamic_light")
+  ui.heading(t.rangee)
+  ui.scroll(t.rangee (["liquid" "ultra" "vibrant" "dynamic" "frosted" "clear"] |> map(_matiere)))
   ui.heading(t.code)
   ui.paragraph(code(etat))
   ui.button(t.copier) |> ui.on_press("copier") |> ui.named("copier")

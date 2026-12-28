@@ -10,7 +10,7 @@ void main() {
 }`;
   const POINTS = `#version 300 es
 precision highp float;
-uniform vec4 boite, coins; uniform vec2 decale; uniform vec3 doigt, fond, formes[3], teintes[3]; uniform float grain;
+uniform vec4 boite, coins; uniform vec2 decale; uniform vec3 doigt, fond, formes[3], teintes[3]; uniform float grain, force;
 in vec2 p; out vec4 sortie;
 vec3 derriere(vec2 x) {
   vec3 c = fond;
@@ -35,7 +35,7 @@ void main() {
   // Le bleu tourne plus que le rouge.
   vec3 c = vec3(derriere(x - pousse * .9).r, derriere(x - pousse).g, derriere(x - pousse * 1.1).b);
   c = mix(c, vec3(1), goutte * (fond.g > .5 ? 1.2 : .14));
-  sortie = vec4(clamp(c, 0., 1.), 1) * clamp(.5 - d * grain, 0., 1.);
+  sortie = vec4(clamp(c, 0., 1.), 1) * clamp(.5 - d * grain, 0., 1.) * force;
 }`;
   const MARGE = 240;
   const calme = matchMedia("(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)");
@@ -48,9 +48,9 @@ void main() {
   const gl = toile.getContext("webgl2", { alpha: true, antialias: false, depth: false });
   if (!gl) return;
 
-  let ou, grain = 1, haut = 0, avant = "", fin = 0, tourne = false, verres = [], perdu = false;
+  let ou, grain = 1, haut = 0, avant = "", fin = 0, tourne = false, verres = [], rangees = new Map(), gonfle = null, perdu = false;
   // Le doigt : où il est, quel verre il touche, et une force qui va vers son but comme un ressort.
-  const doigt = { x: 0, y: 0, verre: null, force: 0, elan: 0, but: 0, heure: 0 };
+  const doigt = { x: 0, y: 0, x0: 0, y0: 0, verre: null, force: 0, elan: 0, but: 0, heure: 0 };
 
   function preparer() {
     const programme = gl.createProgram();
@@ -64,8 +64,9 @@ void main() {
     if (!gl.getProgramParameter(programme, gl.LINK_STATUS)) return false;
     gl.useProgram(programme);
     gl.enable(gl.BLEND);
+    gl.enable(gl.SCISSOR_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    ou = Object.fromEntries(["boite", "toile", "coins", "decale", "doigt", "fond", "formes", "teintes", "grain"].map((n) => [n, gl.getUniformLocation(programme, n)]));
+    ou = Object.fromEntries(["boite", "toile", "coins", "decale", "doigt", "fond", "formes", "teintes", "grain", "force"].map((n) => [n, gl.getUniformLocation(programme, n)]));
     return true;
   }
 
@@ -84,12 +85,47 @@ void main() {
     };
   }
 
-  // Un verre dans un autre, dans une fenêtre ou dans une rangée qui glisse n'a pas le fond derrière lui.
+  // Un verre dans un autre ou dans une fenêtre n'a pas le fond derrière lui.
   const compter = () => {
     verres = [...document.querySelectorAll(".r-glass")].filter(
-      (v) => !v.parentElement.closest(".r-glass, .r-dialog, .r-scroll") && getComputedStyle(v).getPropertyValue("--refraction") > 0,
+      (v) => !v.parentElement.closest(".r-glass, .r-dialog") && getComputedStyle(v).getPropertyValue("--refraction") > 0,
     );
+    const avant = rangees;
+    rangees = new Map();
+    for (const r of verres.map((v) => v.closest(".r-scroll")))
+      if (r) rangees.set(r, avant.get(r) || { x: r.scrollLeft, force: 1 });
   };
+
+  // Le navigateur montre une rangée qui glisse avant que la toile la suive : plus
+  // elle va vite, moins ses verres courbent, et la courbure revient à l'arrêt.
+  function suivre(ms) {
+    let vif = false;
+    for (const [r, su] of rangees) {
+      const vitesse = Math.abs(r.scrollLeft - su.x) / Math.max(ms, 4);
+      su.x = r.scrollLeft;
+      su.force = Math.min(1, su.force + ms / 220, Math.max(0, 1.1 - vitesse * 3));
+      vif ||= su.force < 1;
+    }
+    return vif;
+  }
+
+  // Le verre gonfle un peu sous le doigt et se laisse tirer, du même ressort que la goutte.
+  function gonfler() {
+    if (!doigt.force && !doigt.but) {
+      if (gonfle) gonfle.cancel();
+      return void (gonfle = null);
+    }
+    const v = doigt.verre, cote = Math.max(v.offsetWidth, v.offsetHeight, 1);
+    const tire = (n) => (Math.tanh(n / 90) * 9 * doigt.force).toFixed(2) + "px";
+    const pose = {
+      scale: String(1 + doigt.force * Math.min(0.03, 14 / cote)),
+      translate: tire(doigt.x - doigt.x0) + " " + tire(doigt.y - doigt.y0),
+    };
+    if (!gonfle) {
+      gonfle = v.animate([pose, pose], { duration: 1, fill: "both" });
+      gonfle.pause();
+    } else gonfle.effect.setKeyframes([pose, pose]);
+  }
 
   function dessiner() {
     const fond = calme.matches || !verres.length ? null : lireFond();
@@ -104,11 +140,13 @@ void main() {
     const boites = [];
     for (const v of verres) {
       const b = v.getBoundingClientRect();
-      if (!b.width || b.bottom < y0 || b.top > y0 + hauteur) continue;
+      if (!b.width || b.bottom < y0 || b.top > y0 + hauteur || b.right < 0 || b.left > large) continue;
       const s = getComputedStyle(v);
       const coins = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].map(parseFloat);
       const [a, c, d, e] = coins, trop = Math.min(1, b.width / (a + c), b.width / (d + e), b.height / (a + e), b.height / (c + d));
-      boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0]);
+      const r = v.closest(".r-scroll"), k = r && r.getBoundingClientRect();
+      const coupe = r ? [k.left - x0, k.top - y0, k.width, k.height, rangees.get(r).force] : [0, 0, large, hauteur, 1];
+      boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0, ...coupe]);
     }
     const net = Math.min(devicePixelRatio || 1, 2);
     const vu = JSON.stringify([boites, x0, y0, haut, large, hauteur, net, fond, doigt.force && [doigt.x, doigt.y]]);
@@ -122,6 +160,7 @@ void main() {
     }
     toile.style.transform = `translateY(${haut}px)`;
     gl.viewport(0, 0, L, H);
+    gl.scissor(0, 0, L, H);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(ou.toile, large, hauteur);
@@ -134,21 +173,27 @@ void main() {
       gl.uniform4fv(ou.boite, b.slice(0, 4));
       gl.uniform4fv(ou.coins, b.slice(4, 8));
       gl.uniform3f(ou.doigt, doigt.x, doigt.y, b[8]);
+      // Une rangée coupe ses verres à ses bords.
+      const [x, y, l, h, force] = b.slice(9);
+      gl.scissor(Math.round(x * net), Math.round(H - (y + h) * net), Math.round(l * net), Math.round(h * net));
+      gl.uniform1f(ou.force, force);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }
 
   // Un ressort calculé par petits pas : la même souplesse à 60 ou 120 images par seconde.
   function ressort(heure) {
-    let reste = Math.min(0.05, (heure - doigt.heure) / 1000);
+    let reste = Math.max(0, Math.min(0.05, (heure - doigt.heure) / 1000));
     doigt.heure = heure;
+    const glisse = suivre(reste * 1000);
     for (; reste > 0; reste -= 0.004) {
       doigt.elan += ((doigt.but - doigt.force) * 260 - doigt.elan * 17) * 0.004;
       doigt.force += doigt.elan * 0.004;
     }
     const vif = Math.abs(doigt.but - doigt.force) > 0.002 || Math.abs(doigt.elan) > 0.02;
     if (!vif) [doigt.force, doigt.elan] = [doigt.but, 0];
-    return vif;
+    gonfler();
+    return vif || glisse;
   }
 
   // Rien ne tourne quand rien ne bouge.
@@ -168,7 +213,11 @@ void main() {
   function toucher(e) {
     const verre = e.isPrimary && !calme.matches && !sage.matches && e.target.closest(".r-glass");
     if (!verres.includes(verre)) return;
-    Object.assign(doigt, { x: e.clientX, y: e.clientY, verre, but: 0.55 });
+    if (verre !== doigt.verre && gonfle) {
+      gonfle.cancel();
+      gonfle = null;
+    }
+    Object.assign(doigt, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, verre, but: 0.55 });
     reveiller();
   }
   function lacher() {
@@ -183,7 +232,8 @@ void main() {
   document.body.append(cadre);
   toile.addEventListener("webglcontextlost", (e) => (e.preventDefault(), (perdu = true), (cadre.hidden = true)));
   toile.addEventListener("webglcontextrestored", () => ((perdu = !preparer()), (avant = ""), reveiller()));
-  addEventListener("scroll", reveiller, { passive: true });
+  // Le glissement d'une rangée ne remonte pas jusqu'à la page : on l'écoute en descendant.
+  addEventListener("scroll", reveiller, { passive: true, capture: true });
   addEventListener("resize", reveiller);
   addEventListener("pointerdown", toucher, { passive: true });
   addEventListener("pointermove", (e) => doigt.but && e.isPrimary && (Object.assign(doigt, { x: e.clientX, y: e.clientY }), reveiller()), { passive: true });
