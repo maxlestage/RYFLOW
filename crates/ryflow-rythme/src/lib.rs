@@ -394,7 +394,7 @@ fn answers(project: &Project, asks: &[(String, String, String)], screens: bool) 
                 continue;
             }
             if ["share", "copy"].contains(&ask.method.as_str()) {
-                shareable(&ask).map_err(&wrong)?;
+                shareable(&ask).map_err(wrong)?;
                 for (when, result) in [("quand l'appareil refuse", "Err(\"unavailable\")"), ("quand c'est fait", "Ok(true)")] {
                     pages.push(after(raw, before, place, &ask, when, result));
                 }
