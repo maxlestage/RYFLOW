@@ -8,7 +8,6 @@ mod web;
 use ryflow_core::{Error, FACILE, Project, RYTHME, Result, Tool, VERSION};
 use std::path::Path;
 use std::process::ExitCode;
-use std::time::Duration;
 
 const HELP: &str = "RYFLOW — Build Beyond Limits.
 
@@ -20,6 +19,7 @@ const HELP: &str = "RYFLOW — Build Beyond Limits.
   ryflow test                 lance les tests du projet
   ryflow build [--target web] écrit l'application dans build/web/
   ryflow ir [--rythme]        montre l'UI IR, en JSON ou en code RYTHME
+  ryflow install              télécharge les paquets de [dependencies]
   ryflow clean                efface build/
   ryflow doctor               dit quels outils sont là
 
@@ -57,7 +57,8 @@ fn command(words: &[&str]) -> Result<()> {
         }
         ["init"] => return init(),
         ["lint"] => return lint(),
-        ["clean"] => println!("{}", if open()?.clean()? { "✓ build/ est effacé" } else { "✓ rien à effacer" }),
+        ["install"] => println!("{}", ryflow_rythme::install(&Project::open(Path::new("."))?)?),
+        ["clean"] => println!("{}", if Project::open(Path::new("."))?.clean()? { "✓ build/ est effacé" } else { "✓ rien à effacer" }),
         ["test"] => return test(),
         ["build"] | ["build", "--target", "web"] => {
             let project = open()?;
@@ -89,7 +90,9 @@ fn command(words: &[&str]) -> Result<()> {
 }
 
 fn open() -> Result<Project> {
-    Project::open(Path::new("."))
+    let project = Project::open(Path::new("."))?;
+    ryflow_rythme::sync(&project)?;
+    Ok(project)
 }
 
 /// Les fichiers de départ d'un projet.
@@ -119,6 +122,7 @@ fn init() -> Result<()> {
 fn lint() -> Result<()> {
     let project = open()?;
     let mut advice = ryflow_rythme::check(&project)?;
+    advice.extend(project.manifest.theme.advice());
     for (path, library) in ryflow_rythme::LIBRARIES {
         if std::fs::read_to_string(project.root().join(path)).is_ok_and(|here| here != library) {
             advice.push(format!("{path} n'est pas celui de RYFLOW {VERSION} : effacez-le, puis lancez `ryflow init`"));
@@ -141,7 +145,7 @@ fn lint() -> Result<()> {
 fn test() -> Result<()> {
     let project = open()?;
     ryflow_rythme::interface(&project)?;
-    let output = RYTHME.run(project.root(), &["test", "--lang", "fr", "tests"], Duration::from_secs(600))?;
+    let output = ryflow_rythme::test(&project)?;
     print!("{}{}", output.stdout, output.stderr);
     check_server(&project)?;
     if output.ok & server::test(&project)? { Ok(()) } else { Err(Error::Program("des tests échouent".to_string())) }

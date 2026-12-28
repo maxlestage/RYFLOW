@@ -8,10 +8,14 @@
 //! Une application qui réagit définit aussi `init()`, son premier état, et
 //! `act(etat action valeur)`, l'état qui suit une action ; `view` reçoit
 //! alors l'état. `keep(etat)`, au choix, donne les champs de l'état à garder
-//! sur l'appareil. Un champ `screen` donne plusieurs écrans ([`has_screens`]).
+//! sur l'appareil. Un champ `screen` donne plusieurs écrans ([`has_screens`]),
+//! un champ `theme` choisit les couleurs ([`own_theme`]).
 //! `init` et `act` peuvent rendre, avec l'état, des demandes à un serveur. Rien ne change sur place : on peut tout tester sans écran.
 
 mod bundle;
+mod packages;
+
+pub use packages::{Package, install, packages, sync, test};
 
 use ryflow_core::{Error, Project, RYTHME, Result};
 use ryflow_ui_ir::{Action, Document, Node, Value};
@@ -66,6 +70,8 @@ struct Diagnostic {
     range: Option<Range>,
     #[serde(default)]
     help: Vec<String>,
+    #[serde(default)]
+    notes: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -169,6 +175,24 @@ pub fn has_screens(project: &Project) -> Result<bool> {
         Some(_) => {
             Err(Error::Program(format!("{APP_PATH} : `screen`, dans l'état de `init`, est l'adresse du premier écran : elle vaut `[]`")))
         }
+    }
+}
+
+/// Le thème de départ que l'application choisit elle-même : son état a alors
+/// un champ `theme`, qui vaut "system", "light" ou "dark".
+pub fn own_theme(project: &Project) -> Result<Option<String>> {
+    if !is_live(project)? {
+        return Ok(None);
+    }
+    let theme = "match _init\n  {theme} -> [theme]\n  _ -> ()\nend";
+    match evaluate(project, &[theme.to_string()])?.first().map(String::as_str) {
+        Some("null") | None => Ok(None),
+        Some(json) => match serde_json::from_str::<[String; 1]>(json) {
+            Ok([theme]) if ["system", "light", "dark"].contains(&theme.as_str()) => Ok(Some(theme)),
+            _ => Err(Error::Program(format!(
+                "{APP_PATH} : `theme`, dans l'état de `init`, choisit les couleurs : \"system\", \"light\" ou \"dark\""
+            ))),
+        },
     }
 }
 
@@ -341,7 +365,7 @@ fn look(project: &Project, pages: &[(String, String)]) -> Result<Vec<Document>> 
 
 /// Le projet en un seul fichier RYTHME, où `_app` porte `init`, `act` et `view`.
 pub fn bundle(project: &Project) -> Result<String> {
-    bundle::write(project.root())
+    bundle::write(project.root(), &packages(project)?)
 }
 
 fn read(json: &str, when: &str) -> Result<Document> {

@@ -391,7 +391,8 @@ fn dev_lance_aussi_le_serveur() -> Outcome {
     };
     let first = until("premier");
     let foreign = send(port, &request("https://ailleurs.exemple"))?;
-    let reload = ask(port)?.contains("_ryflow/dev.js");
+    let page = ask(port)?;
+    let reload = page.contains("_ryflow/dev.js") && page.contains("camera=(), microphone=(), geolocation=()");
     fs::write(&api, "fn routes(serveur = serveur\n")?;
     std::thread::sleep(Duration::from_millis(1500));
     let still = until("premier");
@@ -405,5 +406,122 @@ fn dev_lance_aussi_le_serveur() -> Outcome {
     let (ok, said) = ryflow(&project, &["build"])?;
     assert!(ok && !fs::read_to_string(project.join("build/server/app.ry"))?.contains("_ryflow_dev"), "{said}");
     assert!(!project.join("build/server/web/_ryflow/dev.js").exists());
+    Ok(())
+}
+
+fn add_to_manifest(project: &Path, text: &str) -> Outcome {
+    let path = project.join("project.ryflow");
+    let before = fs::read_to_string(&path)?.replace("[dependencies]\n", "");
+    Ok(fs::write(&path, format!("{before}\n{text}\n"))?)
+}
+
+/// L'état peut choisir les couleurs ; la page écrite et la page redessinée le disent pareil.
+#[test]
+fn l_application_choisit_ses_couleurs() -> Outcome {
+    let project = project("couleurs")?;
+    let app = |theme: &str| {
+        format!(
+            "use ryflow/ui\nfn init() = {{theme: {theme}}}\nfn act(etat action valeur) = {{theme: valeur}}\nfn view(etat) = ui.column({{gap: 8}} [ui.heading(\"a\") ui.button(\"b\") |> ui.on_press(\"c\" \"light\")])\n"
+        )
+    };
+    let path = project.join("src/app.ry");
+    fs::write(&path, app("\"dark\""))?;
+    add_to_manifest(&project, "[theme]\nradius = 8\n[theme.light]\naccent = \"#7a1fa2\"")?;
+    same_page(&project)?;
+    let page = fs::read_to_string(project.join("build/web/index.html"))?;
+    assert!(page.contains("data-mode=\"dark\"") && page.contains("--coin:8;") && page.contains("--accent:#7a1fa2"));
+    fs::write(&path, app("\"system\""))?;
+    same_page(&project)?;
+    assert!(!fs::read_to_string(project.join("build/web/index.html"))?.contains("data-mode=\"system\""));
+    fs::write(&path, app("\"bleu\""))?;
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(!ok && said.contains("`theme`"), "{said}");
+    Ok(())
+}
+
+fn write_package(folder: &Path, word: &str) -> Outcome {
+    fs::create_dir_all(folder.join("src"))?;
+    fs::write(folder.join("rythme.toml"), "name = \"outils\"\nversion = \"1.0.0\"\nentry = \"src/outils.ry\"\n")?;
+    fs::write(folder.join("src/outils.ry"), format!("use texte\nfn dire() = texte.fort(\"{word}\")\n"))?;
+    Ok(fs::write(folder.join("src/texte.ry"), "fn fort(t) = upper(t)\n")?)
+}
+
+/// Un paquet d'un dossier : dans l'écran, dans le navigateur, dans les tests et sur le serveur.
+#[test]
+fn un_paquet_sert_partout() -> Outcome {
+    let project = project("paquet")?;
+    write_package(&project.join("../outils"), "bonjour")?;
+    write_view(&project, "ui.heading(outils.dire() + texte.fort(\"é\"))")?;
+    let path = project.join("src/app.ry");
+    fs::write(&path, format!("use outils\nuse outils/texte\n{}", fs::read_to_string(&path)?))?;
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(!ok && said.contains("outils"), "{said}");
+    add_to_manifest(&project, "[dependencies]\noutils = { path = \"../outils\" }")?;
+    fs::write(project.join("tests/app_test.ry"), "use outils\ntest \"a\"\n  assert_eq(outils.dire() \"BONJOUR\")\nend\n")?;
+    fs::create_dir_all(project.join("server"))?;
+    fs::write(
+        project.join("server/api.ry"),
+        "use outils\nfn routes(serveur) = serveur |> on_get(\"/api\" fn(req) = json(outils.dire()))\n",
+    )?;
+    for words in [&["install"][..], &["check"], &["lint"], &["test"], &["build"]] {
+        let (ok, said) = ryflow(&project, words)?;
+        assert!(ok, "{words:?} : {said}");
+    }
+    assert!(fs::read_to_string(project.join("build/web/index.html"))?.contains(">BONJOURÉ</h1>"));
+    // Copié ailleurs, le serveur marche encore.
+    let away = project.join("../ailleurs");
+    let _ = fs::remove_dir_all(&away);
+    fs::rename(project.join("build/server"), &away)?;
+    let checked = Command::new("facile").args(["check", "."]).current_dir(&away).output()?;
+    assert!(checked.status.success() && away.join("paquets/outils/src/texte.ry").is_file(), "{}", String::from_utf8_lossy(&checked.stdout));
+    // Dans le navigateur aussi.
+    fs::write(
+        &path,
+        "use ryflow/ui\nuse outils\nfn init() = {n: 1}\nfn act(etat action valeur) = etat\nfn view(etat) = ui.column({} [ui.heading(outils.dire())])\n",
+    )?;
+    same_page(&project)?;
+    // Sans paquet, rythme.toml s'en va ; le nôtre n'écrase jamais celui de quelqu'un.
+    assert!(project.join("rythme.toml").is_file());
+    fs::write(project.join("rythme.toml"), "name = \"a\"\nversion = \"1.0.0\"\n")?;
+    assert!(ryflow(&project, &["check"])?.1.contains("n'est pas de RYFLOW"));
+    Ok(())
+}
+
+/// Un paquet de git : téléchargé par `ryflow install`, au commit de `rythme.lock`.
+#[test]
+fn un_paquet_de_git_se_telecharge() -> Outcome {
+    let project = project("git")?;
+    let source = project.join("../depot");
+    write_package(&source, "un")?;
+    for words in [
+        &["init", "-q"][..],
+        &["add", "-A"],
+        &["-c", "user.name=a", "-c", "user.email=a@exemple.fr", "-c", "commit.gpgsign=false", "commit", "-qm", "a"],
+        &["tag", "v1"],
+    ] {
+        assert!(Command::new("git").args(words).current_dir(&source).status()?.success());
+    }
+    write_view(&project, "ui.heading(outils.dire())")?;
+    let path = project.join("src/app.ry");
+    fs::write(&path, format!("use outils\n{}", fs::read_to_string(&path)?))?;
+    add_to_manifest(&project, "[dependencies]\noutils = { git = \"https://paquets.exemple.fr/outils\", tag = \"v1\" }")?;
+    // L'adresse mène au dépôt d'à côté : aucun réseau.
+    let run = |word: &str| -> Result<(bool, String), Box<dyn Error>> {
+        let output = Command::new(env!("CARGO_BIN_EXE_ryflow"))
+            .arg(word)
+            .current_dir(&project)
+            .env("RYTHME_HOME", project.join("../rythme"))
+            .env("GIT_CONFIG_COUNT", "1")
+            .env("GIT_CONFIG_KEY_0", format!("url.file://{}.insteadOf", fs::canonicalize(&source)?.display()))
+            .env("GIT_CONFIG_VALUE_0", "https://paquets.exemple.fr/outils")
+            .output()?;
+        Ok((output.status.success(), String::from_utf8(output.stdout)? + &String::from_utf8(output.stderr)?))
+    };
+    let (ok, said) = run("build")?;
+    assert!(!ok && said.contains("install"), "{said}");
+    let (ok, said) = run("install")?;
+    assert!(ok && fs::read_to_string(project.join("rythme.lock"))?.contains("commit = "), "{said}");
+    let (ok, said) = run("build")?;
+    assert!(ok && fs::read_to_string(project.join("build/web/index.html"))?.contains(">UN</h1>"), "{said}");
     Ok(())
 }

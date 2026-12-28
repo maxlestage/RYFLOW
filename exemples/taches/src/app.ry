@@ -8,7 +8,7 @@ t = textes.t
 
 fn _ajouter(etat titre) = {..etat taches: etat.taches + [{id: etat.suivant titre: titre faite: false}] suivant: etat.suivant + 1}
 
-fn init() = fold(t.debut {screen: [] saisie: "" attend: false avis: "" masquer: false suivant: 1 taches: []} _ajouter)
+fn init() = fold(t.debut {screen: [] theme: "system" saisie: "" attend: false avis: "" masquer: false suivant: 1 taches: []} _ajouter)
 
 fn act(etat action valeur) = match action
   "ecrire" -> {..etat saisie: take(valeur 120)}
@@ -33,10 +33,12 @@ fn act(etat action valeur) = match action
   # Changer `screen` change d'écran : la tâche supprimée laisse la place à la liste.
   "supprimer" -> {..etat screen: [] taches: etat.taches |> filter(fn(x) = x.id != valeur)}
   "masquer" -> {..etat masquer: valeur}
+  # Changer `theme` change les couleurs : "system", "light" ou "dark".
+  "couleurs" -> {..etat theme: valeur}
   _ -> fail("action inconnue : {action}")
 end
 
-fn keep(etat) = {taches: etat.taches suivant: etat.suivant masquer: etat.masquer}
+fn keep(etat) = {taches: etat.taches suivant: etat.suivant masquer: etat.masquer theme: etat.theme}
 
 fn _reste(n) = replace(t.reste[min(n 2)] "\{n\}" "{n}")
 
@@ -75,6 +77,17 @@ fn _detail(x) = ui.column({gap: 16} [
   _barre()
 ])
 
+fn _apropos(etat) = ui.column({gap: 16} [
+  ui.heading(t.apropos)
+  ui.paragraph(t.pied)
+  ui.glass_card({gap: 12} [
+    ui.heading(t.couleurs)
+    ui.row({gap: 8} t.themes |> map(fn([theme nom]) = ui.button(nom (if etat.theme == theme then "main" else "quiet")) |> ui.on_press("couleurs" theme)))
+  ])
+  ui.link(t.retour t.adresse)
+  _barre()
+])
+
 fn _message(titre texte) = ui.column({gap: 16} [ui.heading(titre) ui.paragraph(texte) ui.link(t.liste "/" "main") _barre()])
 
 fn view(etat) = match etat.screen
@@ -83,6 +96,6 @@ fn view(etat) = match etat.screen
     Some(x) -> _detail(x)
     None -> _message(t.introuvable t.introuvable_texte)
   end
-  ["apropos"] -> ui.column({gap: 16} [ui.heading(t.apropos) ui.paragraph(t.pied) ui.link(t.retour t.adresse) _barre()])
+  ["apropos"] -> _apropos(etat)
   _ -> _message(t.introuvable t.introuvable_texte)
 end

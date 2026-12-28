@@ -21,8 +21,8 @@ use client/app
 
 app(\"RYFLOW\") |> on_get(\"/\" fn(req) = page({title: \"RYFLOW\"} [island(app.component {})]))
 ";
-/// L'îlot autour de l'application, après `_cle`, `_garder`, `_ecrans` et
-/// `_serveurs`.
+/// L'îlot autour de l'application, après `_cle`, `_garder`, `_ecrans`,
+/// `_themes` et `_serveurs`.
 ///
 /// Au retour des données gardées, un champ inconnu de `init`, ou d'une autre
 /// sorte, est laissé : il vient d'une autre version de l'application.
@@ -115,7 +115,9 @@ end
 # Chaque écran a sa clé : rien n'y reste de l'écran d'avant.
 fn view(monde) = do
   vue = _rendu.ecran(_app.view(monde.etat) (if _ecrans then monde.etat.screen else ()))
-  if monde.neuf then {..vue attrs: {..vue.attrs key: _rendu.ecrire(monde.etat.screen) \"data-neuf\": \"\"}} else vue
+  mode = if _themes and monde.etat.theme != \"system\" then {\"data-mode\": \"{monde.etat.theme}\"} else {}
+  neuf = if monde.neuf then {key: _rendu.ecrire(monde.etat.screen) \"data-neuf\": \"\"} else {}
+  {..vue attrs: {..vue.attrs ..mode ..neuf}}
 end
 
 component = {name: \"app\" init update view}
@@ -133,7 +135,8 @@ pub struct Files {
 
 /// Écrit ce qui rend la page vivante, et ce que la page doit en
 /// savoir ; rien pour une application qui ne réagit pas.
-pub fn build(project: &Project) -> Result<Option<Files>> {
+/// `themes` : l'état de l'application choisit-il ses couleurs ?
+pub fn build(project: &Project, themes: bool) -> Result<Option<Files>> {
     let folder = project.root().join(web::FOLDER).join(FOLDER);
     if !ryflow_rythme::is_live(project)? {
         if folder.exists() {
@@ -152,7 +155,7 @@ pub fn build(project: &Project) -> Result<Option<Files>> {
     let servers: Vec<String> = project.manifest.network.servers.iter().map(|s| format!("\"{s}\"")).collect();
     let servers = servers.join(" ");
     let program = format!(
-        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure}}\nend\n\n_cle = {key}\n_ecrans = {screens}\n_serveurs = [{servers}]\nfn _garder(etat) = {keep}\n{COMPONENT}",
+        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure}}\nend\n\n_cle = {key}\n_ecrans = {screens}\n_themes = {themes}\n_serveurs = [{servers}]\nfn _garder(etat) = {keep}\n{COMPONENT}",
         ryflow_rythme::bundle(project)?,
         ryflow_render_web::LIVE
     );

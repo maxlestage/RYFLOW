@@ -4,6 +4,7 @@
 //! redessine ensuite dans le navigateur avec [`LIVE`], le même rendu en
 //! RYTHME ; un test vérifie que les deux donnent la même page.
 
+use ryflow_core::{DARK, Font, LIGHT, Palette, Style};
 use ryflow_ui_ir::{Document, Kind, Node, Value};
 use std::fmt::Write;
 
@@ -34,6 +35,12 @@ pub struct Page<'a> {
     pub language: &'a str,
     /// `light`, `dark`, ou rien pour suivre l'appareil.
     pub theme: Option<&'a str>,
+    /// `light` ou `dark`, quand c'est l'application qui le choisit.
+    pub mode: Option<&'a str>,
+    /// Ses couleurs, ses arrondis et sa police.
+    pub style: Style,
+    /// Les autres serveurs à qui elle parle.
+    pub servers: &'a [String],
     /// Rien pour une application qui ne réagit pas : elle n'a aucun script.
     pub live: Option<Live<'a>>,
 }
@@ -41,7 +48,7 @@ pub struct Page<'a> {
 /// Une page HTML entière.
 pub fn page(document: &Document, page: &Page<'_>) -> String {
     let mut body = String::new();
-    let mut writer = Writer { out: &mut body, titled: false, inputs: 0, screens: page.live.is_some_and(|l| l.screens) };
+    let mut writer = Writer { out: &mut body, titled: false, inputs: 0, screens: page.live.is_some_and(|l| l.screens), mode: page.mode };
     writer.node(document.root());
     let script = match &page.live {
         Some(live) => {
@@ -55,9 +62,42 @@ pub fn page(document: &Document, page: &Page<'_>) -> String {
     };
     let theme = page.theme.map(|t| format!(" data-theme=\"{}\"", escape(t))).unwrap_or_default();
     format!(
-        "<!doctype html>\n<html lang=\"{}\"{theme}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>{}</title>\n<style>\n{STYLE}</style>{script}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"{}\"{theme}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta http-equiv=\"content-security-policy\" content=\"{}\">\n<title>{}</title>\n<style>\n{}{STYLE}</style>{script}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
         escape(page.language),
+        policy(page.servers),
         escape(page.title),
+        colors(&page.style),
+    )
+}
+
+/// Ce que la page a le droit de charger : elle-même, des images en https, et
+/// les serveurs déclarés. `style=` sert aux réglages des composants.
+fn policy(servers: &[String]) -> String {
+    let servers: String = servers.iter().map(|s| format!(" https://{}", escape(s))).collect();
+    format!(
+        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'{servers}; manifest-src 'self'; base-uri 'none'; form-action 'none'"
+    )
+}
+
+/// Les couleurs, les arrondis et la police, en CSS.
+fn colors(style: &Style) -> String {
+    let font = match style.font {
+        Font::System => "system-ui,sans-serif",
+        Font::Rounded => "ui-rounded,\"SF Pro Rounded\",\"Arial Rounded MT Bold\",system-ui,sans-serif",
+        Font::Serif => "ui-serif,\"New York\",Georgia,serif",
+        Font::Mono => "ui-monospace,\"SF Mono\",Menlo,Consolas,monospace",
+    };
+    let set = |p: &Palette, line: &str| {
+        let t = p.text;
+        format!(
+            "--fond:{};--encre:{t};--doux:{};--surface:{};--trait:rgb({} {} {}/{line});--accent:{};--sur-accent:{}",
+            p.background, p.muted, p.surface, t.red, t.green, t.blue, p.accent, p.on_accent
+        )
+    };
+    let (light, dark) = (set(&style.light.palette(LIGHT), ".16"), set(&style.dark.palette(DARK), ".2"));
+    format!(
+        ":root{{{light};--coin:{};--police:{font}}}\n@media (prefers-color-scheme:dark){{:root:not([data-theme=light],:has([data-mode=light])){{{dark}}}}}\n:root[data-theme=dark],:root:has([data-mode=dark]){{{dark}}}\n",
+        style.radius.unwrap_or(32)
     )
 }
 
@@ -82,11 +122,16 @@ struct Writer<'a> {
     titled: bool,
     inputs: usize,
     screens: bool,
+    /// Pour le premier composant seulement.
+    mode: Option<&'a str>,
 }
 
 impl Writer<'_> {
     fn node(&mut self, n: &Node) {
-        let more = attributes(n);
+        let mut more = attributes(n);
+        if let Some(mode) = self.mode.take() {
+            let _ = write!(more, " data-mode=\"{}\"", escape(mode));
+        }
         let text = |name: &str| escape(n.text(name));
         match n.kind {
             Kind::Column => self.container("r-column", n, &more),

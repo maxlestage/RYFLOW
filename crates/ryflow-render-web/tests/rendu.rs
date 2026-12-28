@@ -1,10 +1,14 @@
 //! Le rendu Web : du HTML sémantique, et rien qui s'échappe d'un texte.
 
+use ryflow_core::Style;
 use ryflow_render_web::{Page, page};
 use ryflow_ui_ir::{Document, Kind, Node, Problem};
 
 fn html(root: Node) -> Result<String, Vec<Problem>> {
-    Ok(page(&Document::new(root)?, &Page { title: "A & <b>", language: "fr", theme: Some("dark"), live: None }))
+    Ok(page(
+        &Document::new(root)?,
+        &Page { title: "A & <b>", language: "fr", theme: Some("dark"), mode: None, style: Style::default(), servers: &[], live: None },
+    ))
 }
 
 #[test]

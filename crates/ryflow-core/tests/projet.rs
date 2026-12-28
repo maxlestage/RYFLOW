@@ -1,6 +1,6 @@
 //! Le modèle de projet : identifiants, versions, manifeste, création.
 
-use ryflow_core::{AppId, Error, Manifest, Project, Version, folder_name};
+use ryflow_core::{AppId, Color, Error, LIGHT, Manifest, Project, Version, folder_name};
 use std::path::Path;
 
 const VALID: &str = "format = 1\nryflow = \"0.1\"\n[app]\nid = \"com.exemple.carnet\"\nname = \"Carnet\"\nversion = \"1.2\"\n";
@@ -57,6 +57,24 @@ fn manifeste_strict() {
         assert!(refuse(&format!("{VALID}[network]\nservers = [\"{wrong}\"]\n")).contains("nom d'un serveur"), "{wrong}");
     }
     assert_eq!(refuse(&format!("{VALID}[network]\nservers = [\"api.a-b.fr\"]\n")), "");
+    for (wrong, expected) in [
+        ("[theme]\nradius = 40", "theme.radius va de 0 à 32"),
+        ("[theme]\nfont = \"comic\"", "comic"),
+        ("[theme.light]\naccent = \"bleu\"", "« bleu » n'est pas une couleur"),
+        ("[theme.dark]\naccent = \"#12345é\"", "n'est pas une couleur"),
+        ("[theme.dark]\nacent = \"#123456\"", "acent"),
+        ("[dependencies]\nOutils = { path = \"a\" }", "un nom de paquet"),
+        ("[dependencies]\nryflow = { path = \"a\" }", "pris par RYFLOW"),
+        ("[dependencies]\na = { git = \"https://a.fr/x\" }", "un paquet s'écrit"),
+        ("[dependencies]\na = { path = \"a\", tag = \"v1\" }", "un paquet s'écrit"),
+        ("[dependencies]\na = { git = \"http://a.fr/x\", tag = \"v1\" }", "https://"),
+        ("[dependencies]\na = { git = \"https://moi:secret@a.fr/x\", tag = \"v1\" }", "sans mot de passe"),
+        ("[dependencies]\na = { git = \"https://a.fr/x\", tag = \"--upload-pack=x\" }", "n'est pas une étiquette"),
+        ("[dependencies]\na = { git = \"https://a.fr/x\", commit = \"abc\" }", "40"),
+    ] {
+        let said = refuse(&format!("{VALID}{wrong}\n"));
+        assert!(said.contains(expected), "{wrong} : {said}");
+    }
     assert!(refuse(&VALID.replace("Carnet", " ")).contains("app.name"));
     assert!(refuse(&format!("{VALID}language = \"français\"\n")).contains("code de langue"));
 }
@@ -71,5 +89,21 @@ fn creer_puis_ouvrir_sans_rien_ecraser() -> Result<(), Box<dyn std::error::Error
     assert_eq!(Project::open(&made.root().join("src"))?.manifest, made.manifest);
     assert!(Project::create(&folder, "Mon_App", &[]).is_err());
     assert_eq!(std::fs::read_to_string(made.root().join("src/app.ry"))?, "x");
+    Ok(())
+}
+
+#[test]
+fn les_couleurs_se_lisent_bien() -> Result<(), Box<dyn std::error::Error>> {
+    let style = |text: &str| Manifest::parse(&format!("{VALID}{text}\n"), Path::new("project.ryflow")).map(|m| m.theme);
+    // Celles de RYFLOW, d'abord.
+    assert_eq!(style("")?.advice(), Vec::<String>::new());
+    let pale = style("[theme.light]\naccent = \"#ffee88\"")?;
+    let advice = pale.advice();
+    assert_eq!(advice.len(), 2, "{advice:?}");
+    assert!(advice[0].contains("[theme.light] : `accent` #ffee88 se lit mal sur `background`"), "{advice:?}");
+    // Le texte des boutons suit la couleur choisie.
+    assert_eq!(pale.light.palette(LIGHT).on_accent.to_string(), "#000000");
+    assert_eq!(style("[theme.light]\naccent = \"#102030\"")?.light.palette(LIGHT).on_accent.to_string(), "#ffffff");
+    assert_eq!(format!("{:.1}", Color::new(0, 0, 0).contrast(Color::new(255, 255, 255))), "21.0");
     Ok(())
 }

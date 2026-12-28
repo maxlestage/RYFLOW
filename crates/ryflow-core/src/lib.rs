@@ -7,13 +7,15 @@ mod error;
 mod ids;
 mod manifest;
 mod project;
+mod style;
 mod tool;
 mod version;
 
 pub use error::{Error, Result};
 pub use ids::{AppId, folder_name};
-pub use manifest::{App, Build, MANIFEST_FORMAT, Manifest, Network, Permissions, Profile, Targets, Theme};
+pub use manifest::{App, Build, Dependency, MANIFEST_FORMAT, Manifest, Network, Permissions, Profile, Targets, Theme};
 pub use project::{BUILD_FOLDER, MANIFEST_FILE, Project};
+pub use style::{Color, Colors, DARK, Font, LIGHT, Palette, Style};
 pub use tool::{FACILE, Output, RYTHME, Tool};
 pub use version::Version;
 

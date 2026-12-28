@@ -48,6 +48,7 @@ pub fn build(project: &Project, dev: bool) -> Result<()> {
     if copied.is_dir() {
         fs::remove_dir_all(&copied).map_err(|e| Error::io(&copied, e))?;
     }
+    packages(project, &folder)?;
     let mut app = "# Écrit par RYFLOW : l'application et son serveur, servis par FACILE.\n".to_string();
     if exists(project) {
         app.push_str("use server/api\n");
@@ -66,7 +67,8 @@ pub fn build(project: &Project, dev: bool) -> Result<()> {
         ("", "")
     };
     app.push_str(&format!(
-        "\nfn _page(req) = unwrap(read_file(\"web/index.html\")){script}\n  |> with_header(\"content-type\" \"text/html; charset=utf-8\")\n  |> with_header(\"cache-control\" \"no-cache\")\n\napp({})\n  |> on_get(\"/\" _page)\n  |> assets(\"/assets\" \"web/assets\")\n  |> assets(\"/_ryflow\" \"web/_ryflow\"){routes}\n",
+        "\nfn _page(req) = unwrap(read_file(\"web/index.html\")){script}\n  |> with_header(\"content-type\" \"text/html; charset=utf-8\")\n  |> with_header(\"cache-control\" \"no-cache\")\n  |> with_header(\"permissions-policy\" \"{}\")\n\napp({})\n  |> on_get(\"/\" _page)\n  |> assets(\"/assets\" \"web/assets\")\n  |> assets(\"/_ryflow\" \"web/_ryflow\"){routes}\n",
+        permissions(project),
         Value::from(project.manifest.app.name.as_str()).to_rythme()
     ));
     if exists(project) {
@@ -76,6 +78,39 @@ pub fn build(project: &Project, dev: bool) -> Result<()> {
     project.write(format!("{FOLDER}/app.ry"), &app)?;
     let checked = FACILE.run(project.root(), &["check", FOLDER, "--lang", "fr"], Duration::from_secs(60))?;
     if checked.ok { Ok(()) } else { Err(Error::Program(format!("{}{}", checked.stdout, checked.stderr).trim().to_string())) }
+}
+
+/// Ce que la page peut demander à l'appareil : rien qui ne soit déclaré dans `[permissions]`.
+fn permissions(project: &Project) -> String {
+    let asked = &project.manifest.permissions;
+    [("camera", asked.camera), ("microphone", asked.microphone), ("geolocation", asked.location)]
+        .map(|(name, yes)| format!("{name}=({})", if yes { "self" } else { "" }))
+        .join(", ")
+}
+
+/// Copie les paquets à côté du serveur : son dossier se suffit à lui-même.
+fn packages(project: &Project, folder: &Path) -> Result<()> {
+    let to = folder.join("paquets");
+    if to.exists() {
+        fs::remove_dir_all(&to).map_err(|e| Error::io(&to, e))?;
+    }
+    let toml = folder.join("rythme.toml");
+    let found = ryflow_rythme::packages(project)?;
+    if found.is_empty() {
+        return if toml.exists() { fs::remove_file(&toml).map_err(|e| Error::io(&toml, e)) } else { Ok(()) };
+    }
+    let mut text = "# Écrit par RYFLOW.\nname = \"projet\"\nversion = \"0.1.0\"\n\n[dependencies]\n".to_string();
+    for (name, package) in found {
+        let copy = to.join(&name);
+        replace(&package.folder.join("src"), &copy.join("src"))?;
+        let about = package.folder.join("rythme.toml");
+        if about.is_file() {
+            fs::create_dir_all(&copy).map_err(|e| Error::io(&copy, e))?;
+            fs::copy(&about, copy.join("rythme.toml")).map_err(|e| Error::io(&about, e))?;
+        }
+        text.push_str(&format!("{name} = {{ path = \"paquets/{name}\" }}\n"));
+    }
+    fs::write(&toml, text).map_err(|e| Error::io(&toml, e))
 }
 
 /// Lance les tests de `server/tests`, avec le serveur en mémoire.

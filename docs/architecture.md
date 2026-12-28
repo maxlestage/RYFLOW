@@ -40,6 +40,41 @@ Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du
 - Ce que `keep` rend est écrit dans le navigateur (`localStorage`, sous l'identifiant de l'application) dès qu'il change, et revient dans l'état à l'ouverture. Un champ que `init` n'a plus, ou d'une autre sorte, est laissé. `ryflow check` vérifie que tout pourra revenir.
 - `ryflow check` visite l'application : il suit les liens d'écran en écran (200 au plus), lance une fois chaque action de chacun et vérifie ce qui suit.
 
+## Couleurs, arrondis et police
+
+```toml
+[theme]
+radius = 14
+font = "rounded"
+
+[theme.light]
+accent = "#a83c12"
+
+[theme.dark]
+accent = "#ffab85"
+```
+
+- Les couleurs : `background`, `text`, `muted`, `surface`, `accent`, `on_accent`. Celles que vous n'écrivez pas restent celles de RYFLOW. Sans `on_accent`, le texte des boutons est blanc ou noir, le plus lisible.
+- `ryflow lint` calcule les contrastes et signale ce qui se lirait mal (WCAG 2, niveau AA).
+- Un champ `theme` dans l'état (`"system"`, `"light"` ou `"dark"`) laisse la personne choisir ; rendu par `keep`, son choix reste.
+- Quand l'appareil demande plus de contraste, les contours prennent la couleur du texte.
+
+## Paquets
+
+```toml
+[dependencies]
+outils = { git = "https://exemple.fr/outils", tag = "v1.0.0" }
+formes = { path = "../formes" }
+```
+
+- `ryflow install` les télécharge par RYTHME et écrit `rythme.lock`, à garder avec le projet : tout le monde a le même code. `rythme.toml` est écrit par RYFLOW.
+- `use outils` donne le fichier principal du paquet, `use outils/texte` un de ses fichiers, dans `src/`, les tests et `server/`. Un paquet dont un autre a besoin s'ajoute lui aussi à `[dependencies]`.
+- Rien ne s'exécute à l'installation. Ensuite, un paquet a les mêmes droits que votre code : dans le navigateur, ceux de la page ; sur le serveur, tous. Choisissez-les bien.
+
+## Ce que la page a le droit de faire
+
+Chaque page porte une règle (CSP) : ses scripts, ses données et ses polices viennent d'elle-même, et les serveurs de `[network]` sont les seuls autres à qui elle peut parler. Les images peuvent venir de partout en https. Avec `build/server/`, `[permissions]` décide aussi : appareil photo, microphone et position sont fermés s'ils ne sont pas déclarés. Un hébergement de fichiers seuls ne peut pas envoyer cette seconde règle.
+
 ## Parler à un serveur
 
 Une demande est une valeur, que `init` ou `act` rend avec l'état. La réponse revient à `act` :
@@ -162,10 +197,13 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 | `[targets]` | `web`, `ios`, `android` |
 | `[permissions]` | `camera`, `microphone`, `location`, `notifications`, `photos` |
 | `[network]` | `servers` : les autres serveurs à qui l'application parle, comme `["api.exemple.fr"]`, en https |
+| `[theme]` | `radius` (0 à 32), `font` : system, rounded, serif, mono ; `[theme.light]` et `[theme.dark]` : les couleurs |
+| `[dependencies]` | les paquets RYTHME, un par ligne |
 | `[build]` | `profile` : development, debug, release, release-optimized, release-small, release-performance |
 
 ## Où en est la phase 1
 
-- Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `init`, `dev`, `check`, `lint`, `test`, `build`, `ir`, `clean` et `doctor`, cette page.
-- Reste : les dépendances et les thèmes dans `project.ryflow`, l'usage des permissions et des profils (lus et vérifiés, sans effet pour l'instant).
+- Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `init`, `dev`, `check`, `lint`, `test`, `build`, `install`, `ir`, `clean` et `doctor`, cette page.
+- Fait aussi : les thèmes, les paquets, et `[permissions]` pour le Web.
+- Reste : l'effet des profils de `[build]`, lus et vérifiés seulement.
 - Phase 2 : les actions des boutons, l'état et la navigation. Tout cela marche, avec les données gardées et les serveurs.

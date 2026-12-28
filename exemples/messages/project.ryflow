@@ -6,3 +6,22 @@ id = "app.messages"
 name = "Messages"
 version = "0.1.0"
 language = "fr"
+
+# Ses couleurs à lui ; `ryflow lint` vérifie qu'elles se lisent bien.
+[theme]
+radius = 14
+font = "rounded"
+
+[theme.light]
+background = "#fdf3ea"
+surface = "#fffaf5"
+text = "#33190d"
+muted = "#7a5a49"
+accent = "#a83c12"
+
+[theme.dark]
+background = "#24120b"
+surface = "#3a2016"
+text = "#fdeee3"
+muted = "#c9a592"
+accent = "#ffab85"

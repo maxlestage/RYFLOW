@@ -1,5 +1,6 @@
-use crate::{AppId, Error, Result, VERSION, Version};
+use crate::{AppId, Error, Result, Style, VERSION, Version};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Le numéro du format de `project.ryflow` que cette version sait lire.
@@ -25,9 +26,48 @@ pub struct Manifest {
     /// Les serveurs à qui l'application parle.
     #[serde(default)]
     pub network: Network,
+    /// Ses couleurs, ses arrondis et sa police.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub theme: Style,
+    /// Les paquets RYTHME dont elle se sert, par leur nom.
+    #[serde(default)]
+    pub dependencies: BTreeMap<String, Dependency>,
     /// Les réglages de compilation.
     #[serde(default)]
     pub build: Build,
+}
+
+fn is_default(style: &Style) -> bool {
+    *style == Style::default()
+}
+
+/// D'où vient un paquet RYTHME.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    untagged,
+    deny_unknown_fields,
+    expecting = "un paquet s'écrit { git = \"https://...\", tag = \"v1.0.0\" }, avec commit à la place de tag, ou { path = \"../dossier\" }"
+)]
+pub enum Dependency {
+    /// D'un dépôt git, à une étiquette.
+    Tag {
+        /// L'adresse du dépôt.
+        git: String,
+        /// L'étiquette.
+        tag: String,
+    },
+    /// D'un dépôt git, à un commit.
+    Commit {
+        /// L'adresse du dépôt.
+        git: String,
+        /// Le commit.
+        commit: String,
+    },
+    /// D'un dossier de cet ordinateur.
+    Path {
+        /// Son chemin, à partir du projet.
+        path: String,
+    },
 }
 
 /// L'identité de l'application.
@@ -152,6 +192,8 @@ impl Manifest {
             targets: Targets::default(),
             permissions: Permissions::default(),
             network: Network::default(),
+            theme: Style::default(),
+            dependencies: BTreeMap::new(),
             build: Build::default(),
         })
     }
@@ -190,10 +232,30 @@ impl Manifest {
         if let Some(wrong) = self.network.servers.iter().find(|s| !is_server(s)) {
             return Err(Error::Invalid(format!("network.servers : « {wrong} » n'est pas le nom d'un serveur, comme api.exemple.fr")));
         }
+        if self.theme.radius.is_some_and(|r| r > 32) {
+            return Err(Error::Invalid("theme.radius va de 0 à 32".to_string()));
+        }
+        for (name, from) in &self.dependencies {
+            check_dependency(name, from).map_err(|m| Error::Invalid(format!("dependencies.{name} : {m}")))?;
+        }
         if self.targets == (Targets { web: false, ios: false, android: false }) {
             return Err(Error::Invalid("targets : choisissez au moins une plateforme".to_string()));
         }
         Ok(())
+    }
+
+    /// La partie `[dependencies]` seule, telle que RYTHME la lit : un paquet
+    /// par ligne. Les valeurs, vérifiées, n'ont ni guillemet ni `\\`.
+    pub fn dependencies_toml(&self) -> String {
+        let mut text = "[dependencies]\n".to_string();
+        for (name, from) in &self.dependencies {
+            text.push_str(&match from {
+                Dependency::Tag { git, tag } => format!("{name} = {{ git = \"{git}\", tag = \"{tag}\" }}\n"),
+                Dependency::Commit { git, commit } => format!("{name} = {{ git = \"{git}\", commit = \"{commit}\" }}\n"),
+                Dependency::Path { path } => format!("{name} = {{ path = \"{path}\" }}\n"),
+            });
+        }
+        text
     }
 
     /// Le manifeste en TOML.
@@ -211,4 +273,34 @@ fn is_server(name: &str) -> bool {
             && !p.ends_with('-')
     };
     name.len() <= 253 && name.contains('.') && name.split('.').all(part)
+}
+
+/// Un paquet qui se nomme et se trouve : rien qui ressemble à une option ou à
+/// un fichier caché de git.
+fn check_dependency(name: &str, from: &Dependency) -> std::result::Result<(), String> {
+    let start = name.starts_with(|c: char| c.is_ascii_lowercase());
+    if !start || !name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_') {
+        return Err("un nom de paquet a des minuscules, des chiffres et des _, comme mes_outils".to_string());
+    }
+    if ["projet", "ryflow"].contains(&name) {
+        return Err("ce nom est pris par RYFLOW".to_string());
+    }
+    let plain = |t: &str| !t.is_empty() && t.len() <= 500 && !t.chars().any(|c| c.is_control() || c == '\\' || c == '"');
+    let (git, version) = match from {
+        Dependency::Path { path } => return if plain(path) { Ok(()) } else { Err("path n'est pas un dossier".to_string()) },
+        Dependency::Tag { git, tag } => {
+            let good = tag.starts_with(|c: char| c.is_ascii_alphanumeric())
+                && tag.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-/".contains(&b));
+            (git, if good { Ok(()) } else { Err(format!("« {tag} » n'est pas une étiquette, comme v1.0.0")) })
+        }
+        Dependency::Commit { git, commit } => {
+            let good = commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit());
+            (git, if good { Ok(()) } else { Err("commit attend les 40 lettres et chiffres d'un commit".to_string()) })
+        }
+    };
+    let rest = git.strip_prefix("https://").unwrap_or_default();
+    if !plain(git) || git.contains(char::is_whitespace) || !rest.starts_with(|c: char| c.is_ascii_alphanumeric()) || rest.contains('@') {
+        return Err("git attend une adresse en https://, sans mot de passe".to_string());
+    }
+    version
 }

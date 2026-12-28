@@ -1,6 +1,6 @@
 use crate::live::Server;
 use crate::{server, web};
-use ryflow_core::{Error, FACILE, MANIFEST_FILE, Project, Result};
+use ryflow_core::{Dependency, Error, FACILE, MANIFEST_FILE, Project, Result};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,13 +19,13 @@ pub fn serve(project: &Project, port: u16) -> Result<()> {
     ctrlc::set_handler(move || asked.store(true, Ordering::SeqCst)).map_err(|e| Error::Invalid(e.to_string()))?;
     let mut child = start(project, port)?;
     println!("{} : http://localhost:{port}   (Ctrl-C pour arrêter)", project.manifest.app.name);
-    let mut before = snapshot(project.root());
+    let mut before = snapshot(project);
     while !stop.load(Ordering::SeqCst) {
         if let Ok(Some(status)) = child.0.try_wait() {
             return Err(Error::tool(FACILE.name, format!("le serveur s'est arrêté ({status})")));
         }
         thread::sleep(Duration::from_millis(250));
-        let now = snapshot(project.root());
+        let now = snapshot(project);
         if now != before {
             before = now;
             // Relu en entier : project.ryflow a pu changer lui aussi.
@@ -48,6 +48,7 @@ pub fn serve(project: &Project, port: u16) -> Result<()> {
 }
 
 fn make(project: &Project) -> Result<()> {
+    ryflow_rythme::sync(project)?;
     web::build(project)?;
     server::build(project, true)
 }
@@ -59,7 +60,7 @@ fn start(project: &Project, port: u16) -> Result<Server> {
 }
 
 /// Les fichiers du projet et leur date.
-fn snapshot(root: &Path) -> BTreeMap<PathBuf, SystemTime> {
+fn snapshot(project: &Project) -> BTreeMap<PathBuf, SystemTime> {
     fn walk(path: &Path, seen: &mut BTreeMap<PathBuf, SystemTime>) {
         let Ok(about) = fs::symlink_metadata(path) else { return };
         if about.is_dir() {
@@ -72,7 +73,13 @@ fn snapshot(root: &Path) -> BTreeMap<PathBuf, SystemTime> {
     }
     let mut seen = BTreeMap::new();
     for part in ["src", "assets", server::SOURCE, MANIFEST_FILE] {
-        walk(&root.join(part), &mut seen);
+        walk(&project.root().join(part), &mut seen);
+    }
+    // Les paquets d'un dossier voisin se modifient en même temps que l'application.
+    for from in project.manifest.dependencies.values() {
+        if let Dependency::Path { path } = from {
+            walk(&project.root().join(path).join("src"), &mut seen);
+        }
     }
     seen
 }

@@ -5,7 +5,7 @@
 //! `do … end` qui rend ses définitions dans un enregistrement ; `ui.button`
 //! s'écrit donc de la même façon. Le résultat est vérifié par `facile check`.
 
-use crate::APP_PATH;
+use crate::{APP_PATH, Package};
 use ryflow_core::{Error, Result};
 use std::collections::BTreeMap;
 use std::fs;
@@ -45,8 +45,8 @@ pub(crate) fn defines(source: &str, name: &str) -> bool {
     source.lines().any(|l| start(l) == Some(Start::Function(name)))
 }
 
-#[derive(Default)]
-struct Bundle {
+struct Bundle<'a> {
+    packages: &'a BTreeMap<String, Package>,
     types: String,
     blocks: String,
     /// Le nom du bloc de chaque fichier ; rien tant qu'il n'est pas fini.
@@ -54,18 +54,44 @@ struct Bundle {
 }
 
 /// Le projet entier : un bloc par fichier, `_app` pour celui de l'interface.
-pub(crate) fn write(root: &Path) -> Result<String> {
+pub(crate) fn write(root: &Path, packages: &BTreeMap<String, Package>) -> Result<String> {
     let root = fs::canonicalize(root).map_err(|e| Error::io(root, e))?;
-    let mut bundle = Bundle::default();
+    let mut bundle = Bundle { packages, types: String::new(), blocks: String::new(), modules: BTreeMap::new() };
     let app = bundle.module(&root, &root.join(APP_PATH))?;
     Ok(format!("{}{}_app = {app}\n", bundle.types, bundle.blocks))
 }
 
-impl Bundle {
+impl Bundle<'_> {
+    /// Le fichier que `use` nomme : à côté de celui qui l'écrit, ou dans un paquet.
+    fn find(&self, near: &Path, from: &str) -> PathBuf {
+        let beside = near.join(format!("{from}.ry"));
+        if beside.is_file() {
+            return beside;
+        }
+        let (name, rest) = from.split_once('/').map_or((from, None), |(n, r)| (n, Some(r)));
+        match (self.packages.get(name), rest) {
+            (Some(package), None) => package.entry.clone(),
+            (Some(package), Some(rest)) => package.folder.join("src").join(format!("{rest}.ry")),
+            (None, _) => beside,
+        }
+    }
+
+    /// Le nom d'un fichier dans les messages ; une erreur hors du projet et de ses paquets.
+    fn shown(&self, root: &Path, path: &Path) -> Result<String> {
+        if let Ok(inside) = path.strip_prefix(root) {
+            return Ok(inside.display().to_string());
+        }
+        for (name, package) in self.packages {
+            if let Some(inside) = fs::canonicalize(&package.folder).ok().and_then(|f| path.strip_prefix(f).ok().map(Path::to_path_buf)) {
+                return Ok(format!("{name}/{}", inside.display()));
+            }
+        }
+        Err(Error::Program(format!("{} est hors du projet", path.display())))
+    }
+
     fn module(&mut self, root: &Path, path: &Path) -> Result<String> {
         let path = fs::canonicalize(path).map_err(|e| Error::io(path, e))?;
-        let shown =
-            path.strip_prefix(root).map_err(|_| Error::Program(format!("{} est hors du projet", path.display())))?.display().to_string();
+        let shown = self.shown(root, &path)?;
         match self.modules.get(&path) {
             Some(Some(name)) => return Ok(name.clone()),
             Some(None) => return Err(Error::Program(format!("{shown} s'utilise lui-même"))),
@@ -97,7 +123,13 @@ impl Bundle {
                             i + 1
                         ))
                     })?;
-                    let file = path.parent().unwrap_or(root).join(format!("{from}.ry"));
+                    let file = self.find(path.parent().unwrap_or(root), from);
+                    if !file.is_file() {
+                        return Err(Error::Program(format!(
+                            "{shown}:{} : `use {what}` : ce fichier n'existe pas ; si c'est un paquet, ajoutez-le à [dependencies] dans project.ryflow",
+                            i + 1
+                        )));
+                    }
                     let block = self.module(root, &file)?;
                     values.push_str(&format!("{name} = {block}\n"));
                     current = &mut values;

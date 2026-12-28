@@ -160,6 +160,7 @@ dependencies = [
 name = "ryflow-render-web"
 version = "0.1.0"
 dependencies = [
+ "ryflow-core",
  "ryflow-ui-ir",
 ]
 
@@ -171,6 +172,7 @@ dependencies = [
  "ryflow-ui-ir",
  "serde",
  "serde_json",
+ "toml",
 ]
 
 [[package]]

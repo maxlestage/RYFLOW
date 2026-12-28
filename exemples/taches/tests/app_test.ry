@@ -43,3 +43,9 @@ test "une idée se demande au serveur, puis s'ajoute une seule fois"
   assert_eq(len(app.act(une "recues" Ok(["Lire"])).taches) len(une.taches))
   assert(app.act(attend "recues" Err("network")).avis != "")
 end
+
+test "les couleurs choisies se gardent"
+  etat = app.act(app.init() "couleurs" "dark")
+  assert_eq(etat.theme "dark")
+  assert_eq(app.keep(etat).theme "dark")
+end

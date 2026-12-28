@@ -19,9 +19,14 @@ pub fn build(project: &Project) -> Result<PathBuf> {
         Theme::Light => Some("light"),
         Theme::Dark => Some("dark"),
     };
-    let files = live::build(project)?;
+    // Le choix de l'application, s'il y en a un, passe avant celui du projet.
+    let own = ryflow_rythme::own_theme(project)?;
+    let theme = if own.is_some() { None } else { theme };
+    let mode = own.as_deref().filter(|m| *m != "system");
+    let files = live::build(project, own.is_some())?;
     let live = files.as_ref().map(|f| Live { program: &f.program, script: &f.script, screens: f.screens });
-    let html = ryflow_render_web::page(&document, &Page { title: &app.name, language: &app.language, theme, live });
+    let (style, servers) = (project.manifest.theme, project.manifest.network.servers.as_slice());
+    let html = ryflow_render_web::page(&document, &Page { title: &app.name, language: &app.language, theme, mode, style, servers, live });
     let assets = project.root().join(FOLDER).join("assets");
     if assets.exists() {
         fs::remove_dir_all(&assets).map_err(|e| Error::io(&assets, e))?;
