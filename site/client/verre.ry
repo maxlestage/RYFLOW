@@ -26,6 +26,9 @@ fn code_de(e) = "ui.glass_card(\{
   blur: {e.flou}
   opacity: {e.opacite / 100}
   radius: {e.rayon}
+  reflection: {e.reflet}
+  refraction: {e.refraction}
+  dynamic_light: {e.lumiere}
 \} [
   ui.heading(\"Liquid Glass\")
 ])"

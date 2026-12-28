@@ -19,7 +19,8 @@ fn column(options enfants) = _contenant("column" options enfants)
 ## Des composants côte à côte. Options : gap, padding, align.
 fn row(options enfants) = _contenant("row" options enfants)
 
-## Un panneau de verre. Options : material, blur, opacity, radius, gap, padding.
+## Un panneau de verre. Options : material, blur, opacity, radius,
+## reflection, refraction, dynamic_light, shadow, gap, padding.
 fn glass_card(options enfants) = _contenant("glass_card" options enfants)
 
 ## Les écrans principaux, en bas de l'application : des liens, comme

@@ -157,7 +157,7 @@ RYFLOW n'a pas de moteur à lui : une application qui réagit est un îlot de FA
 
 Le moteur pèse environ 2,6 Mo compressé, une seule fois : le navigateur le garde.
 
-Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le définit ; `use` s'écrit `use dossier/fichier` ou `use dossier/fichier as nom` ; une application n'appelle aucun serveur.
+Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le définit ; `use` s'écrit `use dossier/fichier` ou `use dossier/fichier as nom`.
 
 ## Le contrat avec FACILE
 
@@ -168,7 +168,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | Fonction | Options ou arguments | Événement |
 | --- | --- | --- |
 | `column`, `row` | `gap` et `padding` (0 à 400), `align` (start, center, end, stretch) | |
-| `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200) | |
+| `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200), `reflection`, `refraction`, `dynamic_light` (`true` ou `false`), `shadow` (none, soft, deep) | |
 | `tab_bar` | des liens : les écrans principaux, en bas ; une par écran, dans le premier composant | |
 | `heading`, `paragraph` | texte | |
 | `button` | étiquette, `"quiet"` au choix | `on_press` |
@@ -178,6 +178,30 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `toggle` | étiquette, `true` ou `false` | `on_change` |
 
 `named` donne à un composant un nom unique dans l'écran. Une étiquette ne peut pas être vide, parce que c'est aussi ce que lit un lecteur d'écran.
+
+## Les matériaux du verre
+
+`material` choisit une matière ; chaque option écrite à côté passe avant elle.
+
+| `material` | Flou | Opacité | Effets |
+| --- | --- | --- | --- |
+| sans | 20 | 0.6 | aucun |
+| `clear` | 2 | 0.08 | reflet |
+| `frosted` | 26 | 0.46 | reflet |
+| `ultra` | 10 | 0.14 | reflet, bord, couleurs vives |
+| `liquid` | 6 | 0.18 | reflet, bord, lumière ; ses coins se déforment pendant le défilement |
+| `dynamic` | 16 | 0.3 | reflet, lumière ; adoucit les contrastes de ce qui passe derrière |
+| `vibrant` | 12 | 0.22 | reflet, bord, lumière, couleurs très vives |
+| `adaptive` | 28 sur iPhone et iPad, 12 ailleurs | 0.38 ou 0.8 | reflet sur iPhone et iPad |
+| `solid` | aucun | opaque | aucun |
+
+- `reflection` : un reflet blanc. Il s'affaiblit de lui-même quand le texte est clair.
+- `refraction` : le bord disperse la lumière, bleu d'un côté, rouge de l'autre. L'image derrière n'est pas déformée : cela demandera le moteur graphique.
+- `dynamic_light` : une lumière qui se déplace avec le panneau quand l'écran défile. Un navigateur sans `animation-timeline` la montre immobile, comme un appareil qui demande moins d'animations.
+
+Sur des couleurs vives, `clear`, `ultra`, `liquid` et `vibrant` laissent passer beaucoup de couleur : pour un texte long, préférez `frosted`, `dynamic`, ou une `opacity` plus haute.
+
+Le verre est en CSS, sans programme. Si l'appareil demande moins de transparence ou plus de contraste, ou si le navigateur ne sait pas flouter, le panneau est opaque.
 
 ## Les problèmes d'une interface
 

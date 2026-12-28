@@ -46,7 +46,7 @@ fn _barre() = ui.tab_bar([ui.link(t.titre "/") ui.link(t.apropos "/apropos")])
 
 fn _nom(x) = if trim(x.titre) == "" then t.sans_nom else x.titre
 
-fn _tache(x) = ui.glass_card({gap: 8 padding: 14 radius: 24} [
+fn _tache(x) = ui.glass_card({material: "liquid" gap: 8 padding: 14 radius: 24} [
   ui.toggle(_nom(x) x.faite) |> ui.on_change("cocher" x.id)
   ui.link(replace(t.detail "\{titre\}" _nom(x)) "/tache/{x.id}" "quiet")
 ])

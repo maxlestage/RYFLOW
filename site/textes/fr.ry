@@ -14,7 +14,7 @@ textes = {
   dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Étapes"]]
 
   # Ouverture
-  etat: "En conception, phases 1 et 2 sur 7"
+  etat: "En conception, phases 2 et 4 sur 7"
   accroche: "Un langage. Un framework. Trois plateformes. Un seul atelier."
   chapeau: "RYFLOW part d'un projet vide et va jusqu'à l'application distribuée. Vous l'écrivez en RYTHME ou vous la dessinez : c'est le même projet."
   essayer: "Essayer le Studio"
@@ -80,7 +80,7 @@ textes = {
   # Verre
   verre_titre: "Le verre est une matière, pas un thème."
   verre_texte: "Huit matériaux, réglables un par un. Et toujours un repli opaque : aucun composant n'exige le Liquid Glass."
-  verre_note: "Aperçu en CSS dans votre navigateur. Le reflet, la réfraction et la lumière ne s'écrivent pas encore : ils viendront avec le moteur graphique, calculés par le GPU."
+  verre_note: "Démonstration en CSS. Tous ces réglages marchent déjà dans une application RYFLOW, où la lumière suit le défilement. La déformation de l'image derrière le verre viendra avec le moteur graphique, calculée par le GPU."
   verre: {
     materiau: "Matériau"
     flou: "Flou"
@@ -206,7 +206,7 @@ textes = {
   tech_titre: "Technique · RYFLOW"
   tech_description: "L'architecture de RYFLOW : couches, crates Rust, exigences, tests, dépendances et décisions."
   tech_h1: "Sous le verre."
-  tech_chapeau: "Le cahier des charges, condensé. La phase 1 a commencé ; le reste est prévu."
+  tech_chapeau: "Le cahier des charges, condensé. La phase 1 est terminée, les suivantes sont commencées ou prévues."
   couches_titre: "Dix couches"
   couches: [
     ["Application" "Code RYTHME et FACILE"]

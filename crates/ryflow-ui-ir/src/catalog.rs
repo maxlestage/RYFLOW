@@ -129,6 +129,10 @@ impl Kind {
                         optional("blur", Shape::Number(0.0, 80.0)),
                         optional("opacity", Shape::Number(0.0, 1.0)),
                         optional("radius", Shape::Number(0.0, 200.0)),
+                        optional("reflection", Shape::Bool),
+                        optional("refraction", Shape::Bool),
+                        optional("dynamic_light", Shape::Bool),
+                        optional("shadow", Shape::Choice(&["none", "soft", "deep"])),
                     ]
                 },
                 events: &[],

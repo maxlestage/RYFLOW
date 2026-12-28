@@ -12,7 +12,7 @@ textes = {
   langues: "Choose a language"
   dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Roadmap"]]
 
-  etat: "In design, phases 1 and 2 of 7"
+  etat: "In design, phases 2 and 4 of 7"
   accroche: "One language. One framework. Three platforms. One workshop."
   chapeau: "RYFLOW starts from an empty project and goes all the way to a shipped app. Write it in RYTHME or draw it: it is the same project."
   essayer: "Try the Studio"
@@ -74,7 +74,7 @@ textes = {
 
   verre_titre: "Glass is a material, not a theme."
   verre_texte: "Eight materials, each one adjustable. And always an opaque fallback: no component requires Liquid Glass."
-  verre_note: "CSS preview in your browser. Reflection, refraction and light cannot be written yet: they will come with the graphics engine, computed by the GPU."
+  verre_note: "CSS demonstration. All these settings already work in a RYFLOW app, where the light follows scrolling. Bending the image behind the glass will come with the graphics engine, computed by the GPU."
   verre: {
     materiau: "Material"
     flou: "Blur"
@@ -192,7 +192,7 @@ textes = {
   tech_titre: "Technical · RYFLOW"
   tech_description: "The architecture of RYFLOW: layers, Rust crates, requirements, tests, dependencies and decisions."
   tech_h1: "Under the glass."
-  tech_chapeau: "The specification, condensed. Phase 1 has started; the rest is planned."
+  tech_chapeau: "The specification, condensed. Phase 1 is complete; the next ones are under way or planned."
   couches_titre: "Ten layers"
   couches: [
     ["Application" "RYTHME and FACILE code"]

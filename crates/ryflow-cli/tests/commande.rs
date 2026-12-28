@@ -196,7 +196,7 @@ end
 fn h(x) = "h local"
 fn view(etat) = ui.column({gap: etat.n align: "center"} [
   ui.paragraph("avant") ui.heading(m.grand(etat.mot)) ui.heading(h(1)) ui.paragraph("{mots.h(titre)}")
-  ui.glass_card({material: "solid" blur: 3 opacity: 0.25 radius: 4 padding: 5} [
+  ui.glass_card({material: "solid" blur: 3 opacity: 0.25 radius: 4 padding: 5 reflection: true refraction: false dynamic_light: true shadow: "deep"} [
     ui.row({} [ui.field("A") ui.field("B" etat.mot) |> ui.on_submit("plus" 1) ui.field("C" "") |> ui.named("c")])
     ui.toggle("T" true) |> ui.on_change("autre" 1) ui.toggle("F" false)
   ])

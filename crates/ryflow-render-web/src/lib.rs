@@ -4,7 +4,7 @@
 //! redessine ensuite dans le navigateur avec [`LIVE`], le même rendu en
 //! RYTHME ; un test vérifie que les deux donnent la même page.
 
-use ryflow_core::{DARK, Font, LIGHT, Palette, Style};
+use ryflow_core::{Color, DARK, Font, LIGHT, Palette, Style};
 use ryflow_ui_ir::{Document, Kind, Node, Value};
 use std::fmt::Write;
 
@@ -116,8 +116,10 @@ fn colors(style: &Style) -> String {
     };
     let set = |p: &Palette, line: &str| {
         let t = p.text;
+        // Un reflet blanc sous un texte clair le rendrait illisible : il reste faible.
+        let shine = if t.contrast(Color { red: 255, green: 255, blue: 255 }) > 4.5 { ".5" } else { ".1" };
         format!(
-            "--fond:{};--encre:{t};--doux:{};--surface:{};--trait:rgb({} {} {}/{line});--accent:{};--sur-accent:{}",
+            "--fond:{};--encre:{t};--doux:{};--surface:{};--trait:rgb({} {} {}/{line});--accent:{};--sur-accent:{};--eclat:{shine}",
             p.background, p.muted, p.surface, t.red, t.green, t.blue, p.accent, p.on_accent
         )
     };
@@ -222,13 +224,18 @@ fn attributes(n: &Node) -> String {
     if let Some(id) = &n.id {
         let _ = write!(out, " id=\"{}\"", escape(id));
     }
-    for name in ["align", "material", "look"] {
+    for name in ["align", "material", "shadow", "look"] {
         if n.props.contains_key(name) {
             let _ = write!(out, " data-{name}=\"{}\"", escape(n.text(name)));
         }
     }
-    let style: Vec<String> =
-        ["gap", "padding", "radius", "blur", "opacity"].iter().filter_map(|name| n.number(name).map(|v| format!("--{name}:{v}"))).collect();
+    let style: Vec<String> = ["gap", "padding", "radius", "blur", "opacity", "reflection", "refraction", "dynamic_light"]
+        .iter()
+        .filter_map(|name| match n.props.get(*name)? {
+            Value::Bool(on) => Some(format!("--{name}:{}", u8::from(*on))),
+            value => value.as_number().map(|v| format!("--{name}:{v}")),
+        })
+        .collect();
     if !style.is_empty() {
         let _ = write!(out, " style=\"{}\"", style.join(";"));
     }
