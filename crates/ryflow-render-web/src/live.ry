@@ -5,11 +5,11 @@ fn _trouve(texte motif) = find_all(texte motif) != []
 
 # Les mêmes adresses que la vérification de l'UI IR : l'état d'une application
 # peut contenir ce que n'importe qui a écrit.
-fn _sure(adresse) = if adresse == "" or _trouve(adresse "[\\s\\\\]") then false
+fn sure(adresse) = if adresse == "" or _trouve(adresse "[\\s\\\\]") then false
   else if starts_with(adresse "https://") then _trouve(adresse "^https://[^/?#:@.\\[]")
   else not (starts_with(adresse "//") or _trouve(adresse "^[^/?#]*:") or contains(split(adresse "/") ".."))
 
-fn _adresse(adresse) = if _sure(adresse) then adresse else ()
+fn _adresse(adresse) = if sure(adresse) then adresse else ()
 
 # Un texte, et rien d'autre : FACILE lirait \{raw: ...\} comme du HTML.
 fn _texte(valeur) = if type_of(valeur) == "Text" then valeur else "{valeur}"
@@ -53,7 +53,7 @@ fn ecrire(ecran) = "#/" + join(ecran |> map(url_encode) "/")
 
 fn _lien(vue vu) = do
   p = vue.props
-  interne = vu.actuel != () and starts_with(p.to "/") and _sure(p.to)
+  interne = vu.actuel != () and starts_with(p.to "/") and sure(p.to)
   h("a" {
     href: if interne then "#" + p.to else _adresse(p.to)
     "aria-current": if interne and lire("#" + p.to) == vu.actuel then "page" else ()

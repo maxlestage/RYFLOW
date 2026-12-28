@@ -1,0 +1,41 @@
+# RYFLOW Net : parler à un serveur, en RYTHME.
+#
+# Ce fichier est fourni par RYFLOW. Une demande est une simple valeur, que
+# `act` ou `init` rend avec l'état. La réponse revient à `act` :
+#
+#   use ryflow/net
+#   fn act(etat action valeur) = match action
+#     "charger" -> net.with({..etat attente: true} [net.load("/api/taches" "recues")])
+#     "recues" -> match valeur
+#       Ok(taches) -> {..etat attente: false taches: taches}
+#       Err(raison) -> {..etat attente: false raison: raison}
+#     end
+#   end
+#
+# `raison` est ce que dit le serveur, ou "network" quand il ne répond pas,
+# "timeout" après 20 secondes, "forbidden" s'il manque dans project.ryflow.
+
+fn _demande(methode adresse contenu action valeur) = {method: methode to: adresse body: contenu action: action value: valeur}
+
+## L'état, et ce qu'il faut demander à un serveur.
+fn with(etat demandes) = {ryflow_ask: demandes state: etat}
+
+## Lit une adresse de l'application (`"/api/taches"`, `"assets/villes.json"`)
+## ou d'un serveur déclaré dans project.ryflow. `act` reçoit `action`, avec
+## `Ok(données)` ou `Err(raison)` ; `[valeur Ok(...)]` si une valeur est donnée.
+fn load(adresse action valeur = ()) = _demande("get" adresse () action valeur)
+
+## Envoie `contenu` en JSON. `methode` : "post", "put", "patch" ou "delete".
+fn submit(methode adresse contenu action valeur = ()) = _demande(methode adresse contenu action valeur)
+
+## L'état seul, qu'il y ait des demandes ou non : pour les tests.
+fn state(rendu) = match rendu
+  {ryflow_ask: _demandes state} -> state
+  _ -> rendu
+end
+
+## Les demandes seules : pour les tests.
+fn asked(rendu) = match rendu
+  {ryflow_ask state: _etat} -> ryflow_ask
+  _ -> []
+end

@@ -74,7 +74,9 @@ fn placer_worker(js) = js.lines.map(fn(l) = if l.starts_with("const PRECACHE") o
 # du moteur de FACILE déjà chargé par le site.
 fn construire_exemple(code)
   dossier = "build/exemple-{code}"
-  for fichier in exige(find_files("exemples/taches/src" "*") "exemples/taches/src") do
+  sources = exige(find_files("exemples/taches/src" "*") "exemples/taches/src")
+  idees = "exemples/taches/assets/idees-{code}.json"
+  for fichier in sources + [idees] do
     cible = "{dossier}/{fichier.remove_prefix("exemples/taches/")}"
     preparer(cible)
     exige(copy_file(fichier cible) cible)
@@ -86,6 +88,7 @@ fn construire_exemple(code)
   vers = if code == "fr" then "exemple" else "{code}/exemple"
   ecrire("{vers}/index.html" exige(read_file("{dossier}/build/web/index.html") code))
   ecrire("{vers}/_ryflow/app.ry" exige(read_file("{dossier}/build/web/_ryflow/app.ry") code))
+  ecrire("{vers}/assets/idees-{code}.json" exige(read_file(idees) code))
   script = exige(read_file("{dossier}/build/web/_ryflow/facile.js") code)
   ecrire("{vers}/_ryflow/facile.js" replace(script "new URL(\"facile.wasm\", import.meta.url)" "\"{base}/_facile/facile.wasm\""))
 end

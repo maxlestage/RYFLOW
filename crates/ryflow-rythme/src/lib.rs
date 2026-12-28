@@ -8,7 +8,8 @@
 //! Une application qui réagit définit aussi `init()`, son premier état, et
 //! `act(etat action valeur)`, l'état qui suit une action ; `view` reçoit
 //! alors l'état. `keep(etat)`, au choix, donne les champs de l'état à garder
-//! sur l'appareil. Un champ `screen` donne plusieurs écrans ([`has_screens`]). Rien ne change sur place : on peut tout tester sans écran.
+//! sur l'appareil. Un champ `screen` donne plusieurs écrans ([`has_screens`]).
+//! `init` et `act` peuvent rendre, avec l'état, des demandes à un serveur. Rien ne change sur place : on peut tout tester sans écran.
 
 mod bundle;
 
@@ -19,18 +20,26 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
 
-/// La bibliothèque de composants, telle que RYFLOW l'écrit dans un projet.
-pub const UI_LIBRARY: &str = include_str!("../ryflow/ui.ry");
-/// Sa place dans un projet.
-pub const UI_LIBRARY_PATH: &str = "src/ryflow/ui.ry";
+/// Les bibliothèques, telles que RYFLOW les écrit dans un projet, et leur place.
+pub const LIBRARIES: [(&str, &str); 2] =
+    [("src/ryflow/ui.ry", include_str!("../ryflow/ui.ry")), ("src/ryflow/net.ry", include_str!("../ryflow/net.ry"))];
 /// Le fichier qui définit l'interface.
 pub const APP_PATH: &str = "src/app.ry";
 
 const READER_PATH: &str = "build/ir/lecture.ry";
 const MARK: &str = "@ryflow-ui-ir ";
 /// L'état à une adresse, lue comme le fait le navigateur.
-const HELPERS: &str = "fn _net(etat) = {..etat screen: etat.screen |> map(fn(x) = \"{x}\")}
-fn _a(lien) = {..app.init() screen: split(lien \"/\") |> filter(fn(x) = x != \"\") |> map(fn(x) = unwrap_or(url_decode(x) x))}
+const HELPERS: &str = "fn _etat(rendu) = match rendu
+  {ryflow_ask state} -> state
+  _ -> rendu
+end
+fn _demandes(rendu) = match rendu
+  {ryflow_ask state} -> ryflow_ask
+  _ -> []
+end
+_init = _etat(app.init())
+fn _net(etat) = {..etat screen: etat.screen |> map(fn(x) = \"{x}\")}
+fn _a(lien) = {.._init screen: split(lien \"/\") |> filter(fn(x) = x != \"\") |> map(fn(x) = unwrap_or(url_decode(x) x))}
 
 ";
 const LIMIT: Duration = Duration::from_secs(30);
@@ -118,7 +127,7 @@ pub fn keeps(project: &Project) -> Result<bool> {
 /// Vérifie que ce qui est gardé pourra revenir : des champs de l'état, et des
 /// valeurs que le JSON rend telles quelles.
 fn check_kept(project: &Project) -> Result<()> {
-    let expressions = ["app.keep(app.init())", "app.init()", "parse_json(to_json(app.keep(app.init()))) == Ok(app.keep(app.init()))"];
+    let expressions = ["app.keep(_init)", "_init", "parse_json(to_json(app.keep(_init))) == Ok(app.keep(_init))"];
     let answers = evaluate(project, &expressions.map(str::to_string))?;
     let value = |i: usize| answers.get(i).and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok());
     let wrong = |what: String| Err(Error::Program(format!("{APP_PATH} `keep` {what}")));
@@ -141,7 +150,7 @@ fn check_kept(project: &Project) -> Result<()> {
 
 /// Exécute le code du projet et donne son premier écran, vérifié.
 pub fn interface(project: &Project) -> Result<Document> {
-    let view = if is_live(project)? { "app.view(app.init())" } else { "app.view()" };
+    let view = if is_live(project)? { "app.view(_init)" } else { "app.view()" };
     let json = evaluate(project, &[view.to_string()])?.pop().unwrap_or_default();
     read(&json, "")
 }
@@ -153,7 +162,7 @@ pub fn has_screens(project: &Project) -> Result<bool> {
     if !is_live(project)? {
         return Ok(false);
     }
-    let screen = "match app.init()\n  {screen} -> [screen]\n  _ -> ()\nend";
+    let screen = "match _init\n  {screen} -> [screen]\n  _ -> ()\nend";
     match evaluate(project, &[screen.to_string()])?.first().map(String::as_str) {
         Some("[[]]") => Ok(true),
         Some("null") | None => Ok(false),
@@ -190,20 +199,23 @@ pub fn tour(project: &Project, first: &Document) -> Result<Tour> {
     }
     let screens = has_screens(project)?;
     let mut seen = BTreeSet::from(["/".to_string()]);
-    let mut open = vec![("app.init()".to_string(), String::new(), first.clone())];
+    let mut open = vec![("_init".to_string(), String::new(), first.clone())];
     if screens {
         // N'importe qui peut écrire n'importe quelle adresse.
         let state = at("/adresse/inconnue");
         let page = view(&state);
         look(project, &[("à une adresse inconnue (il faut un dernier cas `_ -> ...`) : ".to_string(), page)])?;
     }
+    // Ce que rend `init`, puis chaque action, peut demander à un serveur.
+    let mut asks = vec![("au départ : ".to_string(), "app.init()".to_string())];
     while !open.is_empty() {
         let mut actions = Vec::new();
         let mut links = Vec::new();
         for (state, place, document) in &open {
             for (node, event, action) in document.events() {
-                let after = format!("app.act({state} {} {})", Value::from(action.name.as_str()).to_rythme(), given(node, event, action));
-                let after = if screens { format!("_net({after})") } else { after };
+                let raw = format!("app.act({state} {} {})", Value::from(action.name.as_str()).to_rythme(), given(node, event, action));
+                let after = settled(&raw, screens);
+                asks.push((format!("{place}après l'action `{}` : ", action.name), raw));
                 actions.push((format!("{place}après l'action `{}` : ", action.name), view(&after)));
             }
             for link in document.links().into_iter().filter(|l| screens && l.starts_with('/')) {
@@ -213,6 +225,8 @@ pub fn tour(project: &Project, first: &Document) -> Result<Tour> {
             }
         }
         look(project, &actions)?;
+        look(project, &answers(project, &asks, screens)?)?;
+        asks.clear();
         let pages: Vec<(String, String)> = links.iter().map(|(state, place)| (place.clone(), view(state))).collect();
         let documents = look(project, &pages)?;
         tour.actions += actions.len();
@@ -221,6 +235,65 @@ pub fn tour(project: &Project, first: &Document) -> Result<Tour> {
         open = links.into_iter().zip(documents).map(|((state, place), document)| (state, place, document)).collect();
     }
     Ok(tour)
+}
+
+/// L'état qu'un appel de `act` ou de `init` laisse.
+fn settled(raw: &str, screens: bool) -> String {
+    if screens { format!("_net(_etat({raw}))") } else { format!("_etat({raw})") }
+}
+
+/// Une demande à un serveur, telle que `net.load` et `net.submit` la rendent.
+#[derive(Deserialize)]
+struct Ask {
+    method: String,
+    to: String,
+    action: String,
+    value: Option<Value>,
+}
+
+/// Vérifie les demandes, et donne les écrans qui suivent leurs réponses : un
+/// serveur qui ne répond pas, et le contenu du fichier s'il est au projet.
+fn answers(project: &Project, asks: &[(String, String)], screens: bool) -> Result<Vec<(String, String)>> {
+    let expressions: Vec<String> = asks.iter().map(|(_, raw)| format!("_demandes({raw})")).collect();
+    if expressions.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut pages = Vec::new();
+    for (json, (place, raw)) in evaluate(project, &expressions)?.iter().zip(asks) {
+        let wrong = |what: String| Error::Program(format!("{APP_PATH} {place}{what}"));
+        let demands: Vec<Ask> = serde_json::from_str(json)
+            .map_err(|e| wrong(format!("une demande illisible : écrivez-la avec net.load ou net.submit ({e})")))?;
+        for ask in demands {
+            if !["get", "post", "put", "patch", "delete"].contains(&ask.method.as_str()) {
+                return Err(wrong(format!("net.submit ne connaît pas « {} » : post, put, patch ou delete", ask.method)));
+            }
+            if !ryflow_ui_ir::is_address(&ask.to) {
+                return Err(wrong(format!("« {} » n'est pas une adresse : /api/taches, un fichier du projet ou https://", ask.to)));
+            }
+            if let Some(rest) = ask.to.strip_prefix("https://") {
+                let server = rest.split(['/', '?', '#']).next().unwrap_or_default();
+                if !project.manifest.network.servers.iter().any(|s| s == server) {
+                    return Err(wrong(format!("{server} n'est pas déclaré : ajoutez-le à `servers`, sous [network], dans project.ryflow")));
+                }
+            }
+            if !ryflow_ui_ir::is_name(&ask.action) {
+                return Err(wrong(format!("« {} » ne peut pas nommer une action", ask.action)));
+            }
+            let mut results = vec![("sans réponse du serveur", "Err(\"network\")".to_string())];
+            let path = ask.to.split(['?', '#']).next().unwrap_or_default();
+            if path.starts_with("assets/") && ask.method == "get" {
+                let file = project.root().join(path);
+                let text = std::fs::read_to_string(&file).map_err(|e| Error::io(&file, e))?;
+                results.push(("avec le fichier", format!("Ok(unwrap(parse_json({})))", Value::from(text.as_str()).to_rythme())));
+            }
+            for (when, result) in results {
+                let value = ask.value.as_ref().map_or(result.clone(), |v| format!("[{} {result}]", v.to_rythme()));
+                let next = format!("app.act({} {} {value})", settled(raw, screens), Value::from(ask.action.as_str()).to_rythme());
+                pages.push((format!("{place}après la réponse `{}`, {when} : ", ask.action), view(&settled(&next, screens))));
+            }
+        }
+    }
+    Ok(pages)
 }
 
 fn view(state: &str) -> String {

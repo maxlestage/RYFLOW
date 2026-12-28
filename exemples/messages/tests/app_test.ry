@@ -1,0 +1,12 @@
+use ../src/app
+use ../src/ryflow/net
+
+test "l'application demande les messages au départ"
+  assert_eq(net.asked(app.init()) |> map(fn(d) = d.to) ["/api/messages"])
+end
+
+test "un envoi refusé garde le texte"
+  etat = net.state(app.act({..net.state(app.init()) attend: false texte: "Bonjour"} "envoyer" ()))
+  assert_eq(app.act(etat "envoye" Err("non")).texte "Bonjour")
+  assert_eq(app.act(etat "envoye" Ok({id: 1 texte: "Bonjour"})).texte "")
+end

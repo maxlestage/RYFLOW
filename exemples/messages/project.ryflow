@@ -1,0 +1,8 @@
+format = 1
+ryflow = "0.1"
+
+[app]
+id = "app.messages"
+name = "Messages"
+version = "0.1.0"
+language = "fr"

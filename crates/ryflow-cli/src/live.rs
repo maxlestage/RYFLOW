@@ -21,7 +21,8 @@ use client/app
 
 app(\"RYFLOW\") |> on_get(\"/\" fn(req) = page({title: \"RYFLOW\"} [island(app.component {})]))
 ";
-/// L'îlot autour de l'application, après `_cle`, `_garder` et `_ecrans`.
+/// L'îlot autour de l'application, après `_cle`, `_garder`, `_ecrans` et
+/// `_serveurs`.
 ///
 /// Au retour des données gardées, un champ inconnu de `init`, ou d'une autre
 /// sorte, est laissé : il vient d'une autre version de l'application.
@@ -34,10 +35,58 @@ end)
 # Une adresse ne porte que des textes : \"3\" et 3 sont le même écran.
 fn _net(etat) = if _ecrans then {..etat screen: etat.screen |> map(fn(x) = \"{x}\")} else etat
 
-fn init(props) = with_effects({etat: _app.init() lien: false neuf: false} [
-  ..(if _cle == () then [] else [load(_cle fn(garde) = [:garde garde])])
-  ..(if _ecrans then [location(fn(lieu) = [:lieu lieu.hash])] else [])
-])
+fn _etat(rendu) = match rendu
+  {ryflow_ask state} -> state
+  _ -> rendu
+end
+
+fn _demandes(rendu) = match rendu
+  {ryflow_ask state} -> ryflow_ask
+  _ -> []
+end
+
+# Le serveur de l'application, ou un serveur que project.ryflow déclare.
+fn _permis(adresse) = _rendu.sure(adresse) and (
+  not starts_with(adresse \"https://\") or contains(_serveurs split_by(remove_prefix(adresse \"https://\") \"[/?#]\")[0])
+)
+
+fn _envoi(d) = if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
+  if d.method == \"get\" then fetch_json(d.to fn(r) = [:reponse d.n r]) else send_json(d.method d.to d.body fn(r) = [:reponse d.n r])
+  after(20000 [:reponse d.n Err(\"timeout\")])
+]
+
+# Ce que dit chaque navigateur quand le serveur ne répond pas.
+_coupures = [
+  \"Failed to fetch\" \"Load failed\" \"NetworkError when attempting to fetch resource.\" \"The network connection was lost.\"
+  \"The Internet connection appears to be offline.\" \"A server with the specified hostname could not be found.\" \"Could not connect to the server.\"
+]
+
+fn _raison(resultat) = match resultat
+  Err(dit) if contains(_coupures dit) -> Err(\"network\")
+  _ -> resultat
+end
+
+# Ce qui suit un appel de `init` ou de `act` : l'état, ce qu'il faut garder,
+# l'écran à ouvrir et les demandes à envoyer.
+fn _suite(monde rendu effets) = do
+  etat = _net(_etat(rendu))
+  demandes = enumerate(_demandes(rendu)) |> map(fn([i d]) = {..d n: monde.numero + i})
+  bouge = _ecrans and etat.screen != monde.etat.screen
+  with_effects({etat: etat lien: false neuf: monde.neuf or bouge numero: monde.numero + len(demandes) attente: monde.attente + demandes} [
+    ..effets
+    ..(if _garder(etat) == _garder(monde.etat) then [] else [save(_cle _garder(etat))])
+    ..(if bouge then [navigate(_rendu.ecrire(etat.screen) {reload: false}) focus(\"h1\")] else [])
+    ..flat_map(demandes _envoi)
+  ])
+end
+
+fn init(props) = do
+  rendu = _app.init()
+  _suite({etat: _etat(rendu) lien: false neuf: false numero: 0 attente: []} rendu [
+    ..(if _cle == () then [] else [load(_cle fn(garde) = [:garde garde])])
+    ..(if _ecrans then [location(fn(lieu) = [:lieu lieu.hash])] else [])
+  ])
+end
 
 fn update(monde message) = match message
   [:garde Some(garde)] -> if type_of(garde) == \"Record\" then {..monde etat: _revenu(monde.etat garde)} else monde
@@ -46,19 +95,21 @@ fn update(monde message) = match message
   [:lieu ancre] -> do
     ecran = _rendu.lire(ancre)
     if ecran == monde.etat.screen then {..monde lien: false} else with_effects(
-      {etat: {..monde.etat screen: ecran} lien: false neuf: true}
+      {..monde etat: {..monde.etat screen: ecran} lien: false neuf: true}
       # Un lien touché mène en haut ; le bouton Retour rend la place d'avant.
       (if monde.lien then [focus(\"h1\")] else [])
     )
   end
-  [action valeur] -> do
-    etat = _net(_app.act(monde.etat action valeur))
-    bouge = _ecrans and etat.screen != monde.etat.screen
-    with_effects({etat: etat lien: false neuf: monde.neuf or bouge} [
-      ..(if _garder(etat) == _garder(monde.etat) then [] else [save(_cle _garder(etat))])
-      ..(if bouge then [navigate(_rendu.ecrire(etat.screen) {reload: false}) focus(\"h1\")] else [])
-    ])
+  # Une seule réponse compte : la première, du serveur ou du délai.
+  [:reponse n resultat] -> match find(monde.attente fn(d) = d.n == n)
+    None -> monde
+    Some(d) -> do
+      recu = _raison(resultat)
+      reste = {..monde attente: monde.attente |> filter(fn(x) = x.n != n)}
+      _suite(reste _app.act(monde.etat d.action (if d.value == () then recu else [d.value recu])) [])
+    end
   end
+  [action valeur] -> _suite(monde _app.act(monde.etat action valeur) [])
 end
 
 # Chaque écran a sa clé : rien n'y reste de l'écran d'avant.
@@ -97,8 +148,11 @@ pub fn build(project: &Project) -> Result<Option<Files>> {
     } else {
         ("()".to_string(), "()")
     };
+    // Des noms vérifiés : des lettres, des chiffres, des tirets et des points.
+    let servers: Vec<String> = project.manifest.network.servers.iter().map(|s| format!("\"{s}\"")).collect();
+    let servers = servers.join(" ");
     let program = format!(
-        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire}}\nend\n\n_cle = {key}\n_ecrans = {screens}\nfn _garder(etat) = {keep}\n{COMPONENT}",
+        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure}}\nend\n\n_cle = {key}\n_ecrans = {screens}\n_serveurs = [{servers}]\nfn _garder(etat) = {keep}\n{COMPONENT}",
         ryflow_rythme::bundle(project)?,
         ryflow_render_web::LIVE
     );
@@ -130,12 +184,19 @@ fn address(name: &str, bytes: &[u8]) -> String {
 }
 
 /// Le serveur, arrêté quoi qu'il arrive.
-struct Server(Child);
+pub struct Server(pub Child);
+
+impl Server {
+    /// L'arrête et attend sa fin.
+    pub fn stop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
 
 impl Drop for Server {
     fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
+        self.stop();
     }
 }
 

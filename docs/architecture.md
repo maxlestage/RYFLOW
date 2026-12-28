@@ -40,6 +40,37 @@ Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du
 - Ce que `keep` rend est écrit dans le navigateur (`localStorage`, sous l'identifiant de l'application) dès qu'il change, et revient dans l'état à l'ouverture. Un champ que `init` n'a plus, ou d'une autre sorte, est laissé. `ryflow check` vérifie que tout pourra revenir.
 - `ryflow check` visite l'application : il suit les liens d'écran en écran (200 au plus), lance une fois chaque action de chacun et vérifie ce qui suit.
 
+## Parler à un serveur
+
+Une demande est une valeur, que `init` ou `act` rend avec l'état. La réponse revient à `act` :
+
+```rythme
+use ryflow/net
+
+fn act(etat action valeur) = match action
+  "charger" -> net.with({..etat attend: true} [net.load("/api/taches" "recues")])
+  "recues" -> match valeur
+    Ok(taches) -> {..etat attend: false taches: taches}
+    Err(raison) -> {..etat attend: false raison: raison}
+  end
+end
+```
+
+- `net.load(adresse action)` lit, `net.submit("post" adresse contenu action)` envoie du JSON. Une valeur en dernier revient avec la réponse : `[valeur Ok(...)]`.
+- L'adresse est celle du serveur de l'application (`/api/...`), un fichier du projet (`assets/...`) ou un autre serveur en https, écrit dans `[network]` de `project.ryflow`. Les autres sont refusés, au contrôle et dans l'application.
+- `raison` est le message du serveur, ou `"network"` (il ne répond pas), `"timeout"` (après 20 secondes) ou `"forbidden"` (serveur non déclaré).
+- Une réponse n'arrive qu'une fois, et `act` reçoit l'état du moment : l'application reste utilisable en attendant.
+- `ryflow check` essaie chaque réponse avec un serveur qui ne répond pas, et avec le contenu du fichier pour `assets/...`. Il n'appelle jamais un vrai serveur.
+- Dans les tests, `net.state(...)` donne l'état et `net.asked(...)` les demandes.
+
+Le serveur de l'application s'écrit avec FACILE, dans `server/api.ry` :
+
+```rythme
+fn routes(serveur) = serveur |> on_get("/api/taches" fn(req) = json(["Lire"]))
+```
+
+`ryflow dev` lance l'application et son serveur ensemble. `ryflow build` écrit les deux dans `build/server/`, que `facile serve` lance ; `ryflow test` lance aussi `server/tests/`. Les écritures envoyées par un autre site sont refusées. Un hébergement de fichiers seuls, comme GitHub Pages, ne lance pas de serveur. Exemple entier : `exemples/messages`.
+
 ## Plusieurs écrans
 
 L'état porte l'adresse de l'écran, dans son champ `screen` :
@@ -76,7 +107,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 
 ## Le contrat avec FACILE
 
-`ryflow dev` écrit une petite application FACILE dans `build/dev/`, qui sert `build/web/`. FACILE et `ryflow` s'arrêtent ensemble.
+`ryflow dev` écrit une application FACILE dans `build/server/`, qui sert la version Web. La page se recharge seule quand un fichier change. FACILE et `ryflow` s'arrêtent ensemble.
 
 ## Les composants
 
@@ -130,10 +161,11 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 | `[app]` | `id`, `name`, `version`, `language`, `theme` (system, light, dark) |
 | `[targets]` | `web`, `ios`, `android` |
 | `[permissions]` | `camera`, `microphone`, `location`, `notifications`, `photos` |
+| `[network]` | `servers` : les autres serveurs à qui l'application parle, comme `["api.exemple.fr"]`, en https |
 | `[build]` | `profile` : development, debug, release, release-optimized, release-small, release-performance |
 
 ## Où en est la phase 1
 
 - Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `init`, `dev`, `check`, `lint`, `test`, `build`, `ir`, `clean` et `doctor`, cette page.
 - Reste : les dépendances et les thèmes dans `project.ryflow`, l'usage des permissions et des profils (lus et vérifiés, sans effet pour l'instant).
-- Phase 2 : les actions des boutons, l'état et la navigation. Tout cela marche, et les données gardées aussi ; reste à appeler un serveur.
+- Phase 2 : les actions des boutons, l'état et la navigation. Tout cela marche, avec les données gardées et les serveurs.

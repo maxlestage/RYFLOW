@@ -1,13 +1,14 @@
 # Une liste de tâches : l'exemple que l'on essaie sur le site de RYFLOW.
 
 use ryflow/ui
+use ryflow/net
 use textes
 
 t = textes.t
 
 fn _ajouter(etat titre) = {..etat taches: etat.taches + [{id: etat.suivant titre: titre faite: false}] suivant: etat.suivant + 1}
 
-fn init() = fold(t.debut {screen: [] saisie: "" masquer: false suivant: 1 taches: []} _ajouter)
+fn init() = fold(t.debut {screen: [] saisie: "" attend: false avis: "" masquer: false suivant: 1 taches: []} _ajouter)
 
 fn act(etat action valeur) = match action
   "ecrire" -> {..etat saisie: take(valeur 120)}
@@ -19,6 +20,15 @@ fn act(etat action valeur) = match action
   "renommer" -> do
     [id titre] = valeur
     {..etat taches: etat.taches |> map(fn(x) = if x.id == id then {..x titre: take(titre 120)} else x)}
+  end
+  # Une idée vient du serveur : on la demande, et la réponse revient à "recues".
+  "idee" -> if etat.attend then etat else net.with({..etat attend: true avis: ""} [net.load(t.idees "recues")])
+  "recues" -> match valeur
+    Ok(idees) -> match find(idees fn(titre) = not any(etat.taches fn(x) = x.titre == titre))
+      Some(titre) -> {.._ajouter(etat titre) attend: false}
+      None -> {..etat attend: false avis: t.plus_idee}
+    end
+    Err(_) -> {..etat attend: false avis: t.panne}
   end
   # Changer `screen` change d'écran : la tâche supprimée laisse la place à la liste.
   "supprimer" -> {..etat screen: [] taches: etat.taches |> filter(fn(x) = x.id != valeur)}
@@ -46,6 +56,8 @@ fn _liste(etat) = do
     ui.paragraph(_reste(count(etat.taches fn(x) = not x.faite)))
     ui.field(t.nouvelle etat.saisie) |> ui.on_change("ecrire") |> ui.on_submit("ajouter") |> ui.named("saisie")
     ui.button(t.ajouter) |> ui.on_press("ajouter") |> ui.named("ajouter")
+    ui.button((if etat.attend then t.patience else t.idee) "quiet") |> ui.on_press("idee") |> ui.named("idee")
+    ..(if etat.avis == "" then [] else [ui.paragraph(etat.avis)])
     ui.toggle(t.restantes etat.masquer) |> ui.on_change("masquer")
     ..(if visibles == [] then [ui.paragraph(t.vide)] else visibles |> map(_tache))
     _barre()

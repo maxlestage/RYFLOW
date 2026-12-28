@@ -1,4 +1,5 @@
 use ../src/app
+use ../src/ryflow/net
 
 fn _faire(etat actions) = fold(actions etat fn(e [action valeur]) = app.act(e action valeur))
 
@@ -31,4 +32,14 @@ end
 
 test "supprimer ramène à la liste"
   assert_eq(app.act({..app.init() screen: ["tache" "1"]} "supprimer" 1).screen [])
+end
+
+test "une idée se demande au serveur, puis s'ajoute une seule fois"
+  demande = app.act(app.init() "idee" ())
+  assert_eq(len(net.asked(demande)) 1)
+  attend = net.state(demande)
+  une = app.act(attend "recues" Ok(["Lire"]))
+  assert_eq(une.taches[-1].titre "Lire")
+  assert_eq(len(app.act(une "recues" Ok(["Lire"])).taches) len(une.taches))
+  assert(app.act(attend "recues" Err("network")).avis != "")
 end

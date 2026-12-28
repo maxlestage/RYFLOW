@@ -53,6 +53,10 @@ fn manifeste_strict() {
     assert!(refuse(&format!("{VALID}[permissions]\ncamrea = true\n")).contains("camrea"));
     assert!(refuse(&format!("{VALID}couleur = 1\n")).contains("couleur"));
     assert!(refuse(&format!("{VALID}[targets]\nweb = false\n")).contains("au moins une plateforme"));
+    for wrong in ["https://a.fr", "a", "a.fr/x", "A.fr", "a.fr:80", "*.a.fr", "-a.fr", "x@a.fr"] {
+        assert!(refuse(&format!("{VALID}[network]\nservers = [\"{wrong}\"]\n")).contains("nom d'un serveur"), "{wrong}");
+    }
+    assert_eq!(refuse(&format!("{VALID}[network]\nservers = [\"api.a-b.fr\"]\n")), "");
     assert!(refuse(&VALID.replace("Carnet", " ")).contains("app.name"));
     assert!(refuse(&format!("{VALID}language = \"français\"\n")).contains("code de langue"));
 }

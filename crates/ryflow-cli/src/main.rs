@@ -2,6 +2,7 @@
 
 mod dev;
 mod live;
+mod server;
 mod web;
 
 use ryflow_core::{Error, FACILE, Project, RYTHME, Result, Tool, VERSION};
@@ -47,6 +48,7 @@ fn command(words: &[&str]) -> Result<()> {
         ["check"] => {
             let project = open()?;
             let document = ryflow_rythme::interface(&project)?;
+            check_server(&project)?;
             let tour = ryflow_rythme::tour(&project, &document)?;
             println!(
                 "✓ {} : {} écran(s), {} composants, {} action(s) essayée(s), aucun problème",
@@ -58,8 +60,12 @@ fn command(words: &[&str]) -> Result<()> {
         ["clean"] => println!("{}", if open()?.clean()? { "✓ build/ est effacé" } else { "✓ rien à effacer" }),
         ["test"] => return test(),
         ["build"] | ["build", "--target", "web"] => {
-            let page = web::build(&open()?)?;
-            println!("✓ {}", page.display());
+            let project = open()?;
+            println!("✓ {}", web::build(&project)?.display());
+            if server::exists(&project) {
+                server::build(&project, false)?;
+                println!("✓ {0} : l'application et son serveur ; `facile serve {0}` les lance", server::FOLDER);
+            }
         }
         ["build", "--target", target @ ("ios" | "android")] => {
             return Err(Error::Invalid(format!("la cible {target} est prévue en phase 5 ; aujourd'hui, seule web existe")));
@@ -87,9 +93,10 @@ fn open() -> Result<Project> {
 }
 
 /// Les fichiers de départ d'un projet.
-const FILES: [(&str, &str); 4] = [
+const FILES: [(&str, &str); 5] = [
     (ryflow_rythme::APP_PATH, include_str!("../modele/src/app.ry")),
-    (ryflow_rythme::UI_LIBRARY_PATH, ryflow_rythme::UI_LIBRARY),
+    ryflow_rythme::LIBRARIES[0],
+    ryflow_rythme::LIBRARIES[1],
     ("tests/app_test.ry", include_str!("../modele/tests/app_test.ry")),
     (".gitignore", "/build/\n"),
 ];
@@ -112,13 +119,12 @@ fn init() -> Result<()> {
 fn lint() -> Result<()> {
     let project = open()?;
     let mut advice = ryflow_rythme::check(&project)?;
-    let library = std::fs::read_to_string(project.root().join(ryflow_rythme::UI_LIBRARY_PATH)).unwrap_or_default();
-    if library != ryflow_rythme::UI_LIBRARY {
-        advice.push(format!(
-            "{0} n'est pas celui de RYFLOW {VERSION} : effacez-le, puis lancez `ryflow init`",
-            ryflow_rythme::UI_LIBRARY_PATH
-        ));
+    for (path, library) in ryflow_rythme::LIBRARIES {
+        if std::fs::read_to_string(project.root().join(path)).is_ok_and(|here| here != library) {
+            advice.push(format!("{path} n'est pas celui de RYFLOW {VERSION} : effacez-le, puis lancez `ryflow init`"));
+        }
     }
+    check_server(&project)?;
     let document = ryflow_rythme::interface(&project)?;
     ryflow_rythme::tour(&project, &document)?;
     advice.extend(document.advice().iter().map(|a| format!("{} {a}", ryflow_rythme::APP_PATH)));
@@ -137,7 +143,17 @@ fn test() -> Result<()> {
     ryflow_rythme::interface(&project)?;
     let output = RYTHME.run(project.root(), &["test", "--lang", "fr", "tests"], Duration::from_secs(600))?;
     print!("{}{}", output.stdout, output.stderr);
-    if output.ok { Ok(()) } else { Err(Error::Program("des tests échouent".to_string())) }
+    check_server(&project)?;
+    if output.ok & server::test(&project)? { Ok(()) } else { Err(Error::Program("des tests échouent".to_string())) }
+}
+
+/// Construit et vérifie le serveur du projet, s'il en a un.
+fn check_server(project: &Project) -> Result<()> {
+    if server::exists(project) {
+        web::build(project)?;
+        server::build(project, false)?;
+    }
+    Ok(())
 }
 
 fn doctor() -> Result<()> {

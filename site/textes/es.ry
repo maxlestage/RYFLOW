@@ -156,7 +156,7 @@ textes = {
   ]
 
   exemple_titre: "Una aplicación de verdad, ya."
-  exemple_texte: "Esta lista de tareas está hecha con RYFLOW: varias pantallas, datos guardados en el dispositivo y un botón Atrás que funciona. Esto es todo lo que sabe hacer, en RYTHME."
+  exemple_texte: "Esta lista de tareas está hecha con RYFLOW: varias pantallas, datos guardados en el dispositivo, ideas pedidas a un servidor y un botón Atrás que funciona. Esto es todo lo que sabe hacer, en RYTHME."
   exemple_ouvrir: "Abrir la aplicación"
   pied_exemple: "Ejemplo para probar"
 

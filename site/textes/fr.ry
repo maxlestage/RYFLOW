@@ -167,7 +167,7 @@ textes = {
 
   # Ligne de commande
   exemple_titre: "Une vraie application, déjà."
-  exemple_texte: "Cette liste de tâches est faite avec RYFLOW : plusieurs écrans, des données gardées sur l'appareil, le bouton Retour qui marche. Voici tout ce qu'elle sait faire, en RYTHME."
+  exemple_texte: "Cette liste de tâches est faite avec RYFLOW : plusieurs écrans, des données gardées sur l'appareil, des idées demandées à un serveur, le bouton Retour qui marche. Voici tout ce qu'elle sait faire, en RYTHME."
   exemple_ouvrir: "Ouvrir l'application"
   pied_exemple: "Exemple à essayer"
 

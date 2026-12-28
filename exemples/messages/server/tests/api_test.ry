@@ -1,0 +1,10 @@
+test "écrire puis relire, le plus récent d'abord"
+  assert_eq(client.post("/api/messages" {json: {texte: " Un "}}).status 201)
+  assert_eq(client.post("/api/messages" {json: {texte: "<b>Deux</b>"}}).status 201)
+  assert_eq(client.get("/api/messages").json |> map(fn(m) = m.texte) ["<b>Deux</b>" "Un"])
+end
+
+test "un message vide ou trop long est refusé"
+  for texte in ["" "   " repeat("a" 281)] do assert_eq(client.post("/api/messages" {json: {texte: texte}}).status 422)
+  assert_eq(client.post("/api/messages" {body: "pas du json"}).status 422)
+end

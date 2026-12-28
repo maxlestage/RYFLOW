@@ -1,0 +1,41 @@
+# Un mur de messages : l'application demande, son serveur FACILE répond.
+#   ryflow dev      lance les deux ensemble
+
+use ryflow/ui
+use ryflow/net
+
+fn _charger(etat) = net.with({..etat attend: true erreur: ""} [net.load("/api/messages" "recus")])
+
+fn init() = _charger({messages: [] texte: "" attend: false erreur: ""})
+
+fn _dire("network") = "Le serveur ne répond pas. Votre texte est gardé, réessayez plus tard."
+fn _dire("timeout") = "Le serveur met trop de temps à répondre."
+fn _dire(raison) = raison
+
+fn act(etat action valeur) = match action
+  "ecrire" -> {..etat texte: valeur}
+  "charger" -> _charger(etat)
+  "envoyer" -> if etat.attend or trim(etat.texte) == "" then etat else
+    net.with({..etat attend: true erreur: ""} [net.submit("post" "/api/messages" {texte: etat.texte} "envoye")])
+  "recus" -> match valeur
+    Ok(messages) -> {..etat attend: false messages: messages}
+    Err(raison) -> {..etat attend: false erreur: _dire(raison)}
+  end
+  # Le texte n'est effacé qu'une fois reçu par le serveur.
+  "envoye" -> match valeur
+    Ok(message) -> {..etat attend: false texte: "" messages: [message] + etat.messages}
+    Err(raison) -> {..etat attend: false erreur: _dire(raison)}
+  end
+  _ -> fail("action inconnue : {action}")
+end
+
+fn view(etat) = ui.column({gap: 16} [
+  ui.heading("Messages")
+  ui.field("Votre message" etat.texte) |> ui.on_change("ecrire") |> ui.on_submit("envoyer") |> ui.named("message")
+  ui.button(if etat.attend then "Un instant…" else "Envoyer") |> ui.on_press("envoyer") |> ui.named("envoyer")
+  ..(if etat.erreur == "" then [] else [
+    ui.glass_card({gap: 12} [ui.paragraph(etat.erreur) ui.button("Réessayer" "quiet") |> ui.on_press("charger")])
+  ])
+  ..(if etat.messages == [] and not etat.attend and etat.erreur == "" then [ui.paragraph("Aucun message. Écrivez le premier.")] else [])
+  ..(etat.messages |> map(fn(m) = ui.glass_card({padding: 14 radius: 20} [ui.paragraph(m.texte)])))
+])

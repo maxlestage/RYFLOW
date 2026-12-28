@@ -22,6 +22,9 @@ pub struct Manifest {
     /// Ce que l'application demandera à l'appareil.
     #[serde(default)]
     pub permissions: Permissions,
+    /// Les serveurs à qui l'application parle.
+    #[serde(default)]
+    pub network: Network,
     /// Les réglages de compilation.
     #[serde(default)]
     pub build: Build,
@@ -97,6 +100,15 @@ pub struct Permissions {
     pub photos: bool,
 }
 
+/// Les serveurs à qui l'application parle, en plus du sien. Une demande à un
+/// autre serveur est refusée.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Network {
+    /// Leurs noms, comme `api.exemple.fr`, toujours en https.
+    pub servers: Vec<String>,
+}
+
 /// Les réglages de compilation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -139,6 +151,7 @@ impl Manifest {
             },
             targets: Targets::default(),
             permissions: Permissions::default(),
+            network: Network::default(),
             build: Build::default(),
         })
     }
@@ -174,6 +187,9 @@ impl Manifest {
         if !language || !parts.all(|p| (2..=8).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric())) {
             return Err(Error::Invalid(format!("app.language : « {} » n'est pas un code de langue, comme fr ou pt-BR", self.app.language)));
         }
+        if let Some(wrong) = self.network.servers.iter().find(|s| !is_server(s)) {
+            return Err(Error::Invalid(format!("network.servers : « {wrong} » n'est pas le nom d'un serveur, comme api.exemple.fr")));
+        }
         if self.targets == (Targets { web: false, ios: false, android: false }) {
             return Err(Error::Invalid("targets : choisissez au moins une plateforme".to_string()));
         }
@@ -184,4 +200,15 @@ impl Manifest {
     pub fn to_toml(&self) -> Result<String> {
         toml::to_string(self).map_err(|e| Error::Invalid(e.to_string()))
     }
+}
+
+/// Un nom de serveur : des lettres minuscules, des chiffres et des tirets, entre des points.
+fn is_server(name: &str) -> bool {
+    let part = |p: &str| {
+        (1..=63).contains(&p.len())
+            && p.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            && !p.starts_with('-')
+            && !p.ends_with('-')
+    };
+    name.len() <= 253 && name.contains('.') && name.split('.').all(part)
 }

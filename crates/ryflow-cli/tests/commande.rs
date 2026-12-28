@@ -111,9 +111,13 @@ fn wait_for(port: u16, expected: &str) -> bool {
 
 /// La page, lue jusqu'à la fin ou jusqu'à ce que le serveur se taise.
 fn ask(port: u16) -> std::io::Result<String> {
+    send(port, "GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+}
+
+fn send(port: u16, request: &str) -> std::io::Result<String> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
     stream.set_read_timeout(Some(Duration::from_millis(300)))?;
-    stream.write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")?;
+    stream.write_all(request.as_bytes())?;
     let mut page = Vec::new();
     let mut part = [0; 4096];
     while let Ok(n @ 1..) = stream.read(&mut part) {
@@ -308,10 +312,98 @@ fn keep_se_verifie() -> Outcome {
 /// Les exemples du dépôt gardent la bibliothèque de cette version.
 #[test]
 fn les_exemples_sont_a_jour() -> Outcome {
-    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../exemples/taches");
-    for words in [&["lint"][..], &["test"]] {
-        let (ok, said) = ryflow(&example, words)?;
-        assert!(ok && (words[0] == "test" || said.contains("0 conseil")), "{said}");
+    for name in ["taches", "messages"] {
+        let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../exemples").join(name);
+        for words in [&["lint"][..], &["check"], &["test"]] {
+            let (ok, said) = ryflow(&example, words)?;
+            assert!(ok && (words[0] != "lint" || said.contains("0 conseil")), "{name} : {said}");
+        }
     }
+    Ok(())
+}
+
+/// Une application qui demande `to` au serveur, et montre la réponse.
+fn write_asking(project: &Path, ask: &str) -> Outcome {
+    let app = format!(
+        "use ryflow/ui\nuse ryflow/net\nfn init() = {{mot: \"rien\"}}\nfn act(etat action valeur) = match action\n  \"lire\" -> net.with(etat [{ask}])\n  \"recu\" -> match valeur\n    Ok(mot) -> {{mot: mot}}\n    Err(raison) -> {{mot: raison}}\n  end\nend\nfn view(etat) = ui.column({{}} [ui.heading(etat.mot) ui.button(\"Lire\") |> ui.on_press(\"lire\")])\n"
+    );
+    Ok(fs::write(project.join("src/app.ry"), app)?)
+}
+
+#[test]
+fn les_demandes_se_verifient() -> Outcome {
+    let project = project("demandes")?;
+    fs::create_dir_all(project.join("assets"))?;
+    fs::write(project.join("assets/mot.json"), "\"bon\"")?;
+    fs::write(project.join("assets/faux.json"), "[1]")?;
+    let external = "net.load(\"https://api.exemple.fr/mot\" \"recu\")";
+    for (ask, expected) in [
+        ("net.load(\"assets/mot.json\" \"recu\")", ""),
+        ("net.load(\"/api/mot\" \"recu\")", ""),
+        ("net.submit(\"post\" \"/api/mot\" {a: 1} \"recu\")", ""),
+        ("net.load(\"assets/faux.json\" \"recu\")", "après la réponse `recu`, avec le fichier"),
+        ("net.load(\"assets/absent.json\" \"recu\")", "absent.json"),
+        ("net.load(\"/api/mot\" \"oubli\")", "après la réponse `oubli`, sans réponse du serveur"),
+        ("net.load(\"http://exemple.fr\" \"recu\")", "n'est pas une adresse"),
+        ("net.load(\"/api/mot\" \"pas un nom\")", "ne peut pas nommer une action"),
+        ("net.submit(\"get\" \"/api/mot\" () \"recu\")", ""),
+        ("net.submit(\"trace\" \"/api/mot\" () \"recu\")", "ne connaît pas « trace »"),
+        ("12", "une demande illisible"),
+        (external, "api.exemple.fr n'est pas déclaré"),
+    ] {
+        write_asking(&project, ask)?;
+        let (ok, said) = ryflow(&project, &["check"])?;
+        assert!(ok == expected.is_empty() && said.contains(expected), "{ask} : {said}");
+    }
+    write_asking(&project, external)?;
+    let manifest = project.join("project.ryflow");
+    let text = fs::read_to_string(&manifest)?;
+    let declared = text.replace("servers = []", "servers = [\"api.exemple.fr\"]");
+    assert_ne!(declared, text);
+    fs::write(&manifest, declared)?;
+    let (ok, said) = ryflow(&project, &["check"])?;
+    assert!(ok, "{said}");
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(ok && fs::read_to_string(project.join("build/web/_ryflow/app.ry"))?.contains("_serveurs = [\"api.exemple.fr\"]"), "{said}");
+    Ok(())
+}
+
+/// `ryflow dev` lance l'application et son serveur, et le relance quand son code change.
+#[test]
+fn dev_lance_aussi_le_serveur() -> Outcome {
+    let project = project("serveur")?;
+    let api = project.join("server/api.ry");
+    let code = |mot: &str| format!("fn routes(serveur) = serveur |> on_any(\"/api/mot\" fn(req) = json(\"{mot}\"))\n");
+    fs::create_dir_all(project.join("server"))?;
+    fs::write(&api, code("premier"))?;
+    let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ryflow"));
+    command.args(["dev", "--port", &port.to_string()]).current_dir(&project).stdout(Stdio::null()).stderr(Stdio::null());
+    let mut dev = command.spawn()?;
+    let request = |origin: &str| {
+        format!("POST /api/mot HTTP/1.1\r\nHost: localhost\r\nOrigin: {origin}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+    };
+    let until = |expected: &str| {
+        (0..100).any(|_| {
+            std::thread::sleep(Duration::from_millis(100));
+            send(port, &request("http://localhost")).is_ok_and(|r| r.contains(expected))
+        })
+    };
+    let first = until("premier");
+    let foreign = send(port, &request("https://ailleurs.exemple"))?;
+    let reload = ask(port)?.contains("_ryflow/dev.js");
+    fs::write(&api, "fn routes(serveur = serveur\n")?;
+    std::thread::sleep(Duration::from_millis(1500));
+    let still = until("premier");
+    fs::write(&api, code("second"))?;
+    let second = until("second");
+    Command::new("kill").arg(dev.id().to_string()).status()?;
+    let ended = dev.wait()?;
+    assert!(first && second && still, "le serveur : {first} {second} {still}");
+    assert!(foreign.starts_with("HTTP/1.1 403"), "{foreign}");
+    assert!(reload && ended.success(), "la page se recharge, et tout s'arrête");
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(ok && !fs::read_to_string(project.join("build/server/app.ry"))?.contains("_ryflow_dev"), "{said}");
+    assert!(!project.join("build/server/web/_ryflow/dev.js").exists());
     Ok(())
 }

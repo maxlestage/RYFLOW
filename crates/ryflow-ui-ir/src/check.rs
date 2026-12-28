@@ -60,7 +60,8 @@ fn list(words: impl IntoIterator<Item = &'static str>) -> String {
     if words.is_empty() { "aucune".to_string() } else { words.join(", ") }
 }
 
-fn is_name(text: &str) -> bool {
+/// Un nom d'action ou de composant : `ouvrir_profil`.
+pub fn is_name(text: &str) -> bool {
     text.len() <= 64
         && text.starts_with(|c: char| c.is_ascii_lowercase())
         && text.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
@@ -68,7 +69,7 @@ fn is_name(text: &str) -> bool {
 
 /// Une adresse sans danger : ni `javascript:`, ni un autre serveur caché
 /// derrière `//`, ni un fichier hors du projet.
-fn is_address(text: &str) -> bool {
+pub fn is_address(text: &str) -> bool {
     let plain = !text.is_empty() && text.len() <= 2048 && !text.chars().any(|c| c.is_control() || c.is_whitespace() || c == '\\');
     if !plain {
         return false;

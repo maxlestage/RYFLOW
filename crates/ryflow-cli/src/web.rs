@@ -35,7 +35,7 @@ pub fn build(project: &Project) -> Result<PathBuf> {
 
 /// Copie un dossier. Les liens symboliques sont laissés : ils pourraient
 /// faire sortir du projet un fichier privé.
-fn copy(from: &Path, to: &Path) -> Result<()> {
+pub fn copy(from: &Path, to: &Path) -> Result<()> {
     fs::create_dir_all(to).map_err(|e| Error::io(to, e))?;
     for entry in fs::read_dir(from).map_err(|e| Error::io(from, e))? {
         let entry = entry.map_err(|e| Error::io(from, e))?;
