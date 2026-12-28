@@ -84,6 +84,12 @@ fn toggle(etiquette allume) = _feuille("toggle" {label: etiquette on: allume})
 ## `[valeur texte]` quand ce qu'on lit n'est pas ce que l'application garde.
 fn choice(etiquette reponses valeur) = _feuille("choice" {label: etiquette options: reponses |> map(fn(r) = if type_of(r) == "List" then r else [r r]) value: valeur})
 
+## Un nombre entre `bas` et `haut`, que l'on règle en faisant glisser. `act` reçoit un nombre.
+fn slider(etiquette valeur bas haut) = _feuille("slider" {label: etiquette value: valeur low: bas high: haut})
+
+## Le même réglage, qui avance de `pas` en `pas` ; de 1 en 1 sans rien dire.
+fn step(reglage pas) = _regle(reglage "step" pas)
+
 ## Où en est un travail, de 0 à 1. Sans `valeur`, on ne sait pas quand il finira.
 fn progress(etiquette valeur = ()) = _feuille("progress" (if valeur == () then {label: etiquette} else {label: etiquette value: valeur}))
 

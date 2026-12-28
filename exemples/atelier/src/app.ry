@@ -77,6 +77,15 @@ fn act(etat action valeur) = match action
       screen: ["code" "{etat.suivant}"]
     }
   end
+  "recevoir" -> do
+    [nom ecrit] = valeur
+    {
+      ..etat
+      projets: [{id: etat.suivant nom: nom code: ecrit}] + etat.projets
+      suivant: etat.suivant + 1
+      screen: ["code" "{etat.suivant}"]
+    }
+  end
   "nommer" -> do
     [id nom] = valeur
     _changer(etat id fn(x) = {..x nom: take(nom 60)})
@@ -136,6 +145,7 @@ fn _editeur(etat projet) = ui.column({gap: 16} [
   ui.field(t.code projet.code) |> ui.kind("code") |> ui.hint(t.code_aide) |> ui.on_change("ecrire" projet.id) |> ui.named("code")
   ui.choice(t.ajouter t.morceaux |> map(fn(x) = [x[0] x[0]]) "") |> ui.on_change("ajouter" projet.id) |> ui.named("ajouter")
   ui.field(t.nom projet.nom) |> ui.on_change("nommer" projet.id) |> ui.named("nom")
+  ui.link(t.partager "/partager/{projet.id}" "quiet")
   ui.link(t.liste "/" "quiet")
   ui.button(t.supprimer "quiet") |> ui.on_press("effacer" projet.id) |> ui.named("supprimer")
   ..(if etat.efface != projet.id then [] else [
@@ -160,6 +170,22 @@ fn _essai(etat projet) = do
   else essai.ecran(m.vue "/essai/{projet.id}" tete)
 end
 
+fn _partage(projet) = ui.column({gap: 16} [
+  ui.heading(replace(t.partager_nom "\{nom\}" _nom(projet)))
+  ui.paragraph(t.partager_texte)
+  ui.field(t.lien "{t.adresse}atelier/#/recevoir/{essai.emballer(projet.nom projet.code)}") |> ui.kind("long") |> ui.hint(t.lien_aide) |> ui.named("lien")
+  ui.link(t.voir "/recevoir/{essai.emballer(projet.nom projet.code)}" "quiet")
+  ui.link(t.modifier "/code/{projet.id}" "main")
+])
+
+fn _recue(nom ecrit) = ui.column({gap: 16} [
+  ui.heading(if trim(nom) == "" then t.sans_nom else nom)
+  ui.paragraph(t.recue)
+  ui.button(t.garder_recue) |> ui.on_press("recevoir" [nom ecrit]) |> ui.named("recevoir")
+  ui.field(t.code ecrit) |> ui.kind("code") |> ui.disabled()
+  ui.link(t.liste "/" "quiet")
+])
+
 fn _perdu() = ui.column({gap: 16} [ui.heading(t.introuvable) ui.paragraph(t.introuvable_texte) ui.link(t.liste "/" "main")])
 
 fn view(etat) = match etat.screen
@@ -167,6 +193,14 @@ fn view(etat) = match etat.screen
   ["code" id] -> match _projet(etat id)
     Some(projet) -> _editeur(etat projet)
     None -> _perdu()
+  end
+  ["partager" id] -> match _projet(etat id)
+    Some(projet) -> _partage(projet)
+    None -> _perdu()
+  end
+  ["recevoir" paquet] -> match essai.deballer(paquet)
+    Some([nom ecrit]) -> _recue(nom ecrit)
+    _ -> _perdu()
   end
   ["essai" id .._reste] -> match _projet(etat id)
     Some(projet) -> _essai(etat projet)

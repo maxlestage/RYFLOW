@@ -269,6 +269,7 @@ fn init() = {n: 1}
 fn act(etat _action _valeur) = etat
 fn view(etat) = ui.column({} [
   ui.badge("Neuf <b>") ui.badge("{etat.n}" "warning")
+  ui.slider("Volume" 5.0 0 10) |> ui.on_change("volume") ui.slider("Zoom" 1.5 -1 2) |> ui.step(0.5) |> ui.disabled() ui.progress("Fini" 1.0)
   ui.grid({min: 120 gap: 8} [ui.glass_card({padding: 8} [ui.heading("Un")]) ui.paragraph("Deux")])
   ui.scroll("Photos \"d'été\"" [ui.image("https://exemple.fr/a.png" "La mer") |> ui.ratio("3:4") ui.button("Suite") |> ui.on_press("suite") |> ui.named("suite")])
 ])

@@ -33,7 +33,7 @@ print(\"{_marque}\" + to_json(\{etat: inspect(_apres) ecran: _ecran vue: view(_a
 # Ce que chaque composant doit avoir pour se dessiner.
 _besoins = {
   column: [] row: [] grid: [] scroll: ["label"] glass_card: [] list: [] tab_bar: [] dialog: ["title"] heading: ["text"] paragraph: ["text"] badge: ["text"] button: ["label"]
-  link: ["label" "to"] image: ["source" "description"] field: ["label"] toggle: ["label" "on"] choice: ["label" "options" "value"] progress: ["label"]
+  link: ["label" "to"] image: ["source" "description"] field: ["label"] toggle: ["label" "on"] choice: ["label" "options" "value"] slider: ["label" "value" "low" "high"] progress: ["label"]
 }
 
 fn _enfants(vue) = unwrap_or(get(vue "children") [])
@@ -104,6 +104,21 @@ end
 fn _ecrire(vue action contenu) = if get(unwrap_or(get(vue "events") {}) "change") == Some(action)
   then {..vue props: put(vue.props (if vue.kind == "toggle" then "on" else "value") contenu)}
   else {..vue children: _enfants(vue) |> map(fn(x) = _ecrire(x action contenu))}
+
+## Une application entière en une adresse : son nom et son code.
+fn emballer(nom code) = replace(replace(replace(base64_encode(to_json([nom code])) "+" "-") "/" "_") "=" "")
+
+## Ce qu'une adresse contient : `Some([nom code])`. N'importe qui a pu l'écrire.
+fn deballer(paquet) = do
+  droit = replace(replace(paquet "-" "+") "_" "/")
+  match base64_decode(droit + repeat("=" (4 - len(droit) % 4) % 4))
+    Ok(json) -> match parse_json(json)
+      Ok([nom code]) if type_of(nom) == "Text" and type_of(code) == "Text" -> Some([take(nom 60) code])
+      _ -> None
+    end
+    _ -> None
+  end
+end
 
 ## Le code, avec un composant de plus à la fin de son dernier écran.
 fn ajouter(code morceau) = do

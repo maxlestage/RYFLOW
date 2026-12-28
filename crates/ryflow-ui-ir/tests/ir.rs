@@ -31,6 +31,8 @@ fn chaque_probleme_a_son_code() {
         (r#"{"kind":"dialog","props":{"title":"a"}}"#, "UI012"),
         (r#"{"kind":"column","children":[{"kind":"dialog","props":{"title":"a"}},{"kind":"dialog","props":{"title":"b"}}]}"#, "UI012"),
         (r#"{"kind":"progress","props":{"label":"a","value":2}}"#, "UI004"),
+        (r#"{"kind":"slider","props":{"label":"a","value":11,"low":0,"high":10}}"#, "UI013"),
+        (r#"{"kind":"slider","props":{"label":"a","value":5,"low":5,"high":5}}"#, "UI013"),
         (r#"{"kind":"choice","props":{"label":"a","value":"","options":[]}}"#, "UI004"),
         (r#"{"kind":"choice","props":{"label":"a","value":"","options":["a"]}}"#, "UI004"),
         (r#"{"kind":"choice","props":{"label":"a","value":"","options":[["a",1]]}}"#, "UI004"),

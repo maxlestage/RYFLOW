@@ -19,7 +19,7 @@ pub use bundle::without_comments;
 pub use packages::{Package, install, packages, sync, test};
 
 use ryflow_core::{Error, Project, RYTHME, Result};
-use ryflow_ui_ir::{Action, Document, Node, Value};
+use ryflow_ui_ir::{Action, Document, Kind, Node, Value};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -419,8 +419,11 @@ fn given(node: &Node, event: &str, action: &Action) -> String {
     let bound = action.value.as_ref().map(Value::to_rythme);
     // Un interrupteur change de côté, un choix de réponse, un champ garde son texte.
     let now = node.text("value");
-    let content = match node.props.get("on") {
-        Some(Value::Bool(on)) => Value::Bool(!on),
+    let end = |name: &str| node.props.get(name).filter(|_| node.kind == Kind::Slider);
+    let content = match (node.props.get("on"), end("low"), end("high")) {
+        (Some(Value::Bool(on)), ..) => Value::Bool(!on),
+        // Un réglage va à l'autre bout.
+        (_, Some(low), Some(high)) => if node.number("value") == high.as_number() { low } else { high }.clone(),
         _ => Value::from(node.answers().iter().map(|(value, _)| *value).find(|value| *value != now).unwrap_or(now)),
     };
     match (event == "change", bound) {

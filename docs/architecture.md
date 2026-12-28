@@ -206,6 +206,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `field` | étiquette, contenu au choix ; `kind`, `hint`, `error`, `disabled` | `on_change`, `on_submit` |
 | `toggle` | étiquette, `true` ou `false` ; `disabled` | `on_change` |
 | `choice` | étiquette, réponses (`"fr"` ou `["fr" "Français"]`), la réponse choisie ou `""` ; `disabled` | `on_change` |
+| `slider` | étiquette, valeur, minimum, maximum ; `step`, `disabled` ; `act` reçoit un nombre | `on_change` |
 | `progress` | étiquette, de 0 à 1 ; sans ce nombre, une attente dont on ignore la fin | |
 | `list` | des composants, séparés par un trait | |
 | `dialog` | titre, des composants ; une à la fois, dans le premier composant | `on_close` |
@@ -286,6 +287,7 @@ Le verre est en CSS, sans programme. Si l'appareil demande moins de transparence
 | UI010 | ce composant ne contient rien |
 | UI011 | `tab_bar` mal placée, ou qui contient autre chose que des liens |
 | UI012 | `dialog` mal placée, ou une deuxième |
+| UI013 | la valeur d'un `slider` hors de ses bornes |
 
 `ryflow lint` ajoute des conseils, qui n'arrêtent rien :
 

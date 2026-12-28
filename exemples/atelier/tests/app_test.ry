@@ -68,6 +68,16 @@ test "les gestes de l'essai reviennent à l'atelier"
   assert_eq(essai.geste([["change" ["nom" 3]] "Léa"]) ["geste" "nom" [3 "Léa"]])
 end
 
+test "une application voyage dans une adresse"
+  code = "print(\"é ~ ÿ ☂\")\n"
+  paquet = essai.emballer("Été ?" code)
+  assert_eq(find_all(paquet "[^A-Za-z0-9_-]") [])
+  assert_eq(essai.deballer(paquet) Some(["Été ?" code]))
+  for faux in ["" "é" "a" "bnVsbA" "WzEsMl0"] do assert_eq([faux essai.deballer(faux)] [faux None])
+  recue = _faire(app.init() [["recevoir" ["Été ?" code]]])
+  assert_eq(recue.projets[0].code code)
+end
+
 test "un composant s'ajoute à la fin de l'écran"
   assert_eq(essai.ajouter("fn view() = ui.column([\n])" "ui.divider()") Some("fn view() = ui.column([\n  ui.divider()\n])"))
   assert_eq(essai.ajouter("rien" "x") None)

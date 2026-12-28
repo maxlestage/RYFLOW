@@ -22,6 +22,14 @@ _textes = {
     nom: "Nom de l'application"
     liste: "Toutes mes applications"
     supprimer: "Supprimer"
+    partager: "Partager"
+    partager_nom: "Partager « \{nom\} »"
+    partager_texte: "Ce lien contient toute l'application : rien n'est envoyé à un serveur. Qui l'ouvre voit le code, et peut le garder dans son atelier."
+    lien: "Lien"
+    lien_aide: "Touchez longtemps, puis Tout sélectionner et Copier."
+    voir: "Voir ce que l'autre verra"
+    recue: "Cette application est dans le lien que vous avez ouvert. Lisez son code, puis gardez-la pour l'essayer."
+    garder_recue: "Garder dans mon atelier"
     garder: "Garder"
     sur: "Supprimer cette application ?"
     sur_texte: "Son code disparaîtra de cet appareil."
@@ -32,7 +40,7 @@ _textes = {
     trop_long: "Le programme a mis trop de temps."
     introuvable: "Application introuvable"
     introuvable_texte: "Elle a été supprimée, ou l'adresse est fausse."
-    morceaux: [["Titre" "ui.heading(\"Titre\")"] ["Texte" "ui.paragraph(\"Un texte.\")"] ["Bouton" "ui.button(\"Bouton\")"] ["Lien" "ui.link(\"Un lien\" \"https://exemple.fr\")"] ["Badge" "ui.badge(\"Nouveau\" \"success\")"] ["Deux colonnes" "ui.grid(\{min: 120\} [ui.paragraph(\"Un\") ui.paragraph(\"Deux\")])"] ["Rangée qui glisse" "ui.scroll(\"Rangée\" [ui.glass_card(\{\} [ui.heading(\"Un\")]) ui.glass_card(\{\} [ui.heading(\"Deux\")])])"] ["Carte de verre" "ui.glass_card(\{material: \"liquid\"\} [ui.paragraph(\"Une carte\")])"] ["Champ" "ui.field(\"Champ\" \"\")"] ["Interrupteur" "ui.toggle(\"Interrupteur\" true)"] ["Choix" "ui.choice(\"Choix\" [\"Un\" \"Deux\"] \"Un\")"] ["Progression" "ui.progress(\"Progression\" 0.5)"] ["Liste" "ui.list([ui.paragraph(\"Un\") ui.paragraph(\"Deux\")])"]]
+    morceaux: [["Titre" "ui.heading(\"Titre\")"] ["Texte" "ui.paragraph(\"Un texte.\")"] ["Bouton" "ui.button(\"Bouton\")"] ["Lien" "ui.link(\"Un lien\" \"https://exemple.fr\")"] ["Badge" "ui.badge(\"Nouveau\" \"success\")"] ["Deux colonnes" "ui.grid(\{min: 120\} [ui.paragraph(\"Un\") ui.paragraph(\"Deux\")])"] ["Rangée qui glisse" "ui.scroll(\"Rangée\" [ui.glass_card(\{\} [ui.heading(\"Un\")]) ui.glass_card(\{\} [ui.heading(\"Deux\")])])"] ["Carte de verre" "ui.glass_card(\{material: \"liquid\"\} [ui.paragraph(\"Une carte\")])"] ["Champ" "ui.field(\"Champ\" \"\")"] ["Interrupteur" "ui.toggle(\"Interrupteur\" true)"] ["Choix" "ui.choice(\"Choix\" [\"Un\" \"Deux\"] \"Un\")"] ["Réglage" "ui.slider(\"Réglage\" 5 0 10)"] ["Progression" "ui.progress(\"Progression\" 0.5)"] ["Liste" "ui.list([ui.paragraph(\"Un\") ui.paragraph(\"Deux\")])"]]
   }
   en: {
     titre: "Workshop"
@@ -55,6 +63,14 @@ _textes = {
     nom: "Application name"
     liste: "All my applications"
     supprimer: "Delete"
+    partager: "Share"
+    partager_nom: "Share “\{nom\}”"
+    partager_texte: "This link holds the whole application: nothing is sent to a server. Whoever opens it sees the code, and can keep it in their workshop."
+    lien: "Link"
+    lien_aide: "Touch and hold, then Select All and Copy."
+    voir: "See what they will see"
+    recue: "This application is in the link you opened. Read its code, then keep it to try it."
+    garder_recue: "Keep in my workshop"
     garder: "Keep"
     sur: "Delete this application?"
     sur_texte: "Its code will be gone from this device."
@@ -65,7 +81,7 @@ _textes = {
     trop_long: "The program took too long."
     introuvable: "Application not found"
     introuvable_texte: "It was deleted, or the address is wrong."
-    morceaux: [["Heading" "ui.heading(\"Heading\")"] ["Text" "ui.paragraph(\"Some text.\")"] ["Button" "ui.button(\"Button\")"] ["Link" "ui.link(\"A link\" \"https://example.com\")"] ["Badge" "ui.badge(\"New\" \"success\")"] ["Two columns" "ui.grid(\{min: 120\} [ui.paragraph(\"One\") ui.paragraph(\"Two\")])"] ["Sliding row" "ui.scroll(\"Row\" [ui.glass_card(\{\} [ui.heading(\"One\")]) ui.glass_card(\{\} [ui.heading(\"Two\")])])"] ["Glass card" "ui.glass_card(\{material: \"liquid\"\} [ui.paragraph(\"A card\")])"] ["Field" "ui.field(\"Field\" \"\")"] ["Switch" "ui.toggle(\"Switch\" true)"] ["Choice" "ui.choice(\"Choice\" [\"One\" \"Two\"] \"One\")"] ["Progress" "ui.progress(\"Progress\" 0.5)"] ["List" "ui.list([ui.paragraph(\"One\") ui.paragraph(\"Two\")])"]]
+    morceaux: [["Heading" "ui.heading(\"Heading\")"] ["Text" "ui.paragraph(\"Some text.\")"] ["Button" "ui.button(\"Button\")"] ["Link" "ui.link(\"A link\" \"https://example.com\")"] ["Badge" "ui.badge(\"New\" \"success\")"] ["Two columns" "ui.grid(\{min: 120\} [ui.paragraph(\"One\") ui.paragraph(\"Two\")])"] ["Sliding row" "ui.scroll(\"Row\" [ui.glass_card(\{\} [ui.heading(\"One\")]) ui.glass_card(\{\} [ui.heading(\"Two\")])])"] ["Glass card" "ui.glass_card(\{material: \"liquid\"\} [ui.paragraph(\"A card\")])"] ["Field" "ui.field(\"Field\" \"\")"] ["Switch" "ui.toggle(\"Switch\" true)"] ["Choice" "ui.choice(\"Choice\" [\"One\" \"Two\"] \"One\")"] ["Slider" "ui.slider(\"Slider\" 5 0 10)"] ["Progress" "ui.progress(\"Progress\" 0.5)"] ["List" "ui.list([ui.paragraph(\"One\") ui.paragraph(\"Two\")])"]]
   }
   es: {
     titre: "Taller"
@@ -88,6 +104,14 @@ _textes = {
     nom: "Nombre de la aplicación"
     liste: "Todas mis aplicaciones"
     supprimer: "Eliminar"
+    partager: "Compartir"
+    partager_nom: "Compartir «\{nom\}»"
+    partager_texte: "Este enlace contiene toda la aplicación: no se envía nada a un servidor. Quien lo abra verá el código y podrá guardarlo en su taller."
+    lien: "Enlace"
+    lien_aide: "Mantén pulsado, luego Seleccionar todo y Copiar."
+    voir: "Ver lo que verá la otra persona"
+    recue: "Esta aplicación está en el enlace que has abierto. Lee su código y guárdala para probarla."
+    garder_recue: "Guardar en mi taller"
     garder: "Conservar"
     sur: "¿Eliminar esta aplicación?"
     sur_texte: "Su código desaparecerá de este dispositivo."
@@ -98,7 +122,7 @@ _textes = {
     trop_long: "El programa ha tardado demasiado."
     introuvable: "Aplicación no encontrada"
     introuvable_texte: "Se eliminó, o la dirección es incorrecta."
-    morceaux: [["Título" "ui.heading(\"Título\")"] ["Texto" "ui.paragraph(\"Un texto.\")"] ["Botón" "ui.button(\"Botón\")"] ["Enlace" "ui.link(\"Un enlace\" \"https://example.com\")"] ["Insignia" "ui.badge(\"Nuevo\" \"success\")"] ["Dos columnas" "ui.grid(\{min: 120\} [ui.paragraph(\"Uno\") ui.paragraph(\"Dos\")])"] ["Fila deslizante" "ui.scroll(\"Fila\" [ui.glass_card(\{\} [ui.heading(\"Uno\")]) ui.glass_card(\{\} [ui.heading(\"Dos\")])])"] ["Tarjeta de cristal" "ui.glass_card(\{material: \"liquid\"\} [ui.paragraph(\"Una tarjeta\")])"] ["Campo" "ui.field(\"Campo\" \"\")"] ["Interruptor" "ui.toggle(\"Interruptor\" true)"] ["Elección" "ui.choice(\"Elección\" [\"Uno\" \"Dos\"] \"Uno\")"] ["Progreso" "ui.progress(\"Progreso\" 0.5)"] ["Lista" "ui.list([ui.paragraph(\"Uno\") ui.paragraph(\"Dos\")])"]]
+    morceaux: [["Título" "ui.heading(\"Título\")"] ["Texto" "ui.paragraph(\"Un texto.\")"] ["Botón" "ui.button(\"Botón\")"] ["Enlace" "ui.link(\"Un enlace\" \"https://example.com\")"] ["Insignia" "ui.badge(\"Nuevo\" \"success\")"] ["Dos columnas" "ui.grid(\{min: 120\} [ui.paragraph(\"Uno\") ui.paragraph(\"Dos\")])"] ["Fila deslizante" "ui.scroll(\"Fila\" [ui.glass_card(\{\} [ui.heading(\"Uno\")]) ui.glass_card(\{\} [ui.heading(\"Dos\")])])"] ["Tarjeta de cristal" "ui.glass_card(\{material: \"liquid\"\} [ui.paragraph(\"Una tarjeta\")])"] ["Campo" "ui.field(\"Campo\" \"\")"] ["Interruptor" "ui.toggle(\"Interruptor\" true)"] ["Elección" "ui.choice(\"Elección\" [\"Uno\" \"Dos\"] \"Uno\")"] ["Ajuste" "ui.slider(\"Ajuste\" 5 0 10)"] ["Progreso" "ui.progress(\"Progreso\" 0.5)"] ["Lista" "ui.list([ui.paragraph(\"Uno\") ui.paragraph(\"Dos\")])"]]
   }
 }
 

@@ -158,7 +158,7 @@ textes = {
   exemple_texte: "Esta lista de tareas está hecha con RYFLOW: varias pantallas, colores a elegir, datos guardados en el dispositivo, ideas pedidas a un servidor. Una vez abierta, también funciona sin conexión. Esto es todo lo que sabe hacer, en RYTHME."
   exemple_ouvrir: "Abrir la aplicación"
   atelier_titre: "Y la tuya, desde tu teléfono."
-  atelier_texte: "El taller es una aplicación RYFLOW para escribir aplicaciones RYFLOW. Parte de un modelo, cambia el código, toca Probar: funciona al momento, sin ordenador. Tus aplicaciones se quedan en tu dispositivo."
+  atelier_texte: "El taller es una aplicación RYFLOW para escribir aplicaciones RYFLOW. Parte de un modelo, cambia el código, toca Probar: funciona al momento, sin ordenador. Tus aplicaciones se quedan en tu dispositivo y se comparten con un simple enlace."
   atelier_ouvrir: "Abrir el taller"
   pied_atelier: "Taller"
   pied_exemple: "Ejemplo para probar"

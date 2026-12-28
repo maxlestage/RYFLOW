@@ -223,6 +223,19 @@ impl Writer<'_> {
                 ));
             }
             Kind::Choice => self.choice(n, &more),
+            Kind::Slider => {
+                let name = self.name(n);
+                let number = |prop: &str| n.number(prop).unwrap_or_default();
+                let step = n.number("step").map_or(String::new(), |s| format!(" step=\"{s}\""));
+                self.put(&format!(
+                    "<label class=\"r-slider\"><span>{}<output aria-hidden=\"true\">{value}</output></span><input name=\"{name}\" type=\"range\" min=\"{}\" max=\"{}\"{step} value=\"{value}\"{more}{}></label>",
+                    text("label"),
+                    number("low"),
+                    number("high"),
+                    disabled(n),
+                    value = number("value")
+                ));
+            }
             Kind::Progress => match n.number("value") {
                 Some(value) => self.put(&format!(
                     "<label class=\"r-progress\"{more}>{}<progress max=\"1\" value=\"{value}\"></progress></label>",

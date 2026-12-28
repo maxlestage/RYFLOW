@@ -31,7 +31,10 @@ fn _quand(vue evenement faire) = match get(unwrap_or(get(vue "events") {}) evene
 end
 
 # Un effet allumé vaut 1, éteint 0.
-fn _nombre(valeur) = if valeur == true then 1 else if valeur == false then 0 else valeur
+fn _nombre(valeur) = if valeur == true then 1 else if valeur == false then 0 else _chiffre(valeur)
+
+# 5.0 s'écrit 5.
+fn _chiffre(nombre) = if type_of(nombre) == "Float" and round(nombre) == nombre then round(nombre) else nombre
 
 fn _style(props) = do
   reglages = ["min" "gap" "padding" "radius" "blur" "opacity" "reflection" "refraction" "dynamic_light"]
@@ -105,6 +108,7 @@ fn _composant(vue vu) = do
     "image" -> [h("img" {src: _adresse(p.source) alt: _texte(p.description) .._attributs(vue)} []) vu]
     "field" -> _champ(vue {..vu champs: vu.champs + 1})
     "choice" -> _choix(vue {..vu champs: vu.champs + 1})
+    "slider" -> _reglage(vue {..vu champs: vu.champs + 1})
     "progress" -> [_progres(vue) vu]
     "list" -> do
       [enfants apres] = _enfants(vue vu)
@@ -153,8 +157,29 @@ fn _choix(vue vu) = do
   [rendu vu]
 end
 
+# La plus petite valeur d'abord : le navigateur garde la valeur entre ses bornes.
+fn _reglage(vue vu) = do
+  p = vue.props
+  pas = get(p "step")
+  lu = fn(v) = _chiffre(unwrap_or(parse_float(v) p.value))
+  [h("label" {class: "r-slider"} [
+    h("span" {} [_texte(p.label) h("output" {"aria-hidden": "true"} ["{_chiffre(p.value)}"])])
+    h("input" {
+      name: unwrap_or(get(vue "id") "champ_{vu.champs}")
+      type: "range"
+      min: "{_chiffre(p.low)}"
+      max: "{_chiffre(p.high)}"
+      step: if pas == None then () else "{_chiffre(unwrap(pas))}"
+      value: "{_chiffre(p.value)}"
+      .._attributs(vue)
+      disabled: _eteint(vue)
+      on_input: _quand(vue "change" fn(action) = fn(v) = _change(action lu(v)))
+    } [])
+  ]) vu]
+end
+
 fn _progres(vue) = match get(vue.props "value")
-  Some(valeur) -> h("label" {class: "r-progress" .._attributs(vue)} [_texte(vue.props.label) h("progress" {max: "1" value: "{valeur}"} [])])
+  Some(valeur) -> h("label" {class: "r-progress" .._attributs(vue)} [_texte(vue.props.label) h("progress" {max: "1" value: "{_chiffre(valeur)}"} [])])
   None -> h("div" {class: "r-progress" role: "progressbar" "aria-label": _texte(vue.props.label) .._attributs(vue)} [_texte(vue.props.label) h("i" {} [])])
 end
 

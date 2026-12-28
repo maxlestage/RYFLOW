@@ -158,6 +158,12 @@ impl Checker {
         if node.kind == Kind::Dialog && (depth != 2 || std::mem::replace(&mut self.dialogs, true)) {
             self.add("UI012", &place, "une seule fenêtre dialog à la fois, directement dans le premier composant de l'écran".to_string());
         }
+        if let (Kind::Slider, Some(low), Some(value), Some(high)) =
+            (node.kind, node.number("low"), node.number("value"), node.number("high"))
+            && !(low < high && (low..=high).contains(&value))
+        {
+            self.add("UI013", &place, format!("{value} n'est pas entre {low} et {high}, les bornes de ce slider"));
+        }
         for (i, child) in node.children.iter().enumerate() {
             self.node(child, format!("{place} > {}[{i}]", child.kind.spec().name), depth + 1);
         }

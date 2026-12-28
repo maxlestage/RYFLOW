@@ -34,6 +34,8 @@ pub enum Kind {
     Toggle,
     /// Une question et ses réponses, dont une seule est choisie.
     Choice,
+    /// Un nombre que l'on règle en faisant glisser.
+    Slider,
     /// Où en est un travail.
     Progress,
     /// Des composants séparés par un trait.
@@ -121,6 +123,7 @@ const DISABLED: PropSpec = after("disabled", Shape::Bool);
 /// Ce que contient un champ ; un texte sur une ligne sans rien dire.
 const FIELDS: &[&str] = &["number", "date", "time", "email", "password", "phone", "url", "search", "long", "code"];
 const NOTE: Shape = Shape::Text { max: 500, empty: true };
+const AMOUNT: Shape = Shape::Number(-1_000_000.0, 1_000_000.0);
 /// Ce qu'un badge veut dire ; rien de particulier sans rien dire.
 const TONES: &[&str] = &["accent", "success", "warning", "danger"];
 /// Les proportions d'une image : la place est prise avant qu'elle arrive.
@@ -129,7 +132,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 18] = [
+    pub const ALL: [Kind; 19] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
@@ -145,6 +148,7 @@ impl Kind {
         Kind::Field,
         Kind::Toggle,
         Kind::Choice,
+        Kind::Slider,
         Kind::Progress,
         Kind::List,
         Kind::Dialog,
@@ -225,6 +229,20 @@ impl Kind {
                         needed("label", LABEL),
                         needed("options", Shape::Answers),
                         needed("value", Shape::Text { max: 200, empty: true }),
+                        DISABLED,
+                    ]
+                },
+                &["change"],
+            ),
+            Kind::Slider => leaf(
+                "slider",
+                const {
+                    &[
+                        needed("label", LABEL),
+                        needed("value", AMOUNT),
+                        needed("low", AMOUNT),
+                        needed("high", AMOUNT),
+                        after("step", Shape::Number(0.001, 1_000_000.0)),
                         DISABLED,
                     ]
                 },
