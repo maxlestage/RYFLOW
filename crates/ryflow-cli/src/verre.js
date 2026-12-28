@@ -10,7 +10,7 @@ void main() {
 }`;
   const POINTS = `#version 300 es
 precision highp float;
-uniform vec4 boite, coins; uniform vec2 decale; uniform vec3 fond, formes[3], teintes[3]; uniform float grain;
+uniform vec4 boite, coins; uniform vec2 decale; uniform vec3 doigt, fond, formes[3], teintes[3]; uniform float grain;
 in vec2 p; out vec4 sortie;
 vec3 derriere(vec2 x) {
   vec3 c = fond;
@@ -27,12 +27,19 @@ void main() {
   float large = max(r, min(bord * 1.5, petit));
   vec2 f = max(a - moitie + large, 0.), n = f == vec2(0) ? vec2(0) : normalize(f) * sign(q);
   vec2 pousse = n * bord * 2.6 * (1. - sqrt(1. - t * t)), x = p + decale;
+  // Sous le doigt, une goutte grossit ce qu'il y a derrière, et l'éclaire ;
+  // très peu dans le noir, où le texte est clair.
+  vec2 v = x - doigt.xy;
+  float goutte = doigt.z * exp(-dot(v, v) / 6400.);
+  pousse += v * goutte;
   // Le bleu tourne plus que le rouge.
   vec3 c = vec3(derriere(x - pousse * .9).r, derriere(x - pousse).g, derriere(x - pousse * 1.1).b);
-  sortie = vec4(c, 1) * clamp(.5 - d * grain, 0., 1.);
+  c = mix(c, vec3(1), goutte * (fond.g > .5 ? 1.2 : .14));
+  sortie = vec4(clamp(c, 0., 1.), 1) * clamp(.5 - d * grain, 0., 1.);
 }`;
   const MARGE = 240;
   const calme = matchMedia("(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)");
+  const sage = matchMedia("(prefers-reduced-motion: reduce)");
   const cadre = document.createElement("div"), toile = document.createElement("canvas");
   cadre.setAttribute("aria-hidden", "true");
   cadre.style.cssText = "position:absolute;inset:0;z-index:-1;overflow:hidden;overflow:clip;pointer-events:none";
@@ -42,6 +49,8 @@ void main() {
   if (!gl) return;
 
   let ou, grain = 1, haut = 0, avant = "", fin = 0, tourne = false, verres = [], perdu = false;
+  // Le doigt : où il est, quel verre il touche, et une force qui va vers son but comme un ressort.
+  const doigt = { x: 0, y: 0, verre: null, force: 0, elan: 0, but: 0, heure: 0 };
 
   function preparer() {
     const programme = gl.createProgram();
@@ -56,7 +65,7 @@ void main() {
     gl.useProgram(programme);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    ou = Object.fromEntries(["boite", "toile", "coins", "decale", "fond", "formes", "teintes", "grain"].map((n) => [n, gl.getUniformLocation(programme, n)]));
+    ou = Object.fromEntries(["boite", "toile", "coins", "decale", "doigt", "fond", "formes", "teintes", "grain"].map((n) => [n, gl.getUniformLocation(programme, n)]));
     return true;
   }
 
@@ -99,10 +108,10 @@ void main() {
       const s = getComputedStyle(v);
       const coins = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].map(parseFloat);
       const [a, c, d, e] = coins, trop = Math.min(1, b.width / (a + c), b.width / (d + e), b.height / (a + e), b.height / (c + d));
-      boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop)]);
+      boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0]);
     }
     const net = Math.min(devicePixelRatio || 1, 2);
-    const vu = JSON.stringify([boites, x0, y0, haut, large, hauteur, net, fond]);
+    const vu = JSON.stringify([boites, x0, y0, haut, large, hauteur, net, fond, doigt.force && [doigt.x, doigt.y]]);
     if (vu === avant) return;
     avant = vu;
     const [L, H] = [Math.round(large * net), Math.round(hauteur * net)];
@@ -123,22 +132,49 @@ void main() {
     gl.uniform3fv(ou.teintes, fond.teintes);
     for (const b of boites) {
       gl.uniform4fv(ou.boite, b.slice(0, 4));
-      gl.uniform4fv(ou.coins, b.slice(4));
+      gl.uniform4fv(ou.coins, b.slice(4, 8));
+      gl.uniform3f(ou.doigt, doigt.x, doigt.y, b[8]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }
 
+  // Un ressort calculé par petits pas : la même souplesse à 60 ou 120 images par seconde.
+  function ressort(heure) {
+    let reste = Math.min(0.05, (heure - doigt.heure) / 1000);
+    doigt.heure = heure;
+    for (; reste > 0; reste -= 0.004) {
+      doigt.elan += ((doigt.but - doigt.force) * 260 - doigt.elan * 17) * 0.004;
+      doigt.force += doigt.elan * 0.004;
+    }
+    const vif = Math.abs(doigt.but - doigt.force) > 0.002 || Math.abs(doigt.elan) > 0.02;
+    if (!vif) [doigt.force, doigt.elan] = [doigt.but, 0];
+    return vif;
+  }
+
   // Rien ne tourne quand rien ne bouge.
-  function image() {
+  function image(heure) {
+    const vif = ressort(heure);
     if (!perdu) dessiner();
-    if (performance.now() < fin && !perdu) requestAnimationFrame(image);
+    if ((vif || performance.now() < fin) && !perdu) requestAnimationFrame(image);
     else tourne = false;
   }
   function reveiller() {
     fin = performance.now() + 500;
     if (tourne || perdu) return;
     tourne = true;
+    doigt.heure = performance.now();
     requestAnimationFrame(image);
+  }
+  function toucher(e) {
+    const verre = e.isPrimary && !calme.matches && !sage.matches && e.target.closest(".r-glass");
+    if (!verres.includes(verre)) return;
+    Object.assign(doigt, { x: e.clientX, y: e.clientY, verre, but: 0.55 });
+    reveiller();
+  }
+  function lacher() {
+    if (!doigt.but) return;
+    doigt.but = 0;
+    reveiller();
   }
   const revoir = () => (compter(), reveiller());
 
@@ -149,6 +185,10 @@ void main() {
   toile.addEventListener("webglcontextrestored", () => ((perdu = !preparer()), (avant = ""), reveiller()));
   addEventListener("scroll", reveiller, { passive: true });
   addEventListener("resize", reveiller);
+  addEventListener("pointerdown", toucher, { passive: true });
+  addEventListener("pointermove", (e) => doigt.but && e.isPrimary && (Object.assign(doigt, { x: e.clientX, y: e.clientY }), reveiller()), { passive: true });
+  // Un doigt qui fait défiler la page donne `pointercancel`.
+  for (const nom of ["pointerup", "pointercancel", "blur"]) addEventListener(nom, lacher);
   calme.addEventListener("change", reveiller);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reveiller);
   const main = document.querySelector("main");

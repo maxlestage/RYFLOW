@@ -41,7 +41,7 @@ test "les liens du site mènent à une page"
   # Chaque adresse une seule fois : le site limite les demandes trop rapprochées.
   adresses = pages.flat_map(fn(page) = captures_all(client.get(page.adresse).body "<a [^>]*href=\"(/[^\"#]*)").map(fn(c) = c[1]))
   # L'exemple et l'atelier sont des applications à part : l'export les ajoute au site, et s'arrête s'il en manque une.
-  for adresse in unique(adresses) |> filter(fn(a) = not (a.ends_with("/exemple/") or a.ends_with("/atelier/"))) do assert_eq([adresse client.get(adresse).status] [adresse 200])
+  for adresse in unique(adresses) |> filter(fn(a) = not (a.ends_with("/exemple/") or a.ends_with("/atelier/") or a.ends_with("/verre/"))) do assert_eq([adresse client.get(adresse).status] [adresse 200])
 end
 
 test "l'accueil montre le code de l'exemple"

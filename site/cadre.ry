@@ -58,6 +58,7 @@ fn _pied(t actuel) = do
           [t.pied_securite ici("securite")]
           [t.pied_exemple ici("exemple")]
           [t.pied_atelier ici("atelier")]
+          [t.pied_labo langues.lien(t.code "/verre/")]
           [t.pied_cli ici("cli")]
           [t.pied_route ici("route")]
         ])

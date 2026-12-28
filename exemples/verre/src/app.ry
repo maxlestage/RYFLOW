@@ -1,0 +1,72 @@
+# Le laboratoire du verre : chaque réglage de `ui.glass_card`, et le code qui le dit.
+
+use ryflow/ui
+use ryflow/net
+use ryflow/device
+use textes
+
+t = textes.t
+
+## Ce que chaque matière règle d'elle-même, comme dans docs/architecture.md.
+matieres = {
+  clear: {blur: 2 opacity: 0.08 radius: 24 reflection: true refraction: false dynamic_light: false}
+  frosted: {blur: 26 opacity: 0.46 radius: 24 reflection: true refraction: false dynamic_light: false}
+  ultra: {blur: 10 opacity: 0.14 radius: 24 reflection: true refraction: true dynamic_light: false}
+  liquid: {blur: 6 opacity: 0.18 radius: 24 reflection: true refraction: true dynamic_light: true}
+  dynamic: {blur: 16 opacity: 0.3 radius: 24 reflection: true refraction: false dynamic_light: true}
+  vibrant: {blur: 12 opacity: 0.22 radius: 24 reflection: true refraction: true dynamic_light: true}
+  adaptive: {blur: 12 opacity: 0.8 radius: 24 reflection: false refraction: false dynamic_light: false}
+  solid: {blur: 0 opacity: 1 radius: 24 reflection: false refraction: false dynamic_light: false}
+}
+
+fn init() = {theme: "system" matiere: "liquid" change: {} dit: ""}
+
+fn act(etat action valeur) = match action
+  # Une autre matière repart de ses propres réglages.
+  "matiere" -> {..etat matiere: valeur change: {} dit: ""}
+  "regler" -> do
+    [nom contenu] = valeur
+    {..etat change: if contenu == matieres[etat.matiere][nom] then remove(etat.change nom) else put(etat.change nom contenu) dit: ""}
+  end
+  "copier" -> net.with(etat [device.copy(code(etat) "copie")])
+  "copie" -> {..etat dit: if is_ok(valeur) then t.copie else t.pas_copie}
+  "couleurs" -> {..etat theme: valeur}
+  _ -> fail("action inconnue : {action}")
+end
+
+fn keep(etat) = {theme: etat.theme matiere: etat.matiere change: etat.change}
+
+## Le code de ce panneau : la matière, puis seulement ce qui a changé.
+fn code(etat) = do
+  reglages = ["material: \"{etat.matiere}\""] + (entries(etat.change) |> map(fn([nom valeur]) = "{nom}: {valeur}"))
+  "ui.glass_card(\{{join(reglages " ")}\} [\n  ui.heading(\"{t.essai}\")\n])"
+end
+
+fn _regle(etat nom) = unwrap_or(get(etat.change nom) matieres[etat.matiere][nom])
+
+fn _curseur(etat nom haut) = ui.slider(t.reglages[nom] _regle(etat nom) 0 haut) |> ui.on_change("regler" nom) |> ui.disabled(etat.matiere == "solid" and nom != "radius") |> ui.named(nom)
+
+fn _bascule(etat nom) = ui.toggle(t.reglages[nom] _regle(etat nom)) |> ui.on_change("regler" nom) |> ui.disabled(etat.matiere == "solid") |> ui.named(nom)
+
+fn view(etat) = ui.column({gap: 18} [
+  ui.heading(t.titre)
+  ui.paragraph(t.chapeau)
+  ui.glass_card({material: etat.matiere padding: 26 gap: 10 ..etat.change} [
+    ui.heading(t.noms[etat.matiere])
+    ui.paragraph(t.descriptions[etat.matiere])
+    ui.paragraph(t.toucher)
+  ])
+  ui.choice(t.matiere keys(matieres) |> map(fn(nom) = [nom t.noms[nom]]) etat.matiere) |> ui.on_change("matiere") |> ui.named("matiere")
+  _curseur(etat "blur" 40)
+  _curseur(etat "opacity" 1) |> ui.step(0.01)
+  _curseur(etat "radius" 60)
+  _bascule(etat "reflection")
+  _bascule(etat "refraction")
+  _bascule(etat "dynamic_light")
+  ui.heading(t.code)
+  ui.paragraph(code(etat))
+  ui.button(t.copier) |> ui.on_press("copier") |> ui.named("copier")
+  ..(if etat.dit == "" then [] else [ui.badge(etat.dit "accent")])
+  ui.choice(t.couleurs t.themes etat.theme) |> ui.on_change("couleurs") |> ui.named("couleurs")
+  ui.link(t.retour t.adresse)
+])

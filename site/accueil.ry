@@ -74,6 +74,7 @@ fn _verre(t) = section({class: "verre" id: "verre"} [
     cadre.intro(t.verre_titre t.verre_texte)
     div({class: "eclot"} island(verre.component {t: t.verre}))
     p({class: "note"} t.verre_note)
+    div({class: "actions monte"} [a({class: "bouton plein" href: langues.lien(t.code "/verre/")} t.verre_ouvrir)])
   ])
 ])
 

@@ -1,0 +1,26 @@
+use ../src/app
+use ../src/textes
+use ../src/ryflow/net
+
+fn _faire(actions) = fold(actions app.init() fn(etat [action valeur]) = app.act(etat action valeur))
+
+test "le code ne dit que ce qui a changé"
+  assert(contains(app.code(app.init()) "\{material: \"liquid\"\}"))
+  etat = _faire([["regler" ["blur" 20]] ["regler" ["refraction" false]]])
+  assert(contains(app.code(etat) "\{material: \"liquid\" blur: 20 refraction: false\}"))
+  assert_eq(_faire([["regler" ["blur" 20]] ["regler" ["blur" 6]]]).change {})
+end
+
+test "une autre matière repart de ses réglages"
+  assert_eq(_faire([["regler" ["blur" 20]] ["matiere" "clear"]]) {..app.init() matiere: "clear"})
+end
+
+test "chaque matière a un nom et une description"
+  assert_eq(keys(textes.t.noms) keys(app.matieres))
+  assert_eq(keys(textes.t.descriptions) keys(app.matieres))
+end
+
+test "le code se copie"
+  assert_eq(net.asked(app.act(app.init() "copier" ()))[0].body.text app.code(app.init()))
+  assert(app.act(app.init() "copie" Ok(true)).dit != app.act(app.init() "copie" Err("unavailable")).dit)
+end

@@ -74,6 +74,7 @@ textes = {
 
   verre_titre: "Glass is a material, not a theme."
   verre_texte: "Eight materials, each one adjustable. And always an opaque fallback: no component requires Liquid Glass."
+  verre_ouvrir: "Touch the real glass"
   verre_note: "Demonstration in CSS. All these settings already work in a RYFLOW application, where the light follows the scrolling, and where the graphics card bends the shapes of the background at the edge of the glass. Without a graphics card the glass remains, without that bend."
   verre: {
     materiau: "Material"
@@ -148,6 +149,7 @@ textes = {
   atelier_titre: "And yours, from your phone."
   atelier_texte: "The workshop is a RYFLOW application for writing RYFLOW applications. Start from a template, change the screen by touch or the code, tap Try it: it runs right away, without a computer. Your applications stay on your device, and are shared with a simple link."
   atelier_ouvrir: "Open the workshop"
+  pied_labo: "Glass laboratory"
   pied_atelier: "Workshop"
   pied_exemple: "Example to try"
 

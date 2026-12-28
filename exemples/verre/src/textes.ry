@@ -1,0 +1,135 @@
+use langue
+
+_textes = {
+  fr: {
+    titre: "Le verre, en vrai"
+    chapeau: "Réglez ce panneau : c'est une application RYFLOW, dans votre navigateur."
+    essai: "Bonjour"
+    toucher: "Faites défiler, puis gardez le doigt posé ici."
+    matiere: "Matière"
+    code: "Le code"
+    copier: "Copier le code"
+    copie: "Code copié"
+    pas_copie: "La copie est refusée : sélectionnez le code ci-dessus."
+    couleurs: "Couleurs"
+    retour: "Aller sur le site de RYFLOW"
+    adresse: "https://maxlestage.github.io/RYFLOW/"
+    themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"]]
+    reglages: {
+      blur: "Flou"
+      opacity: "Opacité"
+      radius: "Rayon"
+      reflection: "Reflet"
+      refraction: "Réfraction"
+      dynamic_light: "Lumière mobile"
+    }
+    noms: {
+      clear: "Clair"
+      frosted: "Dépoli"
+      ultra: "Ultra"
+      liquid: "Liquide"
+      dynamic: "Dynamique"
+      vibrant: "Vibrant"
+      adaptive: "Adaptatif"
+      solid: "Opaque"
+    }
+    descriptions: {
+      clear: "Transparent, presque rien."
+      frosted: "Dépoli, doux à lire."
+      ultra: "Très transparent, aux couleurs vives."
+      liquid: "Le bord courbe le fond, et les coins bougent pendant le défilement."
+      dynamic: "Adoucit les contrastes de ce qui passe derrière."
+      vibrant: "Reflets et couleurs poussés."
+      adaptive: "Prend l'allure de la plateforme."
+      solid: "Aucune transparence, le plus rapide."
+    }
+  }
+  en: {
+    titre: "Glass, for real"
+    chapeau: "Adjust this panel: it is a RYFLOW application, in your browser."
+    essai: "Hello"
+    toucher: "Scroll, then keep a finger resting here."
+    matiere: "Material"
+    code: "The code"
+    copier: "Copy the code"
+    copie: "Code copied"
+    pas_copie: "Copying was refused: select the code above."
+    couleurs: "Colours"
+    retour: "Go to the RYFLOW site"
+    adresse: "https://maxlestage.github.io/RYFLOW/en/"
+    themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"]]
+    reglages: {
+      blur: "Blur"
+      opacity: "Opacity"
+      radius: "Radius"
+      reflection: "Reflection"
+      refraction: "Refraction"
+      dynamic_light: "Moving light"
+    }
+    noms: {
+      clear: "Clear"
+      frosted: "Frosted"
+      ultra: "Ultra"
+      liquid: "Liquid"
+      dynamic: "Dynamic"
+      vibrant: "Vibrant"
+      adaptive: "Adaptive"
+      solid: "Solid"
+    }
+    descriptions: {
+      clear: "Transparent, almost nothing."
+      frosted: "Frosted, easy to read."
+      ultra: "Very transparent, with vivid colours."
+      liquid: "The edge bends the background, and the corners move while scrolling."
+      dynamic: "Softens the contrasts of what passes behind."
+      vibrant: "Strong reflections and colours."
+      adaptive: "Takes on the look of the platform."
+      solid: "No transparency, the fastest."
+    }
+  }
+  es: {
+    titre: "El cristal, de verdad"
+    chapeau: "Ajusta este panel: es una aplicación RYFLOW, en tu navegador."
+    essai: "Hola"
+    toucher: "Desplázate y luego deja el dedo aquí."
+    matiere: "Material"
+    code: "El código"
+    copier: "Copiar el código"
+    copie: "Código copiado"
+    pas_copie: "No se pudo copiar: selecciona el código de arriba."
+    couleurs: "Colores"
+    retour: "Ir al sitio de RYFLOW"
+    adresse: "https://maxlestage.github.io/RYFLOW/es/"
+    themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"]]
+    reglages: {
+      blur: "Desenfoque"
+      opacity: "Opacidad"
+      radius: "Radio"
+      reflection: "Reflejo"
+      refraction: "Refracción"
+      dynamic_light: "Luz móvil"
+    }
+    noms: {
+      clear: "Claro"
+      frosted: "Esmerilado"
+      ultra: "Ultra"
+      liquid: "Líquido"
+      dynamic: "Dinámico"
+      vibrant: "Vibrante"
+      adaptive: "Adaptativo"
+      solid: "Opaco"
+    }
+    descriptions: {
+      clear: "Transparente, casi nada."
+      frosted: "Esmerilado, fácil de leer."
+      ultra: "Muy transparente, con colores vivos."
+      liquid: "El borde curva el fondo y las esquinas se mueven al desplazarse."
+      dynamic: "Suaviza los contrastes de lo que pasa detrás."
+      vibrant: "Reflejos y colores intensos."
+      adaptive: "Toma el aspecto de la plataforma."
+      solid: "Sin transparencia, el más rápido."
+    }
+  }
+}
+
+t = _textes[langue.code]

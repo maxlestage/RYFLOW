@@ -70,7 +70,7 @@ fn placer_listes(texte) = replace_all(texte "\"/([^\"]*)\"" "\"{base}/$1\"")
 
 fn placer_worker(js) = js.lines.map(fn(l) = if l.starts_with("const PRECACHE") or l.starts_with("const OFFLINE") then placer_listes(l) else l).join("\n")
 
-# Une application RYFLOW par langue, dans /exemple/ ou /atelier/. Elle se sert
+# Une application RYFLOW par langue, dans /exemple/, /atelier/ ou /verre/. Elle se sert
 # du moteur de FACILE déjà chargé par le site.
 fn construire(nom_public exemple fichiers code)
   source = "exemples/{exemple}"
@@ -100,6 +100,7 @@ end
 for code in ["fr" "en" "es"] do
   construire("exemple" "taches" ["assets/idees-{code}.json"] code)
   construire("atelier" "atelier" [] code)
+  construire("verre" "verre" [] code)
 end
 
 # Un serveur oublié sur ce port donnerait un ancien site.

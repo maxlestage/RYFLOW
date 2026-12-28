@@ -1,0 +1,17 @@
+# RYFLOW Time : revenir plus tard, en RYTHME.
+#
+# Ce fichier est fourni par RYFLOW. Une demande part avec l'état, comme pour un
+# serveur, et `act` est appelée plus tard :
+#
+#   use ryflow/net
+#   use ryflow/time
+#   "partir" -> net.with(etat [time.later(1 "tic")])
+#   "tic" -> net.with({..etat heure: valeur} [time.later(1 "tic")])
+#
+# `act` reçoit "tic" et l'heure qu'il est, en secondes : la différence de deux
+# heures est le temps passé. Un téléphone ralentit les applications qu'on ne
+# regarde pas : comptez avec l'heure, pas avec le nombre d'appels.
+
+## Appelle `act` avec `action` dans `secondes` secondes, un jour au plus.
+## `[valeur heure]` si une valeur est donnée : ce que l'attente concerne.
+fn later(secondes action valeur = ()) = {method: "wait" to: "" body: secondes action: action value: valeur}

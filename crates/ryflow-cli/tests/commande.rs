@@ -409,7 +409,7 @@ fn keep_se_verifie() -> Outcome {
 /// Les exemples du dépôt gardent la bibliothèque de cette version.
 #[test]
 fn les_exemples_sont_a_jour() -> Outcome {
-    for name in ["taches", "messages", "atelier"] {
+    for name in ["taches", "messages", "atelier", "verre"] {
         let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../exemples").join(name);
         for words in [&["lint"][..], &["check"], &["test"]] {
             let (ok, said) = ryflow(&example, words)?;
