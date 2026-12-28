@@ -99,17 +99,18 @@ end
 # La fenêtre ouverte. Une application qui n'en a jamais ne la cherche pas.
 fn _fenetre(etat) = if _fenetres then _rendu.fenetre(_app.view(etat)) else None
 
+# Ce que rend la fermeture de la fenêtre : l'état, et ses demandes.
 fn _fermee(etat) = match _fenetre(etat)
   Some({events: {close}}) -> match close
-    [action valeur] -> _etat(_app.act(etat action valeur))
-    action -> _etat(_app.act(etat action ()))
+    [action valeur] -> _app.act(etat action valeur)
+    action -> _app.act(etat action ())
   end
   _ -> etat
 end
 
 # Ce qui suit un appel de `init` ou de `act` : l'état, ce qu'il faut garder,
 # l'écran à ouvrir et les demandes à envoyer.
-fn _suite(monde rendu effets) = do
+fn _suite(monde rendu effets avant_lui = []) = do
   suivant = _net(_etat(rendu))
   bouge = _ecrans and suivant.screen != monde.etat.screen
   arrivee = if bouge then _arriver(suivant) else suivant
@@ -117,7 +118,7 @@ fn _suite(monde rendu effets) = do
   avant = _fenetre(monde.etat)
   apres = _fenetre(etat)
   ouvre = avant == None and apres != None
-  demandes = enumerate(_demandes(rendu) + _demandes(arrivee)) |> map(fn([i d]) = {..d n: monde.numero + i})
+  demandes = enumerate(avant_lui + _demandes(rendu) + _demandes(arrivee)) |> map(fn([i d]) = {..d n: monde.numero + i})
   with_effects({..monde etat: etat lien: false neuf: monde.neuf or bouge ouvreur: if ouvre then monde.geste else monde.ouvreur numero: monde.numero + len(demandes) attente: monde.attente + demandes} [
     ..effets
     ..(if _garder(etat) == _garder(monde.etat) then [] else [save(_cle _garder(etat))])
@@ -153,10 +154,11 @@ fn _apres(monde message) = match message
     meme = ecran == monde.etat.screen
     if meme and monde.arrive then {..monde lien: false} else do
       # Une fenêtre se ferme avec l'écran qu'elle couvrait.
-      etat = {..(if meme then monde.etat else _fermee(monde.etat)) screen: ecran}
+      ferme = if meme then monde.etat else _fermee(monde.etat)
+      etat = {.._etat(ferme) screen: ecran}
       # Un lien touché mène en haut ; le bouton Retour rend la place d'avant.
       ici = {..monde etat: etat lien: false neuf: monde.neuf or not meme arrive: true}
-      _suite(ici _arriver(etat) (if monde.lien then [focus(\"h1\")] else []))
+      _suite(ici _arriver(etat) (if monde.lien then [focus(\"h1\")] else []) _demandes(ferme))
     end
   end
   # Une seule réponse compte : la première, du serveur ou du délai.

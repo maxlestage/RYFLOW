@@ -34,6 +34,9 @@ _textes = {
     ajouter_apres: "Ajouter après"
     annuler: "Annuler"
     genres: [["heading" "Titre"] ["paragraph" "Texte"] ["badge" "Badge"] ["button" "Bouton"] ["link" "Lien"] ["image" "Image"] ["field" "Champ"] ["toggle" "Interrupteur"] ["choice" "Choix"] ["slider" "Réglage"] ["progress" "Progression"] ["chart" "Graphique"] ["list" "Liste"] ["column" "Colonne"] ["row" "Ligne"] ["grid" "Grille"] ["scroll" "Rangée"] ["glass_card" "Carte de verre"] ["dialog" "Fenêtre"] ["tab_bar" "Onglets"]]
+    aide: "Aide"
+    aide_composants: "Les composants"
+    aide_textes: [["L'écran" "view(etat) rend l'écran : une colonne de composants. Il se redessine tout seul quand l'état change."] ["L'état" "init() donne le premier état : tout ce que l'application sait, entre accolades."] ["Les gestes" "on_press et on_change nomment une action. act(etat action valeur) rend l'état qui suit."] ["Les données" "keep(etat) choisit ce qui reste sur l'appareil d'une fois à l'autre."]]
     oublier: "Effacer ses données"
     partager: "Partager"
     partager_nom: "Partager « \{nom\} »"
@@ -88,6 +91,9 @@ _textes = {
     ajouter_apres: "Add after"
     annuler: "Undo"
     genres: [["heading" "Heading"] ["paragraph" "Text"] ["badge" "Badge"] ["button" "Button"] ["link" "Link"] ["image" "Image"] ["field" "Field"] ["toggle" "Switch"] ["choice" "Choice"] ["slider" "Slider"] ["progress" "Progress"] ["chart" "Chart"] ["list" "List"] ["column" "Column"] ["row" "Row"] ["grid" "Grid"] ["scroll" "Sliding row"] ["glass_card" "Glass card"] ["dialog" "Dialog"] ["tab_bar" "Tabs"]]
+    aide: "Help"
+    aide_composants: "The components"
+    aide_textes: [["The screen" "view(etat) returns the screen: a column of components. It redraws by itself when the state changes."] ["The state" "init() gives the first state: everything the application knows, between braces."] ["Gestures" "on_press and on_change name an action. act(etat action valeur) returns the state that follows."] ["Data" "keep(etat) chooses what stays on the device from one time to the next."]]
     oublier: "Erase its data"
     partager: "Share"
     partager_nom: "Share “\{nom\}”"
@@ -142,6 +148,9 @@ _textes = {
     ajouter_apres: "Añadir después"
     annuler: "Deshacer"
     genres: [["heading" "Título"] ["paragraph" "Texto"] ["badge" "Insignia"] ["button" "Botón"] ["link" "Enlace"] ["image" "Imagen"] ["field" "Campo"] ["toggle" "Interruptor"] ["choice" "Elección"] ["slider" "Ajuste"] ["progress" "Progreso"] ["chart" "Gráfico"] ["list" "Lista"] ["column" "Columna"] ["row" "Fila"] ["grid" "Cuadrícula"] ["scroll" "Fila deslizante"] ["glass_card" "Tarjeta de cristal"] ["dialog" "Ventana"] ["tab_bar" "Pestañas"]]
+    aide: "Ayuda"
+    aide_composants: "Los componentes"
+    aide_textes: [["La pantalla" "view(etat) devuelve la pantalla: una columna de componentes. Se redibuja sola cuando cambia el estado."] ["El estado" "init() da el primer estado: todo lo que la aplicación sabe, entre llaves."] ["Los gestos" "on_press y on_change nombran una acción. act(etat action valeur) devuelve el estado siguiente."] ["Los datos" "keep(etat) elige lo que se queda en el dispositivo de una vez a otra."]]
     oublier: "Borrar sus datos"
     partager: "Compartir"
     partager_nom: "Compartir «\{nom\}»"

@@ -91,6 +91,9 @@ fn _brancher(vue base) = {
   children: _enfants(vue) |> map(fn(x) = _brancher(x base))
 }
 
+## Le programme qui dessine les exemples de l'aide.
+fn exemples(morceaux) = "use ryflow/ui\n\nprint(\"{_marque}\" + to_json(\{etat: \"()\" ecran: () vue: ui.column(\{\} [\n  {join(morceaux "\n  ")}\n]) demandes: [] garde: ()\}))\n"
+
 ## L'écran de l'essai, prêt à être montré sous `tete`.
 fn ecran(vue base tete) = do
   branche = _brancher(vue base)

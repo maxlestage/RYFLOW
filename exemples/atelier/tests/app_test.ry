@@ -64,6 +64,14 @@ test "ce que l'application garde revient à l'essai suivant"
   assert_eq(_faire(sorti [["oublier" 1]]).projets[0].garde "\{\}")
 end
 
+test "l'aide demande ses exemples une seule fois"
+  demande = app.enter({.._cree screen: ["aide"]})
+  assert_eq(net.asked(demande) |> map(fn(d) = d.action) ["aide"])
+  recue = net.state(app.act(net.state(demande) "aide" Ok(_sortie("()" () {.._ecran() children: [_ecran()]}))))
+  assert_eq(len(recue.aide) 1)
+  assert_eq(net.asked(app.enter(recue)) [])
+end
+
 test "une erreur se montre avec sa ligne, et le code corrigé repart"
   etat = net.state(app.enter({.._cree screen: ["essai" "1"]}))
   faux = net.state(app.act(etat "pas" [etat.tour Err({message: "non" line: 3})]))
