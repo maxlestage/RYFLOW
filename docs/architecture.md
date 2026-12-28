@@ -177,8 +177,25 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `image` | fichier, description | |
 | `field` | étiquette, contenu au choix | `on_change`, `on_submit` |
 | `toggle` | étiquette, `true` ou `false` | `on_change` |
+| `choice` | étiquette, réponses (`"fr"` ou `["fr" "Français"]`), la réponse choisie ou `""` | `on_change` |
+| `progress` | étiquette, de 0 à 1 ; sans ce nombre, une attente dont on ignore la fin | |
+| `list` | des composants, séparés par un trait | |
+| `dialog` | titre, des composants ; une à la fois, dans le premier composant | `on_close` |
 
 `named` donne à un composant un nom unique dans l'écran. Une étiquette ne peut pas être vide, parce que c'est aussi ce que lit un lecteur d'écran.
+
+### Une fenêtre
+
+```rythme
+ui.dialog("Supprimer cette tâche ?" [
+  ui.button("Supprimer") |> ui.on_press("supprimer" x.id)
+  ui.button("Garder" "quiet") |> ui.on_press("garder")
+]) |> ui.on_close("garder")
+```
+
+Elle est ouverte tant que `view` la donne : c'est l'état qui décide. RYFLOW s'occupe du reste : l'écran derrière ne répond plus, le focus entre dans la fenêtre puis revient au bouton qui l'a ouverte, et `on_close` part quand on touche à côté, avec la touche Échap ou en changeant d'écran.
+
+Un `choice` montre toutes ses réponses jusqu'à cinq ; au-delà, il devient un menu.
 
 ## Les matériaux du verre
 
@@ -219,6 +236,7 @@ Le verre est en CSS, sans programme. Si l'appareil demande moins de transparence
 | UI009 | plus de 10 000 composants |
 | UI010 | ce composant ne contient rien |
 | UI011 | `tab_bar` mal placée, ou qui contient autre chose que des liens |
+| UI012 | `dialog` mal placée, ou une deuxième |
 
 `ryflow lint` ajoute des conseils, qui n'arrêtent rien :
 
@@ -228,6 +246,7 @@ Le verre est en CSS, sans programme. Si l'appareil demande moins de transparence
 | UI102 | un bouton sans action |
 | UI103 | deux liens du même nom vers deux endroits |
 | UI104 | du verre dans du verre |
+| UI105 | une fenêtre sans bouton ou sans `on_close` |
 
 ## `project.ryflow`
 

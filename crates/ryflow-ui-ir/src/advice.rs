@@ -12,6 +12,10 @@ pub(crate) fn advice(root: &Node) -> Vec<Problem> {
     found.advice
 }
 
+fn has_button(n: &Node) -> bool {
+    n.kind == Kind::Button || n.children.iter().any(has_button)
+}
+
 #[derive(Default)]
 struct Advisor<'a> {
     advice: Vec<Problem>,
@@ -38,6 +42,10 @@ impl<'a> Advisor<'a> {
             }
             Kind::GlassCard if in_glass => {
                 self.add("UI104", &place, "du verre dans du verre coûte cher à dessiner et se lit mal : préférez ui.column".to_string());
+            }
+            Kind::Dialog if !n.events.contains_key("close") || !has_button(n) => {
+                let message = "cette fenêtre peut retenir quelqu'un : ajoutez |> ui.on_close(\"action\"), et un bouton pour la fermer";
+                self.add("UI105", &place, message.to_string());
             }
             _ => {}
         }

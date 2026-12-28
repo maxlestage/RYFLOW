@@ -22,7 +22,7 @@ use client/app
 app(\"RYFLOW\") |> on_get(\"/\" fn(req) = page({title: \"RYFLOW\"} [island(app.component {})]))
 ";
 /// L'îlot autour de l'application, après `_cle`, `_retient`, `_garder`, `_ecrans`,
-/// `_themes`,
+/// `_themes`, `_fenetres`,
 /// `_journal` et `_serveurs`.
 ///
 /// Au retour des données gardées, un champ inconnu de `init`, ou d'une autre
@@ -67,23 +67,39 @@ fn _raison(resultat) = match resultat
   _ -> resultat
 end
 
+# La fenêtre ouverte. Une application qui n'en a jamais ne la cherche pas.
+fn _fenetre(etat) = if _fenetres then _rendu.fenetre(_app.view(etat)) else None
+
+fn _fermee(etat) = match _fenetre(etat)
+  Some({events: {close}}) -> match close
+    [action valeur] -> _etat(_app.act(etat action valeur))
+    action -> _etat(_app.act(etat action ()))
+  end
+  _ -> etat
+end
+
 # Ce qui suit un appel de `init` ou de `act` : l'état, ce qu'il faut garder,
 # l'écran à ouvrir et les demandes à envoyer.
 fn _suite(monde rendu effets) = do
   etat = _net(_etat(rendu))
+  avant = _fenetre(monde.etat)
+  apres = _fenetre(etat)
+  ouvre = avant == None and apres != None
   demandes = enumerate(_demandes(rendu)) |> map(fn([i d]) = {..d n: monde.numero + i})
   bouge = _ecrans and etat.screen != monde.etat.screen
-  with_effects({etat: etat lien: false neuf: monde.neuf or bouge numero: monde.numero + len(demandes) attente: monde.attente + demandes} [
+  with_effects({etat: etat lien: false neuf: monde.neuf or bouge geste: monde.geste ouvreur: if ouvre then monde.geste else monde.ouvreur numero: monde.numero + len(demandes) attente: monde.attente + demandes} [
     ..effets
     ..(if _garder(etat) == _garder(monde.etat) then [] else [save(_cle _garder(etat))])
     ..(if bouge then [navigate(_rendu.ecrire(etat.screen) {reload: false}) focus(\"h1\")] else [])
+    # Une fenêtre prend le focus, puis le rend au bouton qui l'a ouverte.
+    ..(if ouvre then [focus(\"[role=dialog]\")] else if avant != None and apres == None and not bouge then [focus(\"[data-retour]\")] else [])
     ..flat_map(demandes _envoi)
   ])
 end
 
 fn init(props) = do
   rendu = _app.init()
-  _suite({etat: _etat(rendu) lien: false neuf: false numero: 0 attente: []} rendu [
+  _suite({etat: _etat(rendu) lien: false neuf: false geste: () ouvreur: () numero: 0 attente: []} rendu [
     ..(if not _retient then [] else [load(_cle fn(garde) = [:garde garde])])
     ..(if _ecrans then [location(fn(lieu) = [:lieu lieu.hash])] else [])
   ])
@@ -104,7 +120,8 @@ fn _apres(monde message) = match message
   [:lieu ancre] -> do
     ecran = _rendu.lire(ancre)
     if ecran == monde.etat.screen then {..monde lien: false} else with_effects(
-      {..monde etat: {..monde.etat screen: ecran} lien: false neuf: true}
+      # Une fenêtre se ferme avec l'écran qu'elle couvrait.
+      {..monde etat: {.._fermee(monde.etat) screen: ecran} lien: false neuf: true}
       # Un lien touché mène en haut ; le bouton Retour rend la place d'avant.
       (if monde.lien then [focus(\"h1\")] else [])
     )
@@ -118,13 +135,14 @@ fn _apres(monde message) = match message
       _suite(reste _app.act(monde.etat d.action (if d.value == () then recu else [d.value recu])) [])
     end
   end
-  [action valeur] -> _suite(monde _app.act(monde.etat action valeur) [])
+  [:rien _] -> monde
+  [action valeur] -> _suite({..monde geste: message} _app.act(monde.etat action valeur) [])
 end
 
 # Chaque écran a sa clé : rien n'y reste de l'écran d'avant.
 fn view(monde) = do
   _note(\"état\" monde.etat)
-  vue = _rendu.ecran(_app.view(monde.etat) (if _ecrans then monde.etat.screen else ()))
+  vue = _rendu.ecran(_app.view(monde.etat) (if _ecrans then monde.etat.screen else ()) monde.ouvreur)
   mode = if _themes and monde.etat.theme != \"system\" then {\"data-mode\": \"{monde.etat.theme}\"} else {}
   neuf = if monde.neuf then {key: _rendu.ecrire(monde.etat.screen) \"data-neuf\": \"\"} else {}
   {..vue attrs: {..vue.attrs ..mode ..neuf}}
@@ -167,10 +185,13 @@ pub fn build(project: &Project, themes: bool, profile: Profile) -> Result<Option
     let servers: Vec<String> = project.manifest.network.servers.iter().map(|s| format!("\"{s}\"")).collect();
     let servers = servers.join(" ");
     let kept = key != "\"\"";
+    let bundle = ryflow_rythme::bundle(project)?;
+    // Une fois dans ryflow/ui ; davantage, et l'application s'en sert.
+    let dialogs = bundle.matches("dialog(").count() > 1;
     let log = profile == Profile::Debug;
     let program = format!(
-        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_journal = {log}\n_serveurs = [{servers}]\nfn _garder(etat) = {keep}\n{COMPONENT}",
-        ryflow_rythme::bundle(project)?,
+        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\nfn _garder(etat) = {keep}\n{COMPONENT}",
+        bundle,
         ryflow_render_web::LIVE
     );
     let program = if profile.is_release() { ryflow_rythme::without_comments(&program) } else { program };

@@ -37,5 +37,7 @@ fn view(etat) = ui.column({gap: 16} [
     ui.glass_card({gap: 12} [ui.paragraph(etat.erreur) ui.button("Réessayer" "quiet") |> ui.on_press("charger")])
   ])
   ..(if etat.messages == [] and not etat.attend and etat.erreur == "" then [ui.paragraph("Aucun message. Écrivez le premier.")] else [])
-  ..(etat.messages |> map(fn(m) = ui.glass_card({padding: 14 radius: 20} [ui.paragraph(m.texte)])))
+  ..(if etat.messages == [] then [] else [
+    ui.glass_card({padding: 14 radius: 20} [ui.list(etat.messages |> map(fn(m) = ui.paragraph(m.texte)))])
+  ])
 ])

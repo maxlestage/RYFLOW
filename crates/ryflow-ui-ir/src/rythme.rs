@@ -11,9 +11,13 @@ fn node(out: &mut String, n: &Node, prefix: &str, depth: usize) {
     let spec = n.kind.spec();
     let mut arguments: Vec<String> =
         spec.props.iter().filter(|p| !spec.children || p.required).filter_map(|p| n.props.get(p.name)).map(value).collect();
-    if spec.children && !spec.props.is_empty() {
-        let options: Vec<String> =
-            spec.props.iter().filter_map(|p| n.props.get(p.name).map(|v| format!("{}: {}", p.name, value(v)))).collect();
+    if spec.children && spec.props.iter().any(|p| !p.required) {
+        let options: Vec<String> = spec
+            .props
+            .iter()
+            .filter(|p| !p.required)
+            .filter_map(|p| n.props.get(p.name).map(|v| format!("{}: {}", p.name, value(v))))
+            .collect();
         arguments.push(format!("{{{}}}", options.join(" ")));
     }
     out.push_str(&format!("{prefix}.{}({}", spec.name, arguments.join(" ")));
@@ -46,6 +50,7 @@ pub(crate) fn value(v: &Value) -> String {
         Value::Int(i) => i.to_string(),
         Value::Float(f) => f.to_string(),
         Value::Text(t) => text(t),
+        Value::List(all) => format!("[{}]", all.iter().map(value).collect::<Vec<_>>().join(" ")),
     }
 }
 

@@ -8,7 +8,7 @@ t = textes.t
 
 fn _ajouter(etat titre) = {..etat taches: etat.taches + [{id: etat.suivant titre: titre faite: false}] suivant: etat.suivant + 1}
 
-fn init() = fold(t.debut {screen: [] theme: "system" saisie: "" attend: false avis: "" masquer: false suivant: 1 taches: []} _ajouter)
+fn init() = fold(t.debut {screen: [] theme: "system" saisie: "" attend: false avis: "" masquer: false efface: () suivant: 1 taches: []} _ajouter)
 
 fn act(etat action valeur) = match action
   "ecrire" -> {..etat saisie: take(valeur 120)}
@@ -30,8 +30,11 @@ fn act(etat action valeur) = match action
     end
     Err(_) -> {..etat attend: false avis: t.panne}
   end
+  # Une fenêtre s'ouvre parce que `view` la donne : ici, tant que `efface` a un numéro.
+  "effacer" -> {..etat efface: valeur}
+  "garder" -> {..etat efface: ()}
   # Changer `screen` change d'écran : la tâche supprimée laisse la place à la liste.
-  "supprimer" -> {..etat screen: [] taches: etat.taches |> filter(fn(x) = x.id != valeur)}
+  "supprimer" -> {..etat screen: [] efface: () taches: etat.taches |> filter(fn(x) = x.id != valeur)}
   "masquer" -> {..etat masquer: valeur}
   # Changer `theme` change les couleurs : "system", "light" ou "dark".
   "couleurs" -> {..etat theme: valeur}
@@ -51,11 +54,16 @@ fn _tache(x) = ui.glass_card({material: "liquid" gap: 8 padding: 14 radius: 24} 
   ui.link(replace(t.detail "\{titre\}" _nom(x)) "/tache/{x.id}" "quiet")
 ])
 
+fn _avance(taches) = do
+  reste = count(taches fn(x) = not x.faite)
+  ui.progress(_reste(reste) round((len(taches) - reste) / len(taches) 2))
+end
+
 fn _liste(etat) = do
   visibles = etat.taches |> filter(fn(x) = not (etat.masquer and x.faite))
   ui.column({gap: 16} [
     ui.heading(t.titre)
-    ui.paragraph(_reste(count(etat.taches fn(x) = not x.faite)))
+    ..(if etat.taches == [] then [ui.paragraph(_reste(0))] else [_avance(etat.taches)])
     ui.field(t.nouvelle etat.saisie) |> ui.on_change("ecrire") |> ui.on_submit("ajouter") |> ui.named("saisie")
     ui.button(t.ajouter) |> ui.on_press("ajouter") |> ui.named("ajouter")
     ui.button((if etat.attend then t.patience else t.idee) "quiet") |> ui.on_press("idee") |> ui.named("idee")
@@ -66,23 +74,29 @@ fn _liste(etat) = do
   ])
 end
 
-fn _detail(x) = ui.column({gap: 16} [
+fn _detail(etat x) = ui.column({gap: 16} [
   ui.heading(_nom(x))
   ui.glass_card({gap: 12} [
     ui.field(t.nom x.titre) |> ui.on_change("renommer" x.id)
     ui.toggle(t.faite x.faite) |> ui.on_change("cocher" x.id)
   ])
   ui.link(t.liste "/" "main")
-  ui.button(t.supprimer "quiet") |> ui.on_press("supprimer" x.id) |> ui.named("supprimer")
+  ui.button(t.supprimer "quiet") |> ui.on_press("effacer" x.id) |> ui.named("supprimer")
   _barre()
+  ..(if etat.efface != x.id then [] else [
+    ui.dialog(t.sur [
+      ui.paragraph(replace(t.sur_texte "\{titre\}" _nom(x)))
+      ui.button(t.supprimer) |> ui.on_press("supprimer" x.id) |> ui.named("oui")
+      ui.button(t.garder "quiet") |> ui.on_press("garder") |> ui.named("non")
+    ]) |> ui.on_close("garder")
+  ])
 ])
 
 fn _apropos(etat) = ui.column({gap: 16} [
   ui.heading(t.apropos)
   ui.paragraph(t.pied)
   ui.glass_card({gap: 12} [
-    ui.heading(t.couleurs)
-    ui.row({gap: 8} t.themes |> map(fn([theme nom]) = ui.button(nom (if etat.theme == theme then "main" else "quiet")) |> ui.on_press("couleurs" theme)))
+    ui.choice(t.couleurs t.themes etat.theme) |> ui.on_change("couleurs") |> ui.named("couleurs")
   ])
   ui.link(t.retour t.adresse)
   _barre()
@@ -93,7 +107,7 @@ fn _message(titre texte) = ui.column({gap: 16} [ui.heading(titre) ui.paragraph(t
 fn view(etat) = match etat.screen
   [] -> _liste(etat)
   ["tache" id] -> match find(etat.taches fn(x) = "{x.id}" == id)
-    Some(x) -> _detail(x)
+    Some(x) -> _detail(etat x)
     None -> _message(t.introuvable t.introuvable_texte)
   end
   ["apropos"] -> _apropos(etat)

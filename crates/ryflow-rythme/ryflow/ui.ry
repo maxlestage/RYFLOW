@@ -49,6 +49,23 @@ fn field(etiquette valeur = ()) = _feuille("field" (if valeur == () then {label:
 ## Un interrupteur, allumé ou non.
 fn toggle(etiquette allume) = _feuille("toggle" {label: etiquette on: allume})
 
+## Une question et ses réponses, dont une seule est choisie : des textes, ou
+## `[valeur texte]` quand ce qu'on lit n'est pas ce que l'application garde.
+fn choice(etiquette reponses valeur) = _feuille("choice" {label: etiquette options: reponses |> map(fn(r) = if type_of(r) == "List" then r else [r r]) value: valeur})
+
+## Où en est un travail, de 0 à 1. Sans `valeur`, on ne sait pas quand il finira.
+fn progress(etiquette valeur = ()) = _feuille("progress" (if valeur == () then {label: etiquette} else {label: etiquette value: valeur}))
+
+## Des composants l'un sous l'autre, séparés par un trait.
+fn list(enfants) = _contenant("list" {} enfants)
+
+## Une fenêtre par-dessus l'écran. Une à la fois, dans le premier composant ;
+## elle est ouverte tant que `view` la donne.
+fn dialog(titre enfants) = _contenant("dialog" {title: titre} enfants)
+
+## La même fenêtre, qui lance `action` quand on touche à côté ou la touche Échap.
+fn on_close(vue action valeur = ()) = _evenement(vue "close" action valeur)
+
 ## Le même composant, qui lance `action` quand on le touche. `act` reçoit
 ## `valeur` avec elle : ce que l'action concerne.
 fn on_press(vue action valeur = ()) = _evenement(vue "press" action valeur)

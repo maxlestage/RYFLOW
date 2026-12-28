@@ -49,3 +49,10 @@ test "les couleurs choisies se gardent"
   assert_eq(etat.theme "dark")
   assert_eq(app.keep(etat).theme "dark")
 end
+
+test "supprimer demande d'abord"
+  etat = app.act({..app.init() screen: ["tache" "1"]} "effacer" 1)
+  assert_eq(app.view(etat).children[-1].kind "dialog")
+  assert_eq(len(etat.taches) 2)
+  assert(app.view(app.act(etat "garder" ())).children |> all(fn(x) = x.kind != "dialog"))
+end

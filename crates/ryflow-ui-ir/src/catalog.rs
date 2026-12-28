@@ -26,6 +26,14 @@ pub enum Kind {
     Field,
     /// Un interrupteur et son étiquette.
     Toggle,
+    /// Une question et ses réponses, dont une seule est choisie.
+    Choice,
+    /// Où en est un travail.
+    Progress,
+    /// Des composants séparés par un trait.
+    List,
+    /// Une fenêtre par-dessus l'écran, qui attend une réponse.
+    Dialog,
 }
 
 /// Ce qu'une propriété accepte.
@@ -47,6 +55,8 @@ pub enum Shape {
     Bool,
     /// Un de ces mots.
     Choice(&'static [&'static str]),
+    /// Des réponses : `[["fr", "Français"], …]`, la valeur puis ce qu'on lit.
+    Answers,
 }
 
 /// Une propriété d'un composant.
@@ -97,7 +107,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 11] = [
+    pub const ALL: [Kind; 15] = [
         Kind::Column,
         Kind::Row,
         Kind::GlassCard,
@@ -109,6 +119,10 @@ impl Kind {
         Kind::Image,
         Kind::Field,
         Kind::Toggle,
+        Kind::Choice,
+        Kind::Progress,
+        Kind::List,
+        Kind::Dialog,
     ];
 
     /// Le contrat de ce composant.
@@ -155,6 +169,15 @@ impl Kind {
                 &["change", "submit"],
             ),
             Kind::Toggle => leaf("toggle", const { &[needed("label", LABEL), needed("on", Shape::Bool)] }, &["change"]),
+            Kind::Choice => leaf(
+                "choice",
+                const { &[needed("label", LABEL), needed("options", Shape::Answers), needed("value", Shape::Text { max: 200, empty: true })] },
+                &["change"],
+            ),
+            // Sans `value`, on ne sait pas quand le travail finira.
+            Kind::Progress => leaf("progress", const { &[needed("label", LABEL), optional("value", Shape::Number(0.0, 1.0))] }, &[]),
+            Kind::List => KindSpec { name: "list", props: &[], events: &[], children: true },
+            Kind::Dialog => KindSpec { name: "dialog", props: const { &[needed("title", LABEL)] }, events: &["close"], children: true },
         }
     }
 }

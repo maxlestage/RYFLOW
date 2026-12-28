@@ -333,10 +333,11 @@ fn at(link: &str) -> String {
 /// Ce que le navigateur donnerait à `act` avec cette action.
 fn given(node: &Node, event: &str, action: &Action) -> String {
     let bound = action.value.as_ref().map(Value::to_rythme);
-    // Un interrupteur change de côté, un champ garde son texte.
+    // Un interrupteur change de côté, un choix de réponse, un champ garde son texte.
+    let now = node.text("value");
     let content = match node.props.get("on") {
         Some(Value::Bool(on)) => Value::Bool(!on),
-        _ => Value::from(node.text("value")),
+        _ => Value::from(node.answers().iter().map(|(value, _)| *value).find(|value| *value != now).unwrap_or(now)),
     };
     match (event == "change", bound) {
         (true, Some(bound)) => format!("[{bound} {}]", content.to_rythme()),

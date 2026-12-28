@@ -232,6 +232,39 @@ fn view(etat) = ui.column({} [
     Ok(())
 }
 
+#[test]
+fn les_choix_et_les_fenetres_se_dessinent_pareil() -> Outcome {
+    let project = project("fenetre")?;
+    fs::write(
+        project.join("src/app.ry"),
+        r#"use ryflow/ui
+fn init() = {screen: [] langue: "en" ouverte: true}
+fn act(etat action valeur) = match action
+  "langue" -> {..etat langue: valeur}
+  "fermer" -> {..etat ouverte: false}
+end
+fn view(etat) = ui.column({gap: 9} [
+  ui.heading("Choix")
+  ui.field("Nom <b>" "\"x\" > y") |> ui.on_submit("fermer")
+  ui.choice("Langue" [["fr" "Français"] ["en" "l'<English>"]] etat.langue) |> ui.on_change("langue") |> ui.named("langue")
+  ui.choice("Sans réponse" ["a" "b" "c" "d" "e" "f"] "")
+  ui.choice("Menu" ["a" "b" "c" "d" "e" "f"] "c") |> ui.on_change("langue")
+  ui.progress("Fait" 0.25) ui.progress("Attente")
+  ui.list([ui.paragraph("un") ui.toggle("deux" true)])
+  ..(if etat.ouverte then [ui.dialog("Fermer ?" [ui.paragraph("Vraiment") ui.choice("Oui ?" ["oui" "non"] "non") ui.button("Fermer") |> ui.on_press("fermer")]) |> ui.on_close("fermer")] else [])
+  ui.tab_bar([ui.link("Un" "/")])
+])
+"#,
+    )?;
+    same_page(&project)?;
+    let html = fs::read_to_string(project.join("build/web/index.html"))?;
+    // Tout ce que couvre la fenêtre est hors d'atteinte, et rien d'autre.
+    assert_eq!(html.matches(" inert>").count(), 9, "{html}");
+    let (ok, said) = ryflow(&project, &["lint"])?;
+    assert!(ok && !said.contains("UI105"), "{said}");
+    Ok(())
+}
+
 /// La page écrite par RYFLOW et celle que FACILE calcule avec l'îlot.
 fn same_page(project: &Path) -> Outcome {
     for words in [&["check"][..], &["build"]] {

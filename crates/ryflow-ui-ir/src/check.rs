@@ -44,6 +44,7 @@ struct Checker {
     ids: HashSet<String>,
     nodes: usize,
     tabs: bool,
+    dialogs: bool,
 }
 
 pub(crate) fn check(root: &Node) -> Vec<Problem> {
@@ -78,6 +79,29 @@ pub fn is_address(text: &str) -> bool {
         return rest.starts_with(|c: char| c.is_alphanumeric());
     }
     !text.starts_with("//") && !text.split(['/', '?', '#']).next().unwrap_or_default().contains(':') && !text.split('/').any(|p| p == "..")
+}
+
+/// Des réponses toutes lisibles et toutes différentes ?
+fn answers(all: &[Value]) -> Result<(), String> {
+    if all.is_empty() || all.len() > 500 {
+        return Err("de 1 à 500 réponses".to_string());
+    }
+    let mut seen = HashSet::new();
+    for answer in all {
+        let Some((value, label)) = answer.as_answer() else {
+            return Err(format!("des réponses en texte, `\"fr\"` ou `[\"fr\" \"Français\"]`, et non {}", answer.to_rythme()));
+        };
+        if label.trim().is_empty() || value.is_empty() {
+            return Err("des réponses qui ne sont pas vides".to_string());
+        }
+        if value.chars().count() > 200 || label.chars().count() > 200 {
+            return Err("des réponses d'au plus 200 caractères".to_string());
+        }
+        if !seen.insert(value) {
+            return Err(format!("des réponses toutes différentes, et « {value} » y est deux fois"));
+        }
+    }
+    Ok(())
 }
 
 impl Checker {
@@ -131,6 +155,9 @@ impl Checker {
                 self.add("UI011", &place, "une tab_bar ne contient que des liens : ui.link(\"Accueil\" \"/\")".to_string());
             }
         }
+        if node.kind == Kind::Dialog && (depth != 2 || std::mem::replace(&mut self.dialogs, true)) {
+            self.add("UI012", &place, "une seule fenêtre dialog à la fois, directement dans le premier composant de l'écran".to_string());
+        }
         for (i, child) in node.children.iter().enumerate() {
             self.node(child, format!("{place} > {}[{i}]", child.kind.spec().name), depth + 1);
         }
@@ -157,6 +184,8 @@ impl Checker {
             },
             (Shape::Bool, Value::Bool(_)) => None,
             (Shape::Bool, _) => Some("true ou false".to_string()),
+            (Shape::Answers, Value::List(all)) => answers(all).err(),
+            (Shape::Answers, _) => Some("une liste de réponses, comme [[\"fr\" \"Français\"] [\"en\" \"English\"]]".to_string()),
             (Shape::Choice(words), Value::Text(t)) if words.contains(&t.as_str()) => None,
             (Shape::Choice(words), _) => Some(format!("un de ces mots : {}", list(words.iter().copied()))),
         };

@@ -63,7 +63,8 @@ pub struct Page<'a> {
 /// Une page HTML entière.
 pub fn page(document: &Document, page: &Page<'_>) -> String {
     let mut body = String::new();
-    let mut writer = Writer { out: &mut body, titled: false, inputs: 0, screens: page.live.is_some_and(|l| l.screens), mode: page.mode };
+    let mut writer =
+        Writer { out: &mut body, titled: false, inputs: 0, begun: false, screens: page.live.is_some_and(|l| l.screens), mode: page.mode };
     writer.node(document.root());
     let script = match &page.live {
         Some(live) => {
@@ -158,6 +159,8 @@ struct Writer<'a> {
     titled: bool,
     inputs: usize,
     screens: bool,
+    /// Le premier composant est-il déjà commencé ?
+    begun: bool,
     /// Pour le premier composant seulement.
     mode: Option<&'a str>,
 }
@@ -169,7 +172,10 @@ impl Writer<'_> {
             let _ = write!(more, " data-mode=\"{}\"", escape(mode));
         }
         let text = |name: &str| escape(n.text(name));
+        // Derrière une fenêtre, l'écran ne répond plus.
+        let behind = !std::mem::replace(&mut self.begun, true) && n.dialog().is_some();
         match n.kind {
+            _ if behind => self.behind(n, &more),
             Kind::Column => self.container("r-column", n, &more),
             Kind::Row => self.container("r-row", n, &more),
             Kind::GlassCard => self.container("r-glass", n, &more),
@@ -196,10 +202,9 @@ impl Writer<'_> {
             }
             Kind::Image => self.put(&format!("<img src=\"{}\" alt=\"{}\"{more}>", text("source"), text("description"))),
             Kind::Field => {
-                self.inputs += 1;
-                let name = n.id.clone().unwrap_or_else(|| format!("champ_{}", self.inputs));
+                let name = self.name(n);
                 let value = n.props.get("value").map(|_| format!(" value=\"{}\"", text("value"))).unwrap_or_default();
-                let field = format!("<label>{}<input name=\"{}\"{value}{more}></label>", text("label"), escape(&name));
+                let field = format!("<label>{}<input name=\"{}\"{value}{more}></label>", text("label"), name);
                 self.put(&if n.events.contains_key("submit") { format!("<form>{field}</form>") } else { field });
             }
             Kind::Toggle => {
@@ -209,7 +214,84 @@ impl Writer<'_> {
                     text("label")
                 ));
             }
+            Kind::Choice => self.choice(n, &more),
+            Kind::Progress => match n.number("value") {
+                Some(value) => self.put(&format!(
+                    "<label class=\"r-progress\"{more}>{}<progress max=\"1\" value=\"{value}\"></progress></label>",
+                    text("label")
+                )),
+                None => self.put(&format!(
+                    "<div class=\"r-progress\" role=\"progressbar\" aria-label=\"{0}\"{more}>{0}<i></i></div>",
+                    text("label")
+                )),
+            },
+            Kind::List => {
+                self.put(&format!("<ul class=\"r-list\" role=\"list\"{more}>"));
+                for child in &n.children {
+                    self.put("<li>");
+                    self.node(child);
+                    self.put("</li>");
+                }
+                self.put("</ul>");
+            }
+            Kind::Dialog => {
+                self.put(&format!(
+                    "<div class=\"r-voile\"><div class=\"r-dehors\"></div><div class=\"r-dialog\" role=\"dialog\" aria-modal=\"true\" aria-label=\"{0}\" tabindex=\"-1\"{more}><h2>{0}</h2>",
+                    text("title")
+                ));
+                n.children.iter().for_each(|c| self.node(c));
+                self.put("</div></div>");
+            }
         }
+    }
+
+    /// Jusqu'à cinq réponses, toutes visibles ; au-delà, un menu.
+    fn choice(&mut self, n: &Node, more: &str) {
+        let name = self.name(n);
+        let (label, chosen, answers) = (escape(n.text("label")), n.text("value"), n.answers());
+        if answers.len() > 5 {
+            self.put(&format!("<label>{label}<select name=\"{name}\"{more}>"));
+            if !answers.iter().any(|(value, _)| *value == chosen) {
+                self.put("<option value=\"\" selected disabled></option>");
+            }
+            for (value, text) in answers {
+                let on = if value == chosen { " selected" } else { "" };
+                self.put(&format!("<option value=\"{}\"{on}>{}</option>", escape(value), escape(text)));
+            }
+            self.put("</select></label>");
+        } else {
+            self.put(&format!("<fieldset class=\"r-choice\"{more}><legend>{label}</legend><div>"));
+            for (value, text) in answers {
+                let on = if value == chosen { " checked" } else { "" };
+                self.put(&format!("<label><input type=\"radio\" name=\"{name}\" value=\"{}\"{on}>{}</label>", escape(value), escape(text)));
+            }
+            self.put("</div></fieldset>");
+        }
+    }
+
+    /// Un premier composant sous une fenêtre : tout ce qui n'est pas elle est `inert`.
+    fn behind(&mut self, n: &Node, more: &str) {
+        let class = match n.kind {
+            Kind::Row => "r-row",
+            Kind::GlassCard => "r-glass",
+            _ => "r-column",
+        };
+        self.put(&format!("<div class=\"{class}\"{more}>"));
+        for child in &n.children {
+            let start = self.out.len();
+            self.node(child);
+            // `escape` ne laisse aucun « > » dans un attribut.
+            if let (true, Some(end)) = (child.kind != Kind::Dialog, self.out[start..].find('>')) {
+                self.out.insert_str(start + end, " inert");
+            }
+        }
+        self.put("</div>");
+    }
+
+    /// Un nom pour un champ qui n'en a pas.
+    fn name(&mut self, n: &Node) -> String {
+        self.inputs += 1;
+        escape(&n.id.clone().unwrap_or_else(|| format!("champ_{}", self.inputs)))
     }
 
     fn put(&mut self, html: &str) {

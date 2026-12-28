@@ -28,6 +28,14 @@ fn chaque_probleme_a_son_code() {
         (r#"{"kind":"heading","props":{"text":"a"},"children":[{"kind":"row"}]}"#, "UI010"),
         (r#"{"kind":"tab_bar","children":[{"kind":"link","props":{"label":"a","to":"/"}}]}"#, "UI011"),
         (r#"{"kind":"column","children":[{"kind":"tab_bar","children":[{"kind":"row"}]}]}"#, "UI011"),
+        (r#"{"kind":"dialog","props":{"title":"a"}}"#, "UI012"),
+        (r#"{"kind":"column","children":[{"kind":"dialog","props":{"title":"a"}},{"kind":"dialog","props":{"title":"b"}}]}"#, "UI012"),
+        (r#"{"kind":"progress","props":{"label":"a","value":2}}"#, "UI004"),
+        (r#"{"kind":"choice","props":{"label":"a","value":"","options":[]}}"#, "UI004"),
+        (r#"{"kind":"choice","props":{"label":"a","value":"","options":["a"]}}"#, "UI004"),
+        (r#"{"kind":"choice","props":{"label":"a","value":"","options":[["a",1]]}}"#, "UI004"),
+        (r#"{"kind":"choice","props":{"label":"a","value":"","options":[["a"," "]]}}"#, "UI004"),
+        (r#"{"kind":"choice","props":{"label":"a","value":"","options":[["a","b"],["a","c"]]}}"#, "UI004"),
     ] {
         assert_eq!(codes(json), [code], "{json}");
     }
@@ -83,7 +91,8 @@ fn catalogue_coherent() {
     for kind in Kind::ALL {
         let spec = kind.spec();
         assert_eq!(serde_json::to_value(kind).ok(), Some(spec.name.into()));
-        assert!(!(spec.children && spec.props.iter().any(|p| p.required)), "{}", spec.name);
+        // Un composant qui en contient d'autres a des arguments, ou des options, pas les deux.
+        assert!(!spec.children || spec.props.iter().all(|p| p.required == spec.props[0].required), "{}", spec.name);
         // Des arguments au choix se donnent dans l'ordre : au plus un, le dernier.
         assert!(spec.children || spec.props.iter().rev().skip(1).all(|p| p.required), "{}", spec.name);
     }
@@ -104,5 +113,17 @@ fn une_action_porte_sa_valeur() {
     let read = Document::from_json(json);
     assert_eq!(read.as_ref().map(|d| d.to_rythme("ui")), Ok("ui.button(\"a\") |> ui.on_press(\"supprimer\" 3)".to_string()));
     assert_eq!(read.map(|d| Document::from_json(&d.to_json()).as_ref() == Ok(&d)), Ok(true));
-    assert_eq!(codes(r#"{"kind":"button","props":{"label":"a"},"events":{"press":["a",[1]]}}"#), ["UI001"]);
+    assert_eq!(codes(r#"{"kind":"button","props":{"label":"a"},"events":{"press":["a",{"b":1}]}}"#), ["UI001"]);
+}
+
+#[test]
+fn une_fenetre_et_un_choix_se_recrivent() {
+    let json = r#"{"kind":"column","children":[{"kind":"dialog","props":{"title":"a"},"events":{"close":"non"},"children":[
+        {"kind":"choice","props":{"label":"b","options":[["x","X"]],"value":"x"}}]}]}"#;
+    let read = Document::from_json(json);
+    let code = "ui.column({} [\n  ui.dialog(\"a\" [\n    ui.choice(\"b\" [[\"x\" \"X\"]] \"x\")\n  ]) |> ui.on_close(\"non\")\n])";
+    assert_eq!(read.as_ref().map(|d| d.to_rythme("ui")), Ok(code.to_string()));
+    // Rien ne la ferme : ni bouton, ni on_close.
+    let codes = |json: &str| Document::from_json(json).map(|d| d.advice().iter().map(|a| a.code).collect::<Vec<_>>());
+    assert_eq!(codes(json), Ok(vec!["UI101", "UI105"]));
 }

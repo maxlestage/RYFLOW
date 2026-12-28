@@ -79,6 +79,8 @@ pub enum Value {
     Float(f64),
     /// Un texte.
     Text(String),
+    /// Plusieurs valeurs.
+    List(Vec<Value>),
 }
 
 #[derive(Deserialize)]
@@ -88,6 +90,7 @@ enum Raw {
     Int(i64),
     Float(f64),
     Text(String),
+    List(Vec<Value>),
 }
 
 impl From<Raw> for Value {
@@ -97,6 +100,7 @@ impl From<Raw> for Value {
             Raw::Int(i) => Value::Int(i),
             Raw::Float(f) => Value::from(f),
             Raw::Text(t) => Value::Text(t),
+            Raw::List(l) => Value::List(l),
         }
     }
 }
@@ -129,6 +133,17 @@ impl Value {
         rythme::value(self)
     }
 
+    /// La valeur et le texte d'une réponse.
+    pub(crate) fn as_answer(&self) -> Option<(&str, &str)> {
+        match self {
+            Value::List(pair) => match pair.as_slice() {
+                [Value::Text(value), Value::Text(label)] => Some((value, label)),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// Le texte.
     pub fn as_text(&self) -> Option<&str> {
         match self {
@@ -154,6 +169,17 @@ impl Node {
     /// Une propriété en texte, vide si elle manque.
     pub fn text(&self, name: &str) -> &str {
         self.props.get(name).and_then(Value::as_text).unwrap_or_default()
+    }
+
+    /// Les réponses d'un choix : la valeur, puis ce qu'on lit.
+    pub fn answers(&self) -> Vec<(&str, &str)> {
+        let Some(Value::List(all)) = self.props.get("options") else { return Vec::new() };
+        all.iter().filter_map(Value::as_answer).collect()
+    }
+
+    /// La fenêtre ouverte par-dessus cet écran, si ce composant en est le premier.
+    pub fn dialog(&self) -> Option<&Node> {
+        self.children.iter().find(|c| c.kind == Kind::Dialog)
     }
 
     /// Une propriété en nombre.

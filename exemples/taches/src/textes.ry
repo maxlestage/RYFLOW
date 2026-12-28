@@ -11,6 +11,9 @@ _textes = {
     panne: "Le serveur ne répond pas. Réessayez plus tard."
     idees: "assets/idees-fr.json"
     supprimer: "Supprimer"
+    sur: "Supprimer cette tâche ?"
+    sur_texte: "« \{titre\} » disparaîtra de cet appareil."
+    garder: "Garder"
     restantes: "Masquer les tâches faites"
     vide: "Rien à faire. Profitez-en."
     reste: ["Tout est fait." "Encore 1 tâche." "Encore \{n\} tâches."]
@@ -24,7 +27,7 @@ _textes = {
     introuvable: "Écran introuvable"
     introuvable_texte: "Cette tâche a été supprimée, ou l'adresse est fausse."
     couleurs: "Couleurs"
-    themes: [["system" "Automatiques"] ["light" "Claires"] ["dark" "Sombres"]]
+    themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"]]
     apropos: "À propos"
     retour: "Aller sur le site de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/"
@@ -39,6 +42,9 @@ _textes = {
     panne: "The server is not answering. Try again later."
     idees: "assets/idees-en.json"
     supprimer: "Delete"
+    sur: "Delete this task?"
+    sur_texte: "“\{titre\}” will be gone from this device."
+    garder: "Keep"
     restantes: "Hide finished tasks"
     vide: "Nothing to do. Enjoy it."
     reste: ["All done." "1 task left." "\{n\} tasks left."]
@@ -52,7 +58,7 @@ _textes = {
     introuvable: "Screen not found"
     introuvable_texte: "This task was deleted, or the address is wrong."
     couleurs: "Colours"
-    themes: [["system" "Automatic"] ["light" "Light"] ["dark" "Dark"]]
+    themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"]]
     apropos: "About"
     retour: "Go to the RYFLOW site"
     adresse: "https://maxlestage.github.io/RYFLOW/en/"
@@ -67,6 +73,9 @@ _textes = {
     panne: "El servidor no responde. Inténtelo más tarde."
     idees: "assets/idees-es.json"
     supprimer: "Eliminar"
+    sur: "¿Eliminar esta tarea?"
+    sur_texte: "«\{titre\}» desaparecerá de este dispositivo."
+    garder: "Conservar"
     restantes: "Ocultar las tareas hechas"
     vide: "Nada que hacer. Disfruta."
     reste: ["Todo está hecho." "Queda 1 tarea." "Quedan \{n\} tareas."]
@@ -80,7 +89,7 @@ _textes = {
     introuvable: "Pantalla no encontrada"
     introuvable_texte: "Esta tarea se eliminó, o la dirección es incorrecta."
     couleurs: "Colores"
-    themes: [["system" "Automáticos"] ["light" "Claros"] ["dark" "Oscuros"]]
+    themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"]]
     apropos: "Acerca de"
     retour: "Ir al sitio de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/es/"

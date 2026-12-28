@@ -77,15 +77,62 @@ fn _composant(vue vu) = do
     "tab_bar" -> [h("nav" {class: "r-tabs" .._attributs(vue)} vue.children |> map(fn(lien) = _lien(lien vu))) vu]
     "heading" -> [(if vu.titre then h("h2" _attributs(vue) [_texte(p.text)]) else h("h1" {tabindex: "-1" .._attributs(vue)} [_texte(p.text)])) {..vu titre: true}]
     "paragraph" -> [h("p" _attributs(vue) [_texte(p.text)]) vu]
-    "button" -> [h("button" {type: "button" .._attributs(vue) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
+    "button" -> [h("button" {type: "button" .._attributs(vue) "data-retour": _retour(vue vu) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
     "link" -> [_lien(vue vu) vu]
     "image" -> [h("img" {src: _adresse(p.source) alt: _texte(p.description) .._attributs(vue)} []) vu]
     "field" -> _champ(vue {..vu champs: vu.champs + 1})
+    "choice" -> _choix(vue {..vu champs: vu.champs + 1})
+    "progress" -> [_progres(vue) vu]
+    "list" -> do
+      [enfants apres] = _enfants(vue vu)
+      [h("ul" {class: "r-list" role: "list" .._attributs(vue)} enfants |> map(fn(x) = h("li" {} [x]))) apres]
+    end
+    "dialog" -> do
+      [enfants apres] = _enfants(vue vu)
+      ferme = _quand(vue "close" _message)
+      titre = _texte(p.title)
+      [h("div" {class: "r-voile"} [
+        h("div" {class: "r-dehors" on_click: ferme} [])
+        h("div" {
+          class: "r-dialog" role: "dialog" "aria-modal": "true" "aria-label": titre tabindex: "-1" .._attributs(vue)
+          on_keydown: if ferme == () then () else fn(touche) = if touche == "Escape" then ferme else [:rien ()]
+        } [h("h2" {} [titre])] + enfants)
+      ]) apres]
+    end
     _ -> [h("label" {class: "r-toggle"} [
       _texte(p.label)
       h("input" {type: "checkbox" role: "switch" checked: p.on .._attributs(vue) on_change: _quand(vue "change" fn(action) = fn(v) = _change(action v == "true"))} [])
     ]) vu]
   end
+end
+
+# Le bouton qui a ouvert la fenêtre : il reprend le focus quand elle se ferme.
+fn _retour(vue vu) = if vu.geste != () and _quand(vue "press" _message) == vu.geste then "" else ()
+
+# Jusqu'à cinq réponses, toutes visibles ; au-delà, un menu.
+fn _choix(vue vu) = do
+  p = vue.props
+  nom = unwrap_or(get(vue "id") "champ_{vu.champs}")
+  dire = _quand(vue "change" fn(action) = fn(v) = _change(action v))
+  rendu = if len(p.options) > 5 then h("label" {} [
+    _texte(p.label)
+    h("select" {name: nom .._attributs(vue) on_change: dire} [
+      ..(if any(p.options fn(o) = o[0] == p.value) then [] else [h("option" {value: "" selected: true disabled: true} [])])
+      ..(p.options |> map(fn([valeur texte]) = h("option" {value: valeur selected: valeur == p.value} [_texte(texte)])))
+    ])
+  ]) else h("fieldset" {class: "r-choice" .._attributs(vue)} [
+    h("legend" {} [_texte(p.label)])
+    h("div" {} p.options |> map(fn([valeur texte]) = h("label" {} [
+      h("input" {type: "radio" name: nom value: valeur checked: valeur == p.value on_change: dire} [])
+      _texte(texte)
+    ])))
+  ])
+  [rendu vu]
+end
+
+fn _progres(vue) = match get(vue.props "value")
+  Some(valeur) -> h("label" {class: "r-progress" .._attributs(vue)} [_texte(vue.props.label) h("progress" {max: "1" value: "{valeur}"} [])])
+  None -> h("div" {class: "r-progress" role: "progressbar" "aria-label": _texte(vue.props.label) .._attributs(vue)} [_texte(vue.props.label) h("i" {} [])])
 end
 
 fn _champ(vue vu) = do
@@ -102,14 +149,25 @@ fn _champ(vue vu) = do
   [(if formulaire == () then champ else formulaire) vu]
 end
 
+fn _enfants(vue vu) = fold(vue.children [[] vu] fn([faits su] enfant) = do
+  [fait ensuite] = _composant(enfant su)
+  [faits + [fait] ensuite]
+end)
+
 fn _contenant(classe vue vu) = do
-  [enfants apres] = fold(vue.children [[] vu] fn([faits su] enfant) = do
-    [fait ensuite] = _composant(enfant su)
-    [faits + [fait] ensuite]
-  end)
+  [enfants apres] = _enfants(vue vu)
   [h("div" {class: classe .._attributs(vue)} enfants) apres]
 end
 
 ## La vue d'un écran. `actuel` est son adresse, comme ["tache" "3"], ou ()
-## pour une application qui n'en a qu'un.
-fn ecran(vue actuel) = _composant(vue {titre: false champs: 0 actuel: actuel})[0]
+## pour une application qui n'en a qu'un. `geste` est le message qui a ouvert
+## la fenêtre, s'il y en a une ; derrière elle, l'écran ne répond plus.
+fn ecran(vue actuel geste = ()) = do
+  rendu = _composant(vue {titre: false champs: 0 actuel: actuel geste: geste})[0]
+  if fenetre(vue) == None then rendu else {..rendu children: zip(vue.children rendu.children) |> map(fn([enfant fait]) =
+    if enfant.kind == "dialog" then fait else {..fait attrs: {..fait.attrs inert: true}}
+  )}
+end
+
+## La fenêtre ouverte sur cet écran.
+fn fenetre(vue) = find(unwrap_or(get(vue "children") []) fn(x) = x.kind == "dialog")
