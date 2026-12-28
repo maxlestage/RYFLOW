@@ -30,6 +30,12 @@ impl Color {
         0.2126 * part(self.red) + 0.7152 * part(self.green) + 0.0722 * part(self.blue)
     }
 
+    /// Cette couleur, avec une part de `other`, de 0 à 1.
+    fn mixed(self, other: Color, share: f64) -> Color {
+        let part = |a: u8, b: u8| (f64::from(a) + (f64::from(b) - f64::from(a)) * share).round() as u8;
+        Color::new(part(self.red, other.red), part(self.green, other.green), part(self.blue, other.blue))
+    }
+
     /// Le contraste de deux couleurs, de 1 à 21 (WCAG 2).
     pub fn contrast(self, other: Color) -> f64 {
         let (a, b) = (self.light(), other.light());
@@ -71,6 +77,9 @@ pub struct Style {
     pub radius: Option<u8>,
     /// La police.
     pub font: Font,
+    /// Ce qu'il y a derrière l'application.
+    #[serde(skip_serializing_if = "Backdrop::is_plain")]
+    pub backdrop: Backdrop,
     /// Les couleurs en clair.
     pub light: Colors,
     /// Les couleurs en sombre.
@@ -90,6 +99,23 @@ pub enum Font {
     Serif,
     /// À chasse fixe.
     Mono,
+}
+
+/// Le fond d'une application.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Backdrop {
+    /// La couleur `background`, unie.
+    #[default]
+    Plain,
+    /// De grandes formes de couleur, tirées de `accent` : ce que montre le verre.
+    Color,
+}
+
+impl Backdrop {
+    fn is_plain(&self) -> bool {
+        *self == Backdrop::Plain
+    }
 }
 
 /// Les couleurs choisies ; les autres restent celles de RYFLOW.
@@ -160,6 +186,31 @@ impl Colors {
             accent,
             on_accent: self.on_accent.unwrap_or(if self.accent.is_some() { readable } else { base.on_accent }),
         }
+    }
+}
+
+impl Palette {
+    /// Les couleurs des formes du fond : `accent` et ses deux voisines, aussi
+    /// vives que le permet la lecture du texte et des liens posés dessus.
+    pub fn tints(&self) -> [Color; 3] {
+        let Color { red, green, blue } = self.accent;
+        let hues = [self.accent, Color::new(blue, red, green), Color::new(green, blue, red)];
+        let white = Color::new(255, 255, 255);
+        let start = if self.text.contrast(white) > 4.5 { white } else { self.background };
+        // La même force pour les trois : aucune ne crie plus fort que les autres.
+        (1..=50)
+            .rev()
+            .map(|share| hues.map(|hue| start.mixed(hue, f64::from(share) / 100.0)))
+            .find(|tints| tints.iter().all(|t| self.reads_on(*t)))
+            .unwrap_or([self.background; 3])
+    }
+
+    /// Le texte, les liens et les contours se lisent-ils sur `tint`, ou au
+    /// moins aussi bien que sur le fond ?
+    fn reads_on(&self, tint: Color) -> bool {
+        [(self.text, 4.5), (self.accent, 4.5), (self.muted, 3.0)]
+            .into_iter()
+            .all(|(color, least)| color.contrast(tint) >= f64::min(least, color.contrast(self.background)))
     }
 }
 

@@ -55,6 +55,7 @@ accent = "#ffab85"
 ```
 
 - Les couleurs : `background`, `text`, `muted`, `surface`, `accent`, `on_accent`. Celles que vous n'écrivez pas restent celles de RYFLOW. Sans `on_accent`, le texte des boutons est blanc ou noir, le plus lisible.
+- `backdrop = "color"` met derrière l'application trois grandes formes de couleur, tirées de `accent` : le verre a alors quelque chose à montrer. RYFLOW choisit leur force pour que le texte et les liens restent lisibles dessus. Sans cette ligne, ou `"plain"`, le fond est uni ; il l'est aussi quand l'appareil demande moins de transparence ou plus de contraste.
 - `ryflow lint` calcule les contrastes et signale ce qui se lirait mal (WCAG 2, niveau AA).
 - Un champ `theme` dans l'état (`"system"`, `"light"` ou `"dark"`) laisse la personne choisir ; rendu par `keep`, son choix reste.
 - Quand l'appareil demande plus de contraste, les contours prennent la couleur du texte.
@@ -240,7 +241,7 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 | `[targets]` | `web`, `ios`, `android` |
 | `[permissions]` | `camera`, `microphone`, `location`, `notifications`, `photos` |
 | `[network]` | `servers` : les autres serveurs à qui l'application parle, comme `["api.exemple.fr"]`, en https |
-| `[theme]` | `radius` (0 à 32), `font` : system, rounded, serif, mono ; `[theme.light]` et `[theme.dark]` : les couleurs |
+| `[theme]` | `radius` (0 à 32), `font` : system, rounded, serif, mono, `backdrop` : plain, color ; `[theme.light]` et `[theme.dark]` : les couleurs |
 | `[dependencies]` | les paquets RYTHME, un par ligne |
 | `[build]` | `profile` : development, debug, release, release-optimized, release-small, release-performance |
 

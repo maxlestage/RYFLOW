@@ -6,3 +6,6 @@ id = "app.taches"
 name = "Tâches"
 version = "0.1.0"
 language = "fr"
+
+[theme]
+backdrop = "color"

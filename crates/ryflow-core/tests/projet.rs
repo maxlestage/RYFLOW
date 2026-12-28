@@ -60,6 +60,7 @@ fn manifeste_strict() {
     for (wrong, expected) in [
         ("[theme]\nradius = 40", "theme.radius va de 0 à 32"),
         ("[theme]\nfont = \"comic\"", "comic"),
+        ("[theme]\nbackdrop = \"photo\"", "photo"),
         ("[theme.light]\naccent = \"bleu\"", "« bleu » n'est pas une couleur"),
         ("[theme.dark]\naccent = \"#12345é\"", "n'est pas une couleur"),
         ("[theme.dark]\nacent = \"#123456\"", "acent"),
@@ -103,6 +104,17 @@ fn les_couleurs_se_lisent_bien() -> Result<(), Box<dyn std::error::Error>> {
     assert!(advice[0].contains("[theme.light] : `accent` #ffee88 se lit mal sur `background`"), "{advice:?}");
     // Le texte des boutons suit la couleur choisie.
     assert_eq!(pale.light.palette(LIGHT).on_accent.to_string(), "#000000");
+    // Le texte et les liens restent lisibles sur les formes du fond, quel que soit `accent`.
+    for accent in ["#1a56d6", "#a83c12", "#0b6b3a", "#7a1fa2", "#8a5a00"] {
+        let p = style(&format!("[theme]\nbackdrop = \"color\"\n[theme.light]\naccent = \"{accent}\""))?.light.palette(LIGHT);
+        for tint in p.tints() {
+            assert!(tint != p.background, "{accent} : une forme invisible");
+            assert!(
+                p.text.contrast(tint) >= 4.5 && p.accent.contrast(tint) >= f64::min(4.5, p.accent.contrast(p.background)),
+                "{accent} sur {tint}"
+            );
+        }
+    }
     assert_eq!(style("[theme.light]\naccent = \"#102030\"")?.light.palette(LIGHT).on_accent.to_string(), "#ffffff");
     assert_eq!(format!("{:.1}", Color::new(0, 0, 0).contrast(Color::new(255, 255, 255))), "21.0");
     Ok(())

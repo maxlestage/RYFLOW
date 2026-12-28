@@ -4,7 +4,7 @@
 //! redessine ensuite dans le navigateur avec [`LIVE`], le même rendu en
 //! RYTHME ; un test vérifie que les deux donnent la même page.
 
-use ryflow_core::{Color, DARK, Font, LIGHT, Palette, Style};
+use ryflow_core::{Backdrop, Color, DARK, Font, LIGHT, Palette, Style};
 use ryflow_ui_ir::{Document, Kind, Node, Value};
 use std::fmt::Write;
 
@@ -106,6 +106,9 @@ fn policy(servers: &[String]) -> String {
     )
 }
 
+/// Les formes du fond. Elles restent en place : c'est l'écran qui glisse dessus.
+const BACKDROP: &str = "body::before{content:\"\";position:fixed;z-index:-1;inset:0 0 auto;height:100lvh;pointer-events:none;background:radial-gradient(circle max(8rem,18vmax) at 4% 16%,var(--teinte-1) 99%,transparent),radial-gradient(circle max(10rem,24vmax) at 100% 48%,var(--teinte-2) 99%,transparent),radial-gradient(circle max(9rem,20vmax) at 16% 88%,var(--teinte-3) 99%,transparent)}\n@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){body::before{content:none}}\n";
+
 /// Les couleurs, les arrondis et la police, en CSS.
 fn colors(style: &Style) -> String {
     let font = match style.font {
@@ -114,19 +117,23 @@ fn colors(style: &Style) -> String {
         Font::Serif => "ui-serif,\"New York\",Georgia,serif",
         Font::Mono => "ui-monospace,\"SF Mono\",Menlo,Consolas,monospace",
     };
+    let colorful = style.backdrop == Backdrop::Color;
     let set = |p: &Palette, line: &str| {
         let t = p.text;
         // Un reflet blanc sous un texte clair le rendrait illisible : il reste faible.
         let shine = if t.contrast(Color { red: 255, green: 255, blue: 255 }) > 4.5 { ".5" } else { ".1" };
+        let [one, two, three] = p.tints();
+        let tints = if colorful { format!(";--teinte-1:{one};--teinte-2:{two};--teinte-3:{three}") } else { String::new() };
         format!(
-            "--fond:{};--encre:{t};--doux:{};--surface:{};--trait:rgb({} {} {}/{line});--accent:{};--sur-accent:{};--eclat:{shine}",
+            "--fond:{};--encre:{t};--doux:{};--surface:{};--trait:rgb({} {} {}/{line});--accent:{};--sur-accent:{};--eclat:{shine}{tints}",
             p.background, p.muted, p.surface, t.red, t.green, t.blue, p.accent, p.on_accent
         )
     };
     let (light, dark) = (set(&style.light.palette(LIGHT), ".16"), set(&style.dark.palette(DARK), ".2"));
     format!(
-        ":root{{{light};--coin:{};--police:{font}}}\n@media (prefers-color-scheme:dark){{:root:not([data-theme=light],:has([data-mode=light])){{{dark}}}}}\n:root[data-theme=dark],:root:has([data-mode=dark]){{{dark}}}\n",
-        style.radius.unwrap_or(32)
+        ":root{{{light};--coin:{};--police:{font}}}\n@media (prefers-color-scheme:dark){{:root:not([data-theme=light],:has([data-mode=light])){{{dark}}}}}\n:root[data-theme=dark],:root:has([data-mode=dark]){{{dark}}}\n{}",
+        style.radius.unwrap_or(32),
+        if colorful { BACKDROP } else { "" }
     )
 }
 
