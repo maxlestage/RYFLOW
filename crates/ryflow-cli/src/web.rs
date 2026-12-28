@@ -29,6 +29,7 @@ pub fn build(project: &Project, profile: Profile) -> Result<PathBuf> {
         script: &f.script,
         screens: f.screens,
         engine: profile.is_offline().then_some(f.engine.as_str()),
+        glass: f.glass.as_deref(),
     });
     let (style, servers) = (project.manifest.theme, project.manifest.network.servers.as_slice());
     for name in ["app.webmanifest", "garde.js"] {
@@ -53,7 +54,7 @@ pub fn build(project: &Project, profile: Profile) -> Result<PathBuf> {
     match &offline {
         Some(kept) => {
             let mut program = vec![kept.script.clone()];
-            program.extend(files.into_iter().flat_map(|f| [f.program, f.script, f.engine]));
+            program.extend(files.into_iter().flat_map(|f| [f.program, f.script, f.engine].into_iter().chain(f.glass)));
             offline::write(project, &program, profile == Profile::ReleasePerformance)?;
         }
         None => offline::remove(project)?,

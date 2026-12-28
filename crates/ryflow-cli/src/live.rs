@@ -2,7 +2,7 @@
 //! dans un îlot de FACILE. RYFLOW n'a pas d'autre moteur à lui.
 
 use crate::web;
-use ryflow_core::{Error, FACILE, Profile, Project, Result};
+use ryflow_core::{Backdrop, Error, FACILE, Profile, Project, Result};
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
@@ -194,6 +194,8 @@ pub struct Files {
     pub script: String,
     /// L'adresse de son moteur.
     pub engine: String,
+    /// L'adresse de ce qui courbe le fond sous le verre, s'il y en a.
+    pub glass: Option<String>,
     /// L'application a-t-elle plusieurs écrans ?
     pub screens: bool,
 }
@@ -201,6 +203,10 @@ pub struct Files {
 /// Où le script de FACILE envoie toutes ses requêtes, et ce que RYFLOW y ajoute.
 const REQUEST: &str = "const r = await fetch(url, init);";
 const DEVICE: &str = include_str!("appareil.js");
+
+/// Ce qui courbe le fond sous le verre, et ce qui montre qu'une application s'en sert.
+const GLASS: &str = include_str!("verre.js");
+const BENDING: [&str; 4] = ["\"liquid\"", "\"ultra\"", "\"vibrant\"", "refraction:"];
 
 /// Écrit ce qui rend la page vivante, et ce que la page doit en
 /// savoir ; rien pour une application qui ne réagit pas.
@@ -267,8 +273,16 @@ pub fn build(project: &Project, themes: bool, profile: Profile) -> Result<Option
         let path = folder.join(name);
         fs::write(&path, bytes).map_err(|e| Error::io(&path, e))?;
     }
+    let bends = project.manifest.theme.backdrop == Backdrop::Color && BENDING.iter().any(|m| bundle.contains(m));
+    let path = folder.join("verre.js");
+    if bends {
+        fs::write(&path, GLASS).map_err(|e| Error::io(&path, e))?;
+    } else if path.exists() {
+        fs::remove_file(&path).map_err(|e| Error::io(&path, e))?;
+    }
+    let glass = bends.then(|| address("verre.js", GLASS.as_bytes()));
     let (program, script) = (address("app.ry", program.as_bytes()), address("facile.js", script.as_bytes()));
-    Ok(Some(Files { program, script, engine, screens }))
+    Ok(Some(Files { program, script, engine, glass, screens }))
 }
 
 /// Une adresse qui change avec le contenu : le navigateur ne garde jamais un ancien fichier.

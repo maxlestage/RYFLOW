@@ -293,12 +293,20 @@ Un `choice` montre toutes ses réponses jusqu'à cinq ; au-delà, il devient un 
 | `solid` | aucun | opaque | aucun |
 
 - `reflection` : un reflet blanc. Il s'affaiblit de lui-même quand le texte est clair.
-- `refraction` : le bord disperse la lumière, bleu d'un côté, rouge de l'autre. L'image derrière n'est pas déformée : cela demandera le moteur graphique.
+- `refraction` : le bord disperse la lumière, bleu d'un côté, rouge de l'autre. Avec `backdrop = "color"`, dans une application qui réagit, il courbe aussi les formes du fond.
 - `dynamic_light` : une lumière qui se déplace avec le panneau quand l'écran défile. Un navigateur sans `animation-timeline` la montre immobile, comme un appareil qui demande moins d'animations.
 
 Sur des couleurs vives, `clear`, `ultra`, `liquid` et `vibrant` laissent passer beaucoup de couleur : pour un texte long, préférez `frosted`, `dynamic`, ou une `opacity` plus haute.
 
-Le verre est en CSS, sans programme. Si l'appareil demande moins de transparence ou plus de contraste, ou si le navigateur ne sait pas flouter, le panneau est opaque.
+### Le fond courbé
+
+Aucun style ne sait déformer dans Safari ce qui est derrière un panneau. RYFLOW connaît les formes de son fond : `_ryflow/verre.js` les redessine, courbées, sous chaque verre qui a `refraction`, dans une seule toile WebGL 2. Il n'accompagne que les applications qui s'en servent.
+
+- Il lit les formes et les couleurs dans les styles calculés : elles ne sont écrites qu'une fois.
+- La toile avance avec la page, et se redessine quand quelque chose bouge. Au repos, rien ne tourne.
+- Seul le fond se courbe. Un verre dans un autre, dans une fenêtre ou dans une rangée qui glisse garde le verre des styles, comme un appareil sans WebGL 2 ou qui demande moins de transparence ou plus de contraste.
+
+Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de transparence ou plus de contraste, ou si le navigateur ne sait pas flouter, le panneau est opaque.
 
 ## Les problèmes d'une interface
 

@@ -23,6 +23,8 @@ pub struct Live<'a> {
     pub script: &'a str,
     /// L'adresse de son moteur, pour le demander tout de suite ; rien pour attendre.
     pub engine: Option<&'a str>,
+    /// L'adresse de ce qui courbe le fond sous le verre, s'il y en a.
+    pub glass: Option<&'a str>,
     /// A-t-elle plusieurs écrans ? Leur adresse suit alors un `#`, que tout
     /// hébergement laisse au navigateur.
     pub screens: bool,
@@ -75,7 +77,8 @@ pub fn page(document: &Document, page: &Page<'_>) -> String {
             let early: String = live.engine.map_or(String::new(), |engine| {
                 [live.program, engine].map(|a| format!("\n<link rel=\"preload\" as=\"fetch\" crossorigin href=\"{}\">", escape(a))).concat()
             });
-            format!("\n<script type=\"module\" src=\"{}\"></script>{early}", escape(live.script))
+            let glass = live.glass.map_or(String::new(), |g| format!("\n<script defer src=\"{}\"></script>", escape(g)));
+            format!("\n<script type=\"module\" src=\"{}\"></script>{glass}{early}", escape(live.script))
         }
         None => String::new(),
     };

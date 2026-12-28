@@ -74,7 +74,7 @@ textes = {
 
   verre_titre: "Glass is a material, not a theme."
   verre_texte: "Eight materials, each one adjustable. And always an opaque fallback: no component requires Liquid Glass."
-  verre_note: "CSS demonstration. All these settings already work in a RYFLOW app, where the light follows scrolling. Bending the image behind the glass will come with the graphics engine, computed by the GPU."
+  verre_note: "Demonstration in CSS. All these settings already work in a RYFLOW application, where the light follows the scrolling, and where the graphics card bends the shapes of the background at the edge of the glass. Without a graphics card the glass remains, without that bend."
   verre: {
     materiau: "Material"
     flou: "Blur"

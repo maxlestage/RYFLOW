@@ -790,3 +790,29 @@ fn chaque_ligne_d_un_menu_s_essaie() -> Outcome {
     assert!(!ok && said.contains("après l'action `plus`"), "{said}");
     Ok(())
 }
+
+#[test]
+fn le_fond_se_courbe_seulement_quand_il_le_faut() -> Outcome {
+    let project = project("courbe")?;
+    let manifest = fs::read_to_string(project.join("project.ryflow"))?;
+    let manifest = manifest.lines().filter(|l| !l.trim_start().starts_with("backdrop")).collect::<Vec<_>>().join("\n");
+    for (backdrop, material, wanted) in [("color", "liquid", true), ("color", "frosted", false), ("plain", "liquid", false)] {
+        let theme = format!("[theme]\nbackdrop = \"{backdrop}\"");
+        let text = if manifest.contains("[theme]") { manifest.replacen("[theme]", &theme, 1) } else { format!("{manifest}\n\n{theme}\n") };
+        fs::write(project.join("project.ryflow"), text)?;
+        fs::write(
+            project.join("src/app.ry"),
+            format!(
+                "use ryflow/ui\nfn init() = {{n: 0}}\nfn act(etat _action _valeur) = {{n: etat.n + 1}}\nfn view(etat) = ui.glass_card({{material: \"{material}\"}} [ui.heading(\"{{etat.n}}\") ui.button(\"Plus\") |> ui.on_press(\"plus\")])\n"
+            ),
+        )?;
+        let (ok, said) = ryflow(&project, &["build"])?;
+        assert!(ok, "{said}");
+        let html = fs::read_to_string(project.join("build/web/index.html"))?;
+        let worker = fs::read_to_string(project.join("build/web/sw.js"))?;
+        assert_eq!(project.join("build/web/_ryflow/verre.js").exists(), wanted, "{backdrop} {material}");
+        assert_eq!(html.contains("<script defer src=\"_ryflow/verre.js?v="), wanted, "{backdrop} {material}");
+        assert_eq!(worker.contains("_ryflow/verre.js"), wanted && worker.contains("_ryflow/app.ry"), "{backdrop} {material}");
+    }
+    Ok(())
+}
