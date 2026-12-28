@@ -211,6 +211,16 @@ impl Writer<'_> {
                 self.container("r-scroll", n, &label);
             }
             Kind::GlassCard => self.container("r-glass", n, &more),
+            Kind::NavBar => {
+                let back = n.children.first().is_some_and(|c| c.kind == Kind::Link && c.text("icon") == "back");
+                let (left, right) = n.children.split_at(usize::from(back));
+                self.titled = true;
+                self.put(&format!("<header class=\"r-nav\"{more}>"));
+                left.iter().for_each(|c| self.node(c));
+                self.put(&format!("<h1 tabindex=\"-1\">{}</h1>", text("title")));
+                right.iter().for_each(|c| self.node(c));
+                self.put("</header>");
+            }
             Kind::TabBar => {
                 self.put(&format!("<nav class=\"r-tabs\"{more}>"));
                 n.children.iter().for_each(|c| self.node(c));

@@ -224,6 +224,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `grid` | `min`, la largeur d'une colonne au moins (40 à 1000, 160 sans rien dire), `gap`, `padding` | |
 | `scroll` | étiquette, des composants sur une ligne, que l'on fait glisser | |
 | `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200), `reflection`, `refraction`, `dynamic_light` (`true` ou `false`), `shadow` (none, soft, deep) | |
+| `nav_bar` | titre, puis au plus 4 liens, boutons ou menus : le titre de l'écran, qui reste en haut ; un premier lien d'icône `back` va à gauche | |
 | `tab_bar` | des liens : les écrans principaux, en bas ; une par écran, dans le premier composant | |
 | `heading`, `paragraph` | texte | |
 | `rich_text` | des morceaux et des liens dans une même phrase | |
@@ -363,6 +364,7 @@ Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de tra
 | UI012 | `dialog` mal placée, ou une deuxième |
 | UI013 | la valeur d'un `slider` hors de ses bornes |
 | UI014 | un `rich_text` qui contient autre chose que des morceaux et des liens, ou un morceau hors d'un `rich_text` |
+| UI015 | `nav_bar` ailleurs qu'en premier, ou qui contient autre chose que des liens, des boutons et des menus |
 
 `ryflow lint` ajoute des conseils, qui n'arrêtent rien :
 

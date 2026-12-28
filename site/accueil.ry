@@ -91,7 +91,7 @@ composants = [
   ["column" "row" "grid" "scroll" "glass_card"]
   ["heading" "paragraph" "rich_text" "span" "badge" "image" "video" "audio" "drawing"]
   ["field" "toggle" "choice" "slider"]
-  ["button" "menu" "link" "tab_bar"]
+  ["button" "menu" "link" "nav_bar" "tab_bar"]
   ["list" "table" "chart" "progress"]
   ["dialog"]
 ]

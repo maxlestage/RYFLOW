@@ -26,7 +26,8 @@ end
 
 test "chaque tâche a son écran, et une adresse inconnue le dit"
   titre = fn(adresse) = app.view({..app.init() screen: adresse}).children[0].props.text
-  assert_eq(titre(["tache" "2"]) app.init().taches[1].titre)
+  barre = app.view({..app.init() screen: ["tache" "2"]}).children[0]
+  assert_eq([barre.kind barre.props.title] ["nav_bar" app.init().taches[1].titre])
   assert_eq(titre(["tache" "99"]) titre(["ailleurs"]))
 end
 

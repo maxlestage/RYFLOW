@@ -36,6 +36,11 @@ fn glass_card(options enfants) = _contenant("glass_card" options enfants)
 ## `ui.link("Accueil" "/")`. Une par écran, dans le premier composant.
 fn tab_bar(liens) = _contenant("tab_bar" {} liens)
 
+## Le titre d'un écran, en haut, qui reste visible quand l'écran glisse ; il remplace
+## `heading`. Des liens, des boutons et des menus vont à droite, et un lien d'icône
+## "back", écrit en premier, va à gauche. Le premier composant d'un écran.
+fn nav_bar(titre actions = []) = _contenant("nav_bar" {title: titre} actions)
+
 ## Un titre.
 fn heading(texte) = _feuille("heading" {text: texte})
 

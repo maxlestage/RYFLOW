@@ -101,6 +101,15 @@ fn _composant(vue vu) = do
       [h("div" {class: "r-scroll" role: "group" "aria-label": _texte(p.label) tabindex: "0" .._attributs(vue)} enfants) apres]
     end
     "glass_card" -> _contenant("r-glass" vue vu)
+    "nav_bar" -> do
+      [enfants apres] = _enfants(vue {..vu titre: true})
+      retour = match vue.children
+        [x .._] -> x.kind == "link" and get(x.props "icon") == Some("back")
+        _ -> false
+      end
+      n = if retour then 1 else 0
+      [h("header" {class: "r-nav" .._attributs(vue)} take(enfants n) + [h("h1" {tabindex: "-1"} [_texte(p.title)])] + drop(enfants n)) apres]
+    end
     "tab_bar" -> [h("nav" {class: "r-tabs" .._attributs(vue)} vue.children |> map(fn(lien) = _lien(lien vu))) vu]
     "heading" -> [(if vu.titre then h("h2" _attributs(vue) [_texte(p.text)]) else h("h1" {tabindex: "-1" .._attributs(vue)} [_texte(p.text)])) {..vu titre: true}]
     "paragraph" -> [h("p" _attributs(vue) [_texte(p.text)]) vu]

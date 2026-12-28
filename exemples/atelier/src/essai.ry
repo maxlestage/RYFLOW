@@ -51,7 +51,7 @@ end
 
 # Ce que chaque composant doit avoir pour se dessiner.
 _besoins = {
-  column: [] row: [] grid: [] scroll: ["label"] glass_card: [] list: [] tab_bar: [] dialog: ["title"] rich_text: [] span: ["text"] heading: ["text"] paragraph: ["text"] badge: ["text"] button: ["label"]
+  column: [] row: [] grid: [] scroll: ["label"] glass_card: [] list: [] tab_bar: [] nav_bar: ["title"] dialog: ["title"] rich_text: [] span: ["text"] heading: ["text"] paragraph: ["text"] badge: ["text"] button: ["label"]
   link: ["label" "to"] image: ["source" "description"] video: ["source" "description"] audio: ["label" "source"] drawing: ["description" "width" "height" "shapes"] field: ["label"] toggle: ["label" "on"] choice: ["label" "options" "value"] slider: ["label" "value" "low" "high"] progress: ["label"] chart: ["label" "points"] table: ["label" "rows"] menu: ["label" "options"]
 }
 

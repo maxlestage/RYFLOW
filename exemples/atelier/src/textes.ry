@@ -33,7 +33,7 @@ _textes = {
     ajouter_dedans: "Ajouter dedans"
     ajouter_apres: "Ajouter après"
     annuler: "Annuler"
-    genres: [["heading" "Titre"] ["paragraph" "Texte"] ["rich_text" "Texte mis en forme"] ["span" "Morceau de texte"] ["badge" "Badge"] ["button" "Bouton"] ["link" "Lien"] ["image" "Image"] ["video" "Vidéo"] ["audio" "Son"] ["drawing" "Dessin"] ["field" "Champ"] ["toggle" "Interrupteur"] ["choice" "Choix"] ["slider" "Réglage"] ["progress" "Progression"] ["chart" "Graphique"] ["table" "Tableau"] ["menu" "Menu"] ["list" "Liste"] ["column" "Colonne"] ["row" "Ligne"] ["grid" "Grille"] ["scroll" "Rangée"] ["glass_card" "Carte de verre"] ["dialog" "Fenêtre"] ["tab_bar" "Onglets"]]
+    genres: [["nav_bar" "Barre du haut"] ["heading" "Titre"] ["paragraph" "Texte"] ["rich_text" "Texte mis en forme"] ["span" "Morceau de texte"] ["badge" "Badge"] ["button" "Bouton"] ["link" "Lien"] ["image" "Image"] ["video" "Vidéo"] ["audio" "Son"] ["drawing" "Dessin"] ["field" "Champ"] ["toggle" "Interrupteur"] ["choice" "Choix"] ["slider" "Réglage"] ["progress" "Progression"] ["chart" "Graphique"] ["table" "Tableau"] ["menu" "Menu"] ["list" "Liste"] ["column" "Colonne"] ["row" "Ligne"] ["grid" "Grille"] ["scroll" "Rangée"] ["glass_card" "Carte de verre"] ["dialog" "Fenêtre"] ["tab_bar" "Onglets"]]
     envoyer: "Envoyer le lien"
     copier: "Copier le lien"
     copiee: "Lien copié"
@@ -97,7 +97,7 @@ _textes = {
     ajouter_dedans: "Add inside"
     ajouter_apres: "Add after"
     annuler: "Undo"
-    genres: [["heading" "Heading"] ["paragraph" "Text"] ["rich_text" "Rich text"] ["span" "Piece of text"] ["badge" "Badge"] ["button" "Button"] ["link" "Link"] ["image" "Image"] ["video" "Video"] ["audio" "Sound"] ["drawing" "Drawing"] ["field" "Field"] ["toggle" "Switch"] ["choice" "Choice"] ["slider" "Slider"] ["progress" "Progress"] ["chart" "Chart"] ["table" "Table"] ["menu" "Menu"] ["list" "List"] ["column" "Column"] ["row" "Row"] ["grid" "Grid"] ["scroll" "Sliding row"] ["glass_card" "Glass card"] ["dialog" "Dialog"] ["tab_bar" "Tabs"]]
+    genres: [["nav_bar" "Top bar"] ["heading" "Heading"] ["paragraph" "Text"] ["rich_text" "Rich text"] ["span" "Piece of text"] ["badge" "Badge"] ["button" "Button"] ["link" "Link"] ["image" "Image"] ["video" "Video"] ["audio" "Sound"] ["drawing" "Drawing"] ["field" "Field"] ["toggle" "Switch"] ["choice" "Choice"] ["slider" "Slider"] ["progress" "Progress"] ["chart" "Chart"] ["table" "Table"] ["menu" "Menu"] ["list" "List"] ["column" "Column"] ["row" "Row"] ["grid" "Grid"] ["scroll" "Sliding row"] ["glass_card" "Glass card"] ["dialog" "Dialog"] ["tab_bar" "Tabs"]]
     envoyer: "Send the link"
     copier: "Copy the link"
     copiee: "Link copied"
@@ -161,7 +161,7 @@ _textes = {
     ajouter_dedans: "Añadir dentro"
     ajouter_apres: "Añadir después"
     annuler: "Deshacer"
-    genres: [["heading" "Título"] ["paragraph" "Texto"] ["rich_text" "Texto con formato"] ["span" "Trozo de texto"] ["badge" "Insignia"] ["button" "Botón"] ["link" "Enlace"] ["image" "Imagen"] ["video" "Vídeo"] ["audio" "Sonido"] ["drawing" "Dibujo"] ["field" "Campo"] ["toggle" "Interruptor"] ["choice" "Elección"] ["slider" "Ajuste"] ["progress" "Progreso"] ["chart" "Gráfico"] ["table" "Tabla"] ["menu" "Menú"] ["list" "Lista"] ["column" "Columna"] ["row" "Fila"] ["grid" "Cuadrícula"] ["scroll" "Fila deslizante"] ["glass_card" "Tarjeta de cristal"] ["dialog" "Ventana"] ["tab_bar" "Pestañas"]]
+    genres: [["nav_bar" "Barra superior"] ["heading" "Título"] ["paragraph" "Texto"] ["rich_text" "Texto con formato"] ["span" "Trozo de texto"] ["badge" "Insignia"] ["button" "Botón"] ["link" "Enlace"] ["image" "Imagen"] ["video" "Vídeo"] ["audio" "Sonido"] ["drawing" "Dibujo"] ["field" "Campo"] ["toggle" "Interruptor"] ["choice" "Elección"] ["slider" "Ajuste"] ["progress" "Progreso"] ["chart" "Gráfico"] ["table" "Tabla"] ["menu" "Menú"] ["list" "Lista"] ["column" "Columna"] ["row" "Fila"] ["grid" "Cuadrícula"] ["scroll" "Fila deslizante"] ["glass_card" "Tarjeta de cristal"] ["dialog" "Ventana"] ["tab_bar" "Pestañas"]]
     envoyer: "Enviar el enlace"
     copier: "Copiar el enlace"
     copiee: "Enlace copiado"

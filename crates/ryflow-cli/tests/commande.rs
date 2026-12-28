@@ -301,6 +301,7 @@ fn act(etat action valeur) = match action
   "fermer" -> {..etat ouverte: false}
 end
 fn view(etat) = ui.column({gap: 9} [
+  ui.nav_bar("Choix & <co>" [ui.link("Retour" "/") |> ui.icon("back") ui.button("Ok") |> ui.on_press("fermer") |> ui.icon("check") |> ui.compact() ui.menu("Plus" ["a"]) |> ui.on_change("langue")]) |> ui.named("barre")
   ui.heading("Choix")
   ui.field("Nom <b>" "\"x\" > y") |> ui.on_submit("fermer")
   ui.choice("Langue" [["fr" "Français"] ["en" "l'<English>"]] etat.langue) |> ui.on_change("langue") |> ui.named("langue")
@@ -316,7 +317,7 @@ fn view(etat) = ui.column({gap: 9} [
     same_page(&project)?;
     let html = fs::read_to_string(project.join("build/web/index.html"))?;
     // Tout ce que couvre la fenêtre est hors d'atteinte, et rien d'autre.
-    assert_eq!(html.matches(" inert>").count(), 9, "{html}");
+    assert_eq!(html.matches(" inert>").count(), 10, "{html}");
     let (ok, said) = ryflow(&project, &["lint"])?;
     assert!(ok && !said.contains("UI105"), "{said}");
     Ok(())

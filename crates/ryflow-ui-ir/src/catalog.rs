@@ -14,6 +14,8 @@ pub enum Kind {
     Scroll,
     /// Un panneau de verre, avec son repli opaque.
     GlassCard,
+    /// Le titre d'un écran et ses actions, en haut.
+    NavBar,
     /// Les écrans principaux, en bas de l'application.
     TabBar,
     /// Un titre.
@@ -164,12 +166,13 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 27] = [
+    pub const ALL: [Kind; 28] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
         Kind::Scroll,
         Kind::GlassCard,
+        Kind::NavBar,
         Kind::TabBar,
         Kind::Heading,
         Kind::Paragraph,
@@ -229,6 +232,7 @@ impl Kind {
                 events: &[],
                 children: true,
             },
+            Kind::NavBar => KindSpec { name: "nav_bar", props: const { &[needed("title", LABEL)] }, events: &[], children: true },
             Kind::TabBar => KindSpec { name: "tab_bar", props: &[], events: &[], children: true },
             Kind::Heading => leaf("heading", const { &[needed("text", LABEL)] }, &[]),
             Kind::Paragraph => leaf("paragraph", const { &[needed("text", Shape::Text { max: 10_000, empty: true })] }, &[]),

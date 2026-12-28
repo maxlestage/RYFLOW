@@ -242,6 +242,14 @@ impl Checker {
         if node.kind != Kind::RichText && node.children.iter().any(|c| c.kind == Kind::Span) {
             self.add("UI014", &place, "un ui.span, comme ui.bold, va dans ui.rich_text([..])".to_string());
         }
+        let bar = |n: &Node| n.kind == Kind::NavBar;
+        if (depth == 1 && bar(node)) || node.children.iter().skip(usize::from(depth == 1)).any(bar) {
+            self.add("UI015", &place, "une nav_bar est le premier composant de l'écran, dans son ui.column".to_string());
+        }
+        if bar(node) && (node.children.len() > 4 || node.children.iter().any(|c| !matches!(c.kind, Kind::Button | Kind::Link | Kind::Menu)))
+        {
+            self.add("UI015", &place, "une nav_bar contient au plus 4 boutons, liens ou menus".to_string());
+        }
         if node.kind == Kind::Dialog && (depth != 2 || std::mem::replace(&mut self.dialogs, true)) {
             self.add("UI012", &place, "une seule fenêtre dialog à la fois, directement dans le premier composant de l'écran".to_string());
         }

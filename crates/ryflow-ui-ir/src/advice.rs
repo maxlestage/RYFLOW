@@ -6,7 +6,7 @@ pub(crate) fn advice(root: &Node) -> Vec<Problem> {
     let mut found = Advisor::default();
     found.node(root, root.kind.spec().name.to_string(), false);
     if !found.titled {
-        let message = "aucun titre : un lecteur d'écran s'en sert pour se repérer, ajoutez ui.heading".to_string();
+        let message = "aucun titre : un lecteur d'écran s'en sert pour se repérer, ajoutez ui.heading ou ui.nav_bar".to_string();
         found.advice.insert(0, Problem { code: "UI101", place: String::new(), message });
     }
     found.advice
@@ -30,7 +30,7 @@ impl<'a> Advisor<'a> {
 
     fn node(&mut self, n: &'a Node, place: String, in_glass: bool) {
         match n.kind {
-            Kind::Heading => self.titled = true,
+            Kind::Heading | Kind::NavBar => self.titled = true,
             Kind::Button if n.events.is_empty() => {
                 self.add("UI102", &place, "ce bouton ne lance rien : ajoutez |> ui.on_press(\"action\")".to_string());
             }

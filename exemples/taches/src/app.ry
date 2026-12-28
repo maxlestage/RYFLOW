@@ -113,15 +113,16 @@ fn _liste(etat) = do
 end
 
 fn _detail(etat x) = ui.column({gap: 16} [
-  ui.heading(_nom(x))
+  ui.nav_bar(_nom(x) [
+    ui.link(t.liste "/") |> ui.icon("back") |> ui.compact()
+    ui.button(t.supprimer) |> ui.icon("trash") |> ui.compact() |> ui.on_press("effacer" x.id) |> ui.named("supprimer")
+  ])
   ui.glass_card({gap: 12} [
     ui.field(t.nom x.titre) |> ui.on_change("renommer" x.id)
     ui.field(t.jour _de(x "jour")) |> ui.kind("date") |> ui.on_change("dater" x.id) |> ui.named("jour")
     ui.field(t.note _de(x "note")) |> ui.kind("long") |> ui.hint(t.note_aide) |> ui.on_change("noter" x.id) |> ui.named("note")
     ui.toggle(t.faite x.faite) |> ui.on_change("cocher" x.id)
   ])
-  ui.link(t.liste "/" "main")
-  ui.button(t.supprimer "quiet") |> ui.on_press("effacer" x.id) |> ui.named("supprimer")
   _barre()
   ..(if etat.efface != x.id then [] else [
     ui.dialog(t.sur [
