@@ -44,6 +44,16 @@ test "une idée se demande au serveur, puis s'ajoute une seule fois"
   assert(app.act(attend "recues" Err("network")).avis != "")
 end
 
+test "la liste s'envoie en texte, ou se copie"
+  etat = app.act(app.init() "cocher" [1 true])
+  demande = net.asked(app.act(etat "partager" ()))[0]
+  lignes = split(demande.body.text "\n")
+  assert_eq([demande.method len(lignes) starts_with(lignes[0] "✓") starts_with(lignes[1] "✓")] ["share" 2 true false])
+  assert_eq(app.act(etat "partagee" Err("cancelled")) etat)
+  assert_eq(net.asked(app.act(etat "partagee" Err("unavailable")))[0].body.text demande.body.text)
+  assert(app.act(etat "copiee" Ok(true)).avis != app.act(etat "copiee" Err("unavailable")).avis)
+end
+
 test "les couleurs choisies se gardent"
   etat = app.act(app.init() "couleurs" "dark")
   assert_eq(etat.theme "dark")

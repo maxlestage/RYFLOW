@@ -2,6 +2,7 @@
 
 use ryflow/ui
 use ryflow/net
+use ryflow/device
 use textes
 
 t = textes.t
@@ -38,6 +39,13 @@ fn act(etat action valeur) = match action
     end
     Err(_) -> {..etat attend: false avis: t.panne}
   end
+  # Le menu Partager de l'appareil ; s'il n'en a pas, la liste est copiée.
+  "partager" -> net.with({..etat avis: ""} [device.share({title: t.titre text: _ecrite(etat)} "partagee")])
+  "partagee" -> match valeur
+    Err("unavailable") -> net.with(etat [device.copy(_ecrite(etat) "copiee")])
+    _ -> etat
+  end
+  "copiee" -> {..etat avis: if is_ok(valeur) then t.copiee else t.pas_copiee}
   # Une fenêtre s'ouvre parce que `view` la donne : ici, tant que `efface` a un numéro.
   "effacer" -> {..etat efface: valeur}
   "garder" -> {..etat efface: ()}
@@ -56,6 +64,9 @@ fn _reste(n) = replace(t.reste[min(n 2)] "\{n\}" "{n}")
 fn _barre() = ui.tab_bar([ui.link(t.titre "/") ui.link(t.apropos "/apropos")])
 
 fn _nom(x) = if trim(x.titre) == "" then t.sans_nom else x.titre
+
+# La liste en texte, pour l'envoyer à quelqu'un.
+fn _ecrite(etat) = join(etat.taches |> map(fn(x) = (if x.faite then "✓ " else "– ") + _nom(x)) "\n")
 
 # Une tâche gardée par une version plus ancienne n'a ni jour ni note.
 fn _de(x champ) = unwrap_or(get(x champ) "")
@@ -88,6 +99,7 @@ fn _liste(etat) = do
     ..(if etat.avis == "" then [] else [ui.paragraph(etat.avis)])
     ui.toggle(t.restantes etat.masquer) |> ui.on_change("masquer")
     ..(if visibles == [] then [ui.paragraph(t.vide)] else visibles |> map(_tache))
+    ..(if etat.taches == [] then [] else [ui.button(t.envoyer "quiet") |> ui.on_press("partager") |> ui.named("envoyer")])
     _barre()
   ])
 end
