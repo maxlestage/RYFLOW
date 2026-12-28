@@ -256,7 +256,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `chart` | étiquette, `[["Lundi" 12] ["Mardi" 8]]` : des nombres positifs, en barres | |
 | `video` | adresse, description, puis au choix `ui.poster` et `ui.ratio` ; elle ne part jamais seule | |
 | `audio` | étiquette, adresse ; en MP3, que tous les appareils lisent | |
-| `drawing` | description, largeur, hauteur, des formes : `ui.disc`, `ui.box`, `ui.stroke`, `ui.polygon` | |
+| `drawing` | description, largeur, hauteur, des formes : `ui.disc`, `ui.box`, `ui.stroke`, `ui.curve`, `ui.polygon`, `ui.blob` | |
 | `table` | étiquette, `[["Équipe" "Points"] ["Rouge" 12]]` : la première ligne nomme les colonnes ; plus large que l'écran, il glisse seul sur le côté | |
 | `menu` | étiquette, des actions (`"Copier"` ou `["copier" "Copier"]`) ; `"quiet"`, `disabled` ; `act` reçoit celle que l'on a touchée | `on_change` |
 | `popover` | étiquette, des composants : un bouton discret les montre par-dessus l'écran ; toucher à côté les referme | |
@@ -308,13 +308,14 @@ ui.tab_bar([ui.link("Accueil" "/") |> ui.icon("home") ui.link("Réglages" "/regl
 
 ```rythme
 ui.drawing("Un soleil sur la mer" 200 120 [
+  ui.box(0 0 200 80 ui.fade("#8ec5ff" "#fff3d6"))
   ui.disc(100 60 30 "#ffaa00")
   ui.box(0 80 200 40)
-  ui.stroke([[0 80] [50 74] [100 80]] "text" 3)
+  ui.curve([[0 80] [50 74] [100 80] [150 74] [200 80]] "text" 3)
 ])
 ```
 
-`x` va vers la droite et `y` vers le bas, dans la largeur et la hauteur que l'on donne ; le dessin prend ensuite toute la place, net à toutes les tailles. Les couleurs `text`, `soft`, `accent`, `success`, `warning` et `danger` suivent le thème, clair ou sombre ; une autre s'écrit `"#ff8800"`. Une forme recouvre celles d'avant.
+`x` va vers la droite et `y` vers le bas, dans la largeur et la hauteur que l'on donne ; le dessin prend ensuite toute la place, net à toutes les tailles. Les couleurs `text`, `soft`, `accent`, `success`, `warning` et `danger` suivent le thème, clair ou sombre ; une autre s'écrit `"#ff8800"`. Une forme recouvre celles d'avant. `ui.curve` et `ui.blob` passent par les points sans faire de coin, et `ui.fade` remplit une forme avec deux couleurs, vers le bas ou vers la droite (`"right"`).
 
 ### Une fenêtre
 

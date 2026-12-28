@@ -141,6 +141,16 @@ fn shapes(all: &[Value]) -> Result<(), String> {
         let hex = |t: &str| t.len() == 7 && t.starts_with('#') && t[1..].chars().all(|c| c.is_ascii_hexdigit());
         v.as_text().is_some_and(|t| INKS.contains(&t) || hex(t))
     };
+    // Un dégradé remplit une forme ; un trait garde une seule couleur.
+    let fill = |v: &Value| match v {
+        Value::List(parts) => match &parts[..] {
+            [Value::Text(kind), from, to, Value::Text(way)] => {
+                kind == "fade" && ink(from) && ink(to) && (way == "down" || way == "right")
+            }
+            _ => false,
+        },
+        _ => ink(v),
+    };
     let points = |v: &Value| {
         let two = |p: &Value| matches!(p, Value::List(xy) if xy.len() == 2 && xy.iter().all(place));
         matches!(v, Value::List(all) if (2..=5000).contains(&all.len()) && all.iter().all(two))
@@ -148,19 +158,19 @@ fn shapes(all: &[Value]) -> Result<(), String> {
     for shape in all {
         let good = match shape {
             Value::List(parts) => match &parts[..] {
-                [Value::Text(kind), x, y, radius, color] if kind == "disc" => place(x) && place(y) && size(radius) && ink(color),
+                [Value::Text(kind), x, y, radius, color] if kind == "disc" => place(x) && place(y) && size(radius) && fill(color),
                 [Value::Text(kind), x, y, width, height, color] if kind == "box" => {
-                    place(x) && place(y) && size(width) && size(height) && ink(color)
+                    place(x) && place(y) && size(width) && size(height) && fill(color)
                 }
-                [Value::Text(kind), all, width, color] if kind == "stroke" => points(all) && size(width) && ink(color),
-                [Value::Text(kind), all, color] if kind == "polygon" => points(all) && ink(color),
+                [Value::Text(kind), all, width, color] if kind == "stroke" || kind == "curve" => points(all) && size(width) && ink(color),
+                [Value::Text(kind), all, color] if kind == "polygon" || kind == "blob" => points(all) && fill(color),
                 _ => false,
             },
             _ => false,
         };
         if !good {
             let said: String = shape.to_rythme().chars().take(80).collect();
-            return Err(format!("des formes faites avec ui.disc, ui.box, ui.stroke ou ui.polygon, et non {said}"));
+            return Err(format!("des formes faites avec ui.disc, ui.box, ui.stroke, ui.curve, ui.polygon ou ui.blob, et non {said}"));
         }
     }
     Ok(())

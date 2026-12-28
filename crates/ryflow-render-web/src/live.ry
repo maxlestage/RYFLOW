@@ -162,7 +162,7 @@ fn _composant(vue vu) = do
     "menu" -> _menu(vue {..vu champs: vu.champs + 1})
     "chart" -> [_barres(vue) vu]
     "table" -> [_tableau(vue) vu]
-    "drawing" -> [_dessin(vue) vu]
+    "drawing" -> _dessin(vue {..vu champs: vu.champs + 1})
     "progress" -> [_progres(vue) vu]
     "list" -> do
       [enfants apres] = _enfants(vue vu)
@@ -287,15 +287,50 @@ fn _couleur(nom) = match nom
   _ -> if _trouve(nom "^#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]$") then nom else "none"
 end
 
-fn _forme(forme) = match forme
-  ["disc" x y r c] -> h("circle" {cx: _centieme(x) cy: _centieme(y) r: _centieme(r) style: "fill:{_couleur(c)}"} [])
-  ["box" x y l a c] -> h("rect" {x: _centieme(x) y: _centieme(y) width: _centieme(l) height: _centieme(a) style: "fill:{_couleur(c)}"} [])
-  ["stroke" points large c] -> h("polyline" {points: _points(points) "stroke-width": _centieme(large) style: "stroke:{_couleur(c)}"} [])
-  ["polygon" points c] -> h("polygon" {points: _points(points) style: "fill:{_couleur(c)}"} [])
-  _ -> ""
+# Une ligne souple par ces points, fermée ou non. Entre deux points, elle part et
+# arrive dans la direction de leurs voisins.
+fn _souple(points ferme) = do
+  n = len(points)
+  au = fn(i) = points[if ferme then (i + n) % n else max([0 min([i n - 1])])]
+  paire = fn(x y) = "{_centieme(x)},{_centieme(y)}"
+  arcs = (0..(if ferme then n - 1 else n - 2)) |> map(fn(i) = do
+    [[ax ay] [bx by] [cx cy] [dx dy]] = [au(i - 1) au(i) au(i + 1) au(i + 2)]
+    " C{paire(bx + (cx - ax) / 6 by + (cy - ay) / 6)} {paire(cx - (dx - bx) / 6 cy - (dy - by) / 6)} {paire(cx cy)}"
+  end)
+  [x y] = points[0]
+  "M{paire(x y)}{join(arcs "")}{if ferme then "Z" else ""}"
 end
 
-fn _dessin(vue) = h("svg" {class: "r-drawing" viewBox: "0 0 {_centieme(vue.props.width)} {_centieme(vue.props.height)}" role: "img" "aria-label": _texte(vue.props.description) .._attributs(vue)} vue.props.shapes |> map(_forme))
+# La couleur d'une forme, et le dégradé qu'elle demande.
+fn _teinte(couleur nom) = match couleur
+  ["fade" de vers sens] -> [
+    "url(" + "#" + nom + ")"
+    [h("linearGradient" {id: nom x2: if sens == "right" then 1 else 0 y2: if sens == "right" then 0 else 1} [
+      h("stop" {offset: 0 style: "stop-color:{_couleur(de)}"} [])
+      h("stop" {offset: 1 style: "stop-color:{_couleur(vers)}"} [])
+    ])]
+  ]
+  _ -> [_couleur(couleur) []]
+end
+
+fn _forme(forme nom) = do
+  [couleur degrade] = _teinte(unwrap(last(forme)) nom)
+  degrade + [match forme
+    ["disc" x y r _] -> h("circle" {cx: _centieme(x) cy: _centieme(y) r: _centieme(r) style: "fill:{couleur}"} [])
+    ["box" x y l a _] -> h("rect" {x: _centieme(x) y: _centieme(y) width: _centieme(l) height: _centieme(a) style: "fill:{couleur}"} [])
+    ["stroke" points large _] -> h("polyline" {points: _points(points) "stroke-width": _centieme(large) style: "stroke:{couleur}"} [])
+    ["curve" points large _] -> h("path" {class: "r-trait" d: _souple(points false) "stroke-width": _centieme(large) style: "stroke:{couleur}"} [])
+    ["polygon" points _] -> h("polygon" {points: _points(points) style: "fill:{couleur}"} [])
+    ["blob" points _] -> h("path" {d: _souple(points true) style: "fill:{couleur}"} [])
+    _ -> ""
+  end]
+end
+
+fn _dessin(vue vu) = do
+  nom = unwrap_or(get(vue "id") "champ_{vu.champs}")
+  formes = enumerate(vue.props.shapes) |> flat_map(fn([i forme]) = _forme(forme "{nom}_d{i}"))
+  [h("svg" {class: "r-drawing" viewBox: "0 0 {_centieme(vue.props.width)} {_centieme(vue.props.height)}" role: "img" "aria-label": _texte(vue.props.description) .._attributs(vue)} formes) vu]
+end
 
 fn _avatar(vue) = do
   p = vue.props

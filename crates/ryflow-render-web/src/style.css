@@ -150,7 +150,7 @@ input[type=range][type=range][type=range]{appearance:none;-webkit-appearance:non
 .r-table tbody tr:last-child>*{border-bottom:0}
 .r-table .r-nombre{font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
 .r-drawing{display:block;width:100%;height:auto;max-height:80svh}
-.r-drawing polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.r-drawing :is(polyline,.r-trait){fill:none;stroke-linecap:round;stroke-linejoin:round}
 @media (forced-colors:active){.r-drawing{forced-color-adjust:none}}
 [data-icon]:is(button,a)::before{content:"";flex:none;display:inline-block;width:1.25em;height:1.25em;margin-inline-end:.5em;vertical-align:-.28em;background:currentColor;-webkit-mask:var(--icone) center/contain no-repeat;mask:var(--icone) center/contain no-repeat}
 .r-menu>button[data-icon]::before{margin-inline-end:0}

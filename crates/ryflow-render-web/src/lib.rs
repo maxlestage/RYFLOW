@@ -132,6 +132,38 @@ fn corners(points: &Value) -> String {
     pairs.map(|xy| xy.iter().map(|n| round(n).to_string()).collect::<Vec<_>>().join(",")).collect::<Vec<_>>().join(" ")
 }
 
+/// Une ligne souple par ces points, fermée ou non. Entre deux points, elle part et
+/// arrive dans la direction de leurs voisins.
+fn smooth(points: &Value, closed: bool) -> String {
+    let Value::List(all) = points else { return String::new() };
+    let number = |v: Option<&Value>| v.and_then(Value::as_number).unwrap_or_default();
+    let all: Vec<[f64; 2]> =
+        all.iter().filter_map(|p| if let Value::List(xy) = p { Some([number(xy.first()), number(xy.get(1))]) } else { None }).collect();
+    let count = all.len();
+    let at = |i: usize| all[if closed { i % count } else { i.min(count - 1) }];
+    let pair = |[x, y]: [f64; 2]| format!("{},{}", round(&x.into()), round(&y.into()));
+    let mut path = all.first().map_or(String::new(), |p| format!("M{}", pair(*p)));
+    for i in 0..if closed { count } else { count.saturating_sub(1) } {
+        let before = if i > 0 {
+            at(i - 1)
+        } else if closed {
+            at(count - 1)
+        } else {
+            at(0)
+        };
+        let (from, to, after) = (at(i), at(i + 1), at(i + 2));
+        let near = |k: usize| from[k] + (to[k] - before[k]) / 6.0;
+        let far = |k: usize| to[k] - (after[k] - from[k]) / 6.0;
+        path.push_str(&format!(" C{} {} {}", pair([near(0), near(1)]), pair([far(0), far(1)]), pair(to)));
+    }
+    if closed { path + "Z" } else { path }
+}
+
+/// Une couleur du thème, ou celle qui est écrite.
+fn ink(color: &Value) -> &str {
+    color.as_text().map_or("", |name| INKS.iter().find(|(ink, _)| *ink == name).map_or(name, |(_, css)| css))
+}
+
 /// Les formes du fond. Elles restent en place : c'est l'écran qui glisse dessus.
 const BACKDROP: &str = "body::before{content:\"\";position:fixed;z-index:-1;inset:0 0 auto;height:100lvh;pointer-events:none;background:radial-gradient(circle max(8rem,18vmax) at 4% 16%,var(--teinte-1) 99%,transparent),radial-gradient(circle max(10rem,24vmax) at 100% 48%,var(--teinte-2) 99%,transparent),radial-gradient(circle max(9rem,20vmax) at 16% 88%,var(--teinte-3) 99%,transparent)}\n@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){body::before{content:none}}\n";
 
@@ -433,11 +465,26 @@ impl Writer<'_> {
             side("height"),
             escape(n.text("description"))
         ));
+        let name = self.name(n);
         let Some(Value::List(shapes)) = n.props.get("shapes") else { return self.put("</svg>") };
-        for shape in shapes {
+        for (i, shape) in shapes.iter().enumerate() {
             let Value::List(parts) = shape else { continue };
             let [Value::Text(kind), rest @ .., color] = &parts[..] else { continue };
-            let color = color.as_text().map_or("", |name| INKS.iter().find(|(ink, _)| *ink == name).map_or(name, |(_, css)| css));
+            let mut fade = String::new();
+            let color = match color {
+                Value::List(parts) => {
+                    let [_, from, to, way] = &parts[..] else { continue };
+                    let (x, y) = if way.as_text() == Some("right") { (1, 0) } else { (0, 1) };
+                    fade = format!(
+                        "<linearGradient id=\"{name}_d{i}\" x2=\"{x}\" y2=\"{y}\"><stop offset=\"0\" style=\"stop-color:{}\"></stop><stop offset=\"1\" style=\"stop-color:{}\"></stop></linearGradient>",
+                        ink(from),
+                        ink(to)
+                    );
+                    format!("url(#{name}_d{i})")
+                }
+                _ => ink(color).to_string(),
+            };
+            self.put(&fade);
             self.put(&match (kind.as_str(), rest) {
                 ("disc", [x, y, r]) => {
                     format!("<circle cx=\"{}\" cy=\"{}\" r=\"{}\" style=\"fill:{color}\"></circle>", round(x), round(y), round(r))
@@ -454,6 +501,12 @@ impl Writer<'_> {
                     corners(points),
                     round(width)
                 ),
+                ("curve", [points, width]) => format!(
+                    "<path class=\"r-trait\" d=\"{}\" stroke-width=\"{}\" style=\"stroke:{color}\"></path>",
+                    smooth(points, false),
+                    round(width)
+                ),
+                ("blob", [points]) => format!("<path d=\"{}\" style=\"fill:{color}\"></path>", smooth(points, true)),
                 ("polygon", [points]) => format!("<polygon points=\"{}\" style=\"fill:{color}\"></polygon>", corners(points)),
                 _ => continue,
             });

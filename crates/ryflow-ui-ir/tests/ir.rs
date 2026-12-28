@@ -37,6 +37,14 @@ fn chaque_probleme_a_son_code() {
         (r#"{"kind":"drawing","props":{"description":"a","width":9,"height":9,"shapes":[["disc",1,1,-1,"accent"]]}}"#, "UI004"),
         (r#"{"kind":"drawing","props":{"description":"a","width":9,"height":9,"shapes":[["disc",1,1,1,"red;}"]]}}"#, "UI004"),
         (r#"{"kind":"drawing","props":{"description":"a","width":9,"height":9,"shapes":[["polygon",[[1,1],[2]],"text"]]}}"#, "UI004"),
+        (
+            r#"{"kind":"drawing","props":{"description":"a","width":9,"height":9,"shapes":[["blob",[[1,1],[2,2]],["fade","accent","red","down"]]]}}"#,
+            "UI004",
+        ),
+        (
+            r#"{"kind":"drawing","props":{"description":"a","width":9,"height":9,"shapes":[["curve",[[1,1],[2,2]],1,["fade","accent","text","down"]]]}}"#,
+            "UI004",
+        ),
         (r#"{"kind":"drawing","props":{"description":"a","width":9,"height":0,"shapes":[]}}"#, "UI004"),
         (r#"{"kind":"image","props":{"source":"data:image/svg+xml;base64,AAAA","description":""}}"#, "UI004"),
         (r#"{"kind":"image","props":{"source":"data:image/jpeg;base64,A\"B","description":""}}"#, "UI004"),

@@ -168,6 +168,16 @@ fn stroke(points couleur = "text" epaisseur = 2) = ["stroke" points epaisseur co
 ## Une forme pleine dont ces points sont les coins.
 fn polygon(points couleur = "accent") = ["polygon" points couleur]
 
+## Une ligne souple qui passe par ces points.
+fn curve(points couleur = "text" epaisseur = 2) = ["curve" points epaisseur couleur]
+
+## Une forme pleine, sans aucun coin, qui passe par ces points.
+fn blob(points couleur = "accent") = ["blob" points couleur]
+
+## Une couleur qui passe de l'une à l'autre, vers le bas ou vers la droite, pour
+## remplir une forme : `ui.box(0 0 200 80 ui.fade("#8ec5ff" "#ffffff"))`.
+fn fade(de vers sens = "down") = ["fade" de vers sens]
+
 ## Des textes et des nombres en lignes : `[["Équipe" "Points"] ["Rouge" 12]]`.
 ## La première ligne nomme les colonnes, et la première colonne nomme les lignes.
 fn table(etiquette lignes) = _feuille("table" {label: etiquette rows: lignes})
