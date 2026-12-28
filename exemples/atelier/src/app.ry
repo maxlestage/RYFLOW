@@ -23,17 +23,20 @@ fn _changer(etat id fait) = {..etat projets: etat.projets |> map(fn(x) = if x.id
 # Un clavier d'iPhone met des guillemets courbes, que RYTHME ne connaît pas.
 fn _propre(ecrit) = replace(replace(ecrit "“" "\"") "”" "\"")
 
+# Ce que l'application a gardé, en RYTHME.
+fn _garde(projet) = unwrap_or(get(projet "garde") "\{\}")
+
 # --- L'essai -----------------------------------------------------------------
 
 # Un pas de l'application essayée. Un geste fait pendant un pas attend son tour.
 fn _avancer(etat geste) = if etat.marche.occupe then {..etat marche: {..etat.marche file: etat.marche.file + [geste]}} else do
   m = etat.marche
   net.with({..etat marche: {..m occupe: true} tour: etat.tour + 1} [
-    code.execute(essai.programme(m.code m.etat geste) "pas" etat.tour + 1)
+    code.execute(essai.programme(m.code m.etat geste m.garde) "pas" etat.tour + 1)
   ])
 end
 
-fn _commencer(etat projet reste) = _avancer({..etat marche: {essai: etat.tour id: projet.id code: projet.code etat: "()" vue: () ecran: reste faute: () occupe: false file: []}} ["debut" reste])
+fn _commencer(etat projet reste) = _avancer({..etat marche: {essai: etat.tour id: projet.id code: projet.code garde: _garde(projet) etat: "()" vue: () ecran: reste faute: () occupe: false file: []}} ["debut" reste])
 
 fn enter(etat) = match etat.screen
   ["essai" id ..reste] -> match _projet(etat id)
@@ -63,12 +66,14 @@ fn _pas(etat resultat) = match resultat
         occupe: false
         file: etat.marche.file + (autres |> map(fn(d) = essai.reponse(d.action d.value Err("forbidden"))))
       }
+      # Ce que son `keep` rend revient à l'essai suivant.
+      tenu = if pas.garde == () or pas.garde == _garde(unwrap_or(_projet(etat m.id) {})) then etat else _changer(etat m.id fn(x) = {..x garde: pas.garde})
       plus_tard = attentes |> map(fn(d) = time.later(d.body "tic" [m.essai d.action d.value]))
       suite = match m.file
-        [geste ..file] -> _avancer({..etat marche: {..m file: file}} geste)
+        [geste ..file] -> _avancer({..tenu marche: {..m file: file}} geste)
         [] -> do
           ecran = if pas.ecran == () then m.ecran else pas.ecran |> map(fn(x) = "{x}")
-          {..etat marche: {..m vue: pas.vue ecran: ecran} screen: ["essai" "{m.id}"] + ecran}
+          {..tenu marche: {..m vue: pas.vue ecran: ecran} screen: ["essai" "{m.id}"] + ecran}
         end
       end
       net.with(net.state(suite) net.asked(suite) + plus_tard)
@@ -147,6 +152,7 @@ fn act(etat action valeur) = match action
   "effacer" -> {..etat efface: valeur}
   "garder" -> {..etat efface: ()}
   "supprimer" -> {..etat screen: [] efface: () projets: etat.projets |> filter(fn(x) = x.id != valeur)}
+  "oublier" -> _changer(etat valeur fn(x) = {..x garde: "\{\}"})
   "couleurs" -> {..etat theme: valeur}
   # Un geste dans l'application essayée, puis la réponse de son code.
   "jouer" -> if etat.marche == () then etat else _avancer({..etat marche: {..etat.marche vue: essai.deviner(etat.marche.vue valeur)}} essai.geste(valeur))
@@ -246,6 +252,7 @@ fn _editeur(etat projet) = ui.column({gap: 16} [
   ui.field(t.nom projet.nom) |> ui.on_change("nommer" projet.id) |> ui.named("nom")
   ui.link(t.partager "/partager/{projet.id}" "quiet")
   ui.link(t.liste "/" "quiet")
+  ..(if _garde(projet) == "\{\}" then [] else [ui.button(t.oublier "quiet") |> ui.on_press("oublier" projet.id) |> ui.named("oublier")])
   ui.button(t.supprimer "quiet") |> ui.on_press("effacer" projet.id) |> ui.named("supprimer")
   ..(if etat.efface != projet.id then [] else [
     ui.dialog(t.sur [

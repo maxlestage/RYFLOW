@@ -10,7 +10,7 @@ _cree = _faire(app.init() [["creer" "compteur"]])
 
 fn _ecran(props = {}) = {kind: "column" props: props events: {} children: []}
 
-fn _sortie(etat ecran vue demandes = []) = "bonjour\n@atelier {to_json({etat: etat ecran: ecran vue: vue demandes: demandes})}\n"
+fn _sortie(etat ecran vue demandes = [] garde = ()) = "bonjour\n@atelier {to_json({etat: etat ecran: ecran vue: vue demandes: demandes garde: garde})}\n"
 
 test "un modèle devient une application, et s'ouvre"
   assert_eq(_cree.projets |> map(fn(x) = x.nom) [modeles.tous[0].nom])
@@ -54,6 +54,16 @@ test "l'essai peut attendre, mais pas parler à un serveur"
   assert_eq(app.act(libre "tic" [[-1 "tic" ()] 50.5]) libre)
 end
 
+test "ce que l'application garde revient à l'essai suivant"
+  etat = net.state(app.enter({.._cree screen: ["essai" "1"]}))
+  tenu = net.state(app.act(etat "pas" [etat.tour Ok(_sortie("\{total: 4\}" () _ecran() [] "\{total: 4\}"))]))
+  assert_eq(app.keep(tenu).projets[0].garde "\{total: 4\}")
+  sorti = net.state(app.enter({..tenu screen: []}))
+  encore = app.enter({..sorti screen: ["essai" "1"]})
+  assert(contains(net.asked(encore)[0].body "_revenu(_rendu(_un) \{total: 4\})"))
+  assert_eq(_faire(sorti [["oublier" 1]]).projets[0].garde "\{\}")
+end
+
 test "une erreur se montre avec sa ligne, et le code corrigé repart"
   etat = net.state(app.enter({.._cree screen: ["essai" "1"]}))
   faux = net.state(app.act(etat "pas" [etat.tour Err({message: "non" line: 3})]))
@@ -81,7 +91,7 @@ end
 
 test "l'écran se change sans écrire, et s'annule"
   avant = _cree.projets[0].code
-  de = 11
+  de = 13
   assert_eq(find_index(lines(avant) fn(l) = starts_with(trim(l) "ui.heading")) Some(de))
   change = _faire(_cree [["choisir" de] ["renommer" [[1 de] "A"]] ["renommer" [[1 de] "Ab"]]])
   assert(contains(change.projets[0].code "ui.heading(\"Ab\")"))
