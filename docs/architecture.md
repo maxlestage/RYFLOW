@@ -237,7 +237,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `progress` | étiquette, de 0 à 1 ; sans ce nombre, une attente dont on ignore la fin | |
 | `chart` | étiquette, `[["Lundi" 12] ["Mardi" 8]]` : des nombres positifs, en barres | |
 | `video` | adresse, description, puis au choix `ui.poster` et `ui.ratio` ; elle ne part jamais seule | |
-| `audio` | étiquette, adresse | |
+| `audio` | étiquette, adresse ; en MP3, que tous les appareils lisent | |
 | `table` | étiquette, `[["Équipe" "Points"] ["Rouge" 12]]` : la première ligne nomme les colonnes ; plus large que l'écran, il glisse seul sur le côté | |
 | `menu` | étiquette, des actions (`"Copier"` ou `["copier" "Copier"]`) ; `"quiet"`, `disabled` ; `act` reçoit celle que l'on a touchée | `on_change` |
 | `list` | des composants, séparés par un trait | |

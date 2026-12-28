@@ -101,7 +101,7 @@ end
 
 for code in ["fr" "en" "es"] do
   construire("exemple" "taches" ["assets/idees-{code}.json"] code)
-  construire("atelier" "atelier" ["assets/exemple.mp4" "assets/exemple.webp" "assets/exemple.m4a"] code)
+  construire("atelier" "atelier" ["assets/exemple.mp4" "assets/exemple.webp" "assets/exemple.mp3"] code)
   construire("verre" "verre" [] code)
 end
 
