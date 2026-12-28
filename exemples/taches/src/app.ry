@@ -21,6 +21,14 @@ fn act(etat action valeur) = match action
     [id titre] = valeur
     {..etat taches: etat.taches |> map(fn(x) = if x.id == id then {..x titre: take(titre 120)} else x)}
   end
+  "dater" -> do
+    [id jour] = valeur
+    {..etat taches: etat.taches |> map(fn(x) = if x.id == id then {..x jour: jour} else x)}
+  end
+  "noter" -> do
+    [id note] = valeur
+    {..etat taches: etat.taches |> map(fn(x) = if x.id == id then {..x note: take(note 2000)} else x)}
+  end
   # Une idée vient du serveur : on la demande, et la réponse revient à "recues".
   "idee" -> if etat.attend then etat else net.with({..etat attend: true avis: ""} [net.load(t.idees "recues")])
   "recues" -> match valeur
@@ -49,8 +57,18 @@ fn _barre() = ui.tab_bar([ui.link(t.titre "/") ui.link(t.apropos "/apropos")])
 
 fn _nom(x) = if trim(x.titre) == "" then t.sans_nom else x.titre
 
+# Une tâche gardée par une version plus ancienne n'a ni jour ni note.
+fn _de(x champ) = unwrap_or(get(x champ) "")
+
+# "2026-12-31" devient 31/12/2026, ou reste tel quel en anglais.
+fn _date(jour) = match split(jour "-")
+  [annee mois j] -> replace(replace(replace(t.date "\{a\}" annee) "\{m\}" mois) "\{j\}" j)
+  _ -> jour
+end
+
 fn _tache(x) = ui.glass_card({material: "liquid" gap: 8 padding: 14 radius: 24} [
   ui.toggle(_nom(x) x.faite) |> ui.on_change("cocher" x.id)
+  ..(if _de(x "jour") == "" then [] else [ui.paragraph(replace(t.pour "\{date\}" _date(_de(x "jour"))))])
   ui.link(replace(t.detail "\{titre\}" _nom(x)) "/tache/{x.id}" "quiet")
 ])
 
@@ -78,6 +96,8 @@ fn _detail(etat x) = ui.column({gap: 16} [
   ui.heading(_nom(x))
   ui.glass_card({gap: 12} [
     ui.field(t.nom x.titre) |> ui.on_change("renommer" x.id)
+    ui.field(t.jour _de(x "jour")) |> ui.kind("date") |> ui.on_change("dater" x.id) |> ui.named("jour")
+    ui.field(t.note _de(x "note")) |> ui.kind("long") |> ui.hint(t.note_aide) |> ui.on_change("noter" x.id) |> ui.named("note")
     ui.toggle(t.faite x.faite) |> ui.on_change("cocher" x.id)
   ])
   ui.link(t.liste "/" "main")

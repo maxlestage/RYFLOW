@@ -87,7 +87,7 @@ outils = { git = "https://exemple.fr/outils", tag = "v1.0.0" }
 formes = { path = "../formes" }
 ```
 
-- `ryflow install` les télécharge par RYTHME et écrit `rythme.lock`, à garder avec le projet : tout le monde a le même code. `rythme.toml` est écrit par RYFLOW.
+- `ryflow install` les télécharge par RYTHME et écrit `rythme.lock`, à garder avec le projet : tout le monde a le même code. `rythme.toml` est écrit par RYFLOW. La même commande met `src/ryflow/` à jour après un changement de version : n'écrivez rien dans ces fichiers.
 - `use outils` donne le fichier principal du paquet, `use outils/texte` un de ses fichiers, dans `src/`, les tests et `server/`. Un paquet dont un autre a besoin s'ajoute lui aussi à `[dependencies]`.
 - Rien ne s'exécute à l'installation. Ensuite, un paquet a les mêmes droits que votre code : dans le navigateur, ceux de la page ; sur le serveur, tous. Choisissez-les bien.
 
@@ -172,17 +172,27 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200), `reflection`, `refraction`, `dynamic_light` (`true` ou `false`), `shadow` (none, soft, deep) | |
 | `tab_bar` | des liens : les écrans principaux, en bas ; une par écran, dans le premier composant | |
 | `heading`, `paragraph` | texte | |
-| `button` | étiquette, `"quiet"` au choix | `on_press` |
+| `button` | étiquette, `"quiet"` au choix ; `disabled` | `on_press` |
 | `link` | étiquette, adresse ; `"main"` ou `"quiet"` au choix, pour la forme d'un bouton | |
 | `image` | fichier, description | |
-| `field` | étiquette, contenu au choix | `on_change`, `on_submit` |
-| `toggle` | étiquette, `true` ou `false` | `on_change` |
-| `choice` | étiquette, réponses (`"fr"` ou `["fr" "Français"]`), la réponse choisie ou `""` | `on_change` |
+| `field` | étiquette, contenu au choix ; `kind`, `hint`, `error`, `disabled` | `on_change`, `on_submit` |
+| `toggle` | étiquette, `true` ou `false` ; `disabled` | `on_change` |
+| `choice` | étiquette, réponses (`"fr"` ou `["fr" "Français"]`), la réponse choisie ou `""` ; `disabled` | `on_change` |
 | `progress` | étiquette, de 0 à 1 ; sans ce nombre, une attente dont on ignore la fin | |
 | `list` | des composants, séparés par un trait | |
 | `dialog` | titre, des composants ; une à la fois, dans le premier composant | `on_close` |
 
 `named` donne à un composant un nom unique dans l'écran. Une étiquette ne peut pas être vide, parce que c'est aussi ce que lit un lecteur d'écran.
+
+### Les champs
+
+```rythme
+ui.field("Âge" etat.age) |> ui.kind("number") |> ui.error(etat.faute) |> ui.on_change("age")
+```
+
+`kind` choisit le clavier du téléphone et ce que le navigateur propose : `number`, `date`, `time`, `email`, `password`, `phone`, `url`, `search`, ou `long` pour plusieurs lignes. `act` reçoit toujours un texte : `"2.5"` (la virgule devient un point), `"2026-12-31"`, `"18:30"`. Le clavier des nombres d'un iPhone n'a pas de signe moins : pour un nombre négatif, laissez un champ ordinaire.
+
+`hint` explique, `error` dit ce qui ne va pas à la place de `hint`, et un lecteur d'écran lit l'un et l'autre. `disabled` éteint un bouton, un champ, un interrupteur ou un choix.
 
 ### Une fenêtre
 

@@ -21,7 +21,7 @@ const HELP: &str = "RYFLOW — Build Beyond Limits.
   ryflow build                écrit l'application dans build/web/, prête à publier ;
                               --profile development, debug, release, release-small, release-performance
   ryflow ir [--rythme]        montre l'UI IR, en JSON ou en code RYTHME
-  ryflow install              télécharge les paquets de [dependencies]
+  ryflow install              télécharge les paquets de [dependencies], et met src/ryflow/ à jour
   ryflow clean                efface build/
   ryflow doctor               dit quels outils sont là
 
@@ -37,6 +37,10 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("erreur : {e}");
+            // Une fonction toute neuve manque à une bibliothèque d'avant.
+            if let (true, Ok(project)) = (matches!(e, Error::Program(_)), Project::open(Path::new("."))) {
+                outdated(&project).iter().for_each(|line| eprintln!("conseil : {line}"));
+            }
             ExitCode::FAILURE
         }
     }
@@ -59,7 +63,16 @@ fn command(words: &[&str]) -> Result<()> {
         }
         ["init"] => return init(),
         ["lint"] => return lint(),
-        ["install"] => println!("{}", ryflow_rythme::install(&Project::open(Path::new("."))?)?),
+        ["install"] => {
+            let project = Project::open(Path::new("."))?;
+            for (path, library) in ryflow_rythme::LIBRARIES {
+                if std::fs::read_to_string(project.root().join(path)).ok().as_deref() != Some(library) {
+                    project.write(path, library)?;
+                    println!("+ {path}, de RYFLOW {VERSION}");
+                }
+            }
+            println!("{}", ryflow_rythme::install(&project)?);
+        }
         ["clean"] => println!("{}", if Project::open(Path::new("."))?.clean()? { "✓ build/ est effacé" } else { "✓ rien à effacer" }),
         ["test"] => return test(),
         ["build", "--target", target @ ("ios" | "android"), ..] => {
@@ -124,15 +137,18 @@ fn init() -> Result<()> {
     Ok(())
 }
 
+/// Les bibliothèques de RYFLOW qui ne sont pas celles de cette version.
+fn outdated(project: &Project) -> Vec<String> {
+    let old = |(path, library): &(&str, &str)| std::fs::read_to_string(project.root().join(path)).is_ok_and(|here| here != *library);
+    let advice = |(path, _)| format!("{path} n'est pas celui de RYFLOW {VERSION} : `ryflow install` le remplace");
+    ryflow_rythme::LIBRARIES.into_iter().filter(old).map(advice).collect()
+}
+
 fn lint() -> Result<()> {
     let project = open()?;
     let mut advice = ryflow_rythme::check(&project)?;
     advice.extend(project.manifest.theme.advice());
-    for (path, library) in ryflow_rythme::LIBRARIES {
-        if std::fs::read_to_string(project.root().join(path)).is_ok_and(|here| here != library) {
-            advice.push(format!("{path} n'est pas celui de RYFLOW {VERSION} : effacez-le, puis lancez `ryflow init`"));
-        }
-    }
+    advice.extend(outdated(&project));
     check_server(&project)?;
     let document = ryflow_rythme::interface(&project)?;
     ryflow_rythme::tour(&project, &document)?;

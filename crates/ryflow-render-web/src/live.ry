@@ -49,6 +49,20 @@ fn _attributs(vue) = {
   style: _style(vue.props)
 }
 
+fn _eteint(vue) = get(vue.props "disabled") == Some(true)
+
+# Ce que chaque sorte de champ dit au clavier du téléphone, comme dans src/lib.rs.
+_champs = {
+  number: {inputmode: "decimal" autocomplete: "off"}
+  date: {type: "date"}
+  time: {type: "time"}
+  email: {type: "email" autocomplete: "email"}
+  password: {type: "password" autocomplete: "current-password"}
+  phone: {type: "tel" autocomplete: "tel"}
+  url: {type: "url" autocomplete: "url"}
+  search: {type: "search" autocomplete: "off"}
+}
+
 ## L'écran qu'une adresse désigne : "#/tache/3" donne ["tache" "3"].
 fn lire(ancre) = if starts_with(ancre "#/") then drop(split(ancre "/") 1) |> filter(fn(x) = x != "") |> map(fn(x) = unwrap_or(url_decode(x) x)) else []
 
@@ -77,7 +91,7 @@ fn _composant(vue vu) = do
     "tab_bar" -> [h("nav" {class: "r-tabs" .._attributs(vue)} vue.children |> map(fn(lien) = _lien(lien vu))) vu]
     "heading" -> [(if vu.titre then h("h2" _attributs(vue) [_texte(p.text)]) else h("h1" {tabindex: "-1" .._attributs(vue)} [_texte(p.text)])) {..vu titre: true}]
     "paragraph" -> [h("p" _attributs(vue) [_texte(p.text)]) vu]
-    "button" -> [h("button" {type: "button" .._attributs(vue) "data-retour": _retour(vue vu) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
+    "button" -> [h("button" {type: "button" .._attributs(vue) "data-retour": _retour(vue vu) disabled: _eteint(vue) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
     "link" -> [_lien(vue vu) vu]
     "image" -> [h("img" {src: _adresse(p.source) alt: _texte(p.description) .._attributs(vue)} []) vu]
     "field" -> _champ(vue {..vu champs: vu.champs + 1})
@@ -101,7 +115,7 @@ fn _composant(vue vu) = do
     end
     _ -> [h("label" {class: "r-toggle"} [
       _texte(p.label)
-      h("input" {type: "checkbox" role: "switch" checked: p.on .._attributs(vue) on_change: _quand(vue "change" fn(action) = fn(v) = _change(action v == "true"))} [])
+      h("input" {type: "checkbox" role: "switch" checked: p.on .._attributs(vue) disabled: _eteint(vue) on_change: _quand(vue "change" fn(action) = fn(v) = _change(action v == "true"))} [])
     ]) vu]
   end
 end
@@ -116,11 +130,11 @@ fn _choix(vue vu) = do
   dire = _quand(vue "change" fn(action) = fn(v) = _change(action v))
   rendu = if len(p.options) > 5 then h("label" {} [
     _texte(p.label)
-    h("select" {name: nom .._attributs(vue) on_change: dire} [
+    h("select" {name: nom .._attributs(vue) disabled: _eteint(vue) on_change: dire} [
       ..(if any(p.options fn(o) = o[0] == p.value) then [] else [h("option" {value: "" selected: true disabled: true} [])])
       ..(p.options |> map(fn([valeur texte]) = h("option" {value: valeur selected: valeur == p.value} [_texte(texte)])))
     ])
-  ]) else h("fieldset" {class: "r-choice" .._attributs(vue)} [
+  ]) else h("fieldset" {class: "r-choice" .._attributs(vue) disabled: _eteint(vue)} [
     h("legend" {} [_texte(p.label)])
     h("div" {} p.options |> map(fn([valeur texte]) = h("label" {} [
       h("input" {type: "radio" name: nom value: valeur checked: valeur == p.value on_change: dire} [])
@@ -136,14 +150,28 @@ fn _progres(vue) = match get(vue.props "value")
 end
 
 fn _champ(vue vu) = do
-  champ = h("label" {} [
-    _texte(vue.props.label)
-    h("input" {
-      name: unwrap_or(get(vue "id") "champ_{vu.champs}")
-      value: unwrap_or(get(vue.props "value") ())
-      .._attributs(vue)
-      on_input: _quand(vue "change" fn(action) = fn(v) = _change(action v))
-    } [])
+  p = vue.props
+  nom = unwrap_or(get(vue "id") "champ_{vu.champs}")
+  sorte = unwrap_or(get(p "kind") "")
+  valeur = unwrap_or(get(p "value") ())
+  faute = _texte(unwrap_or(get(p "error") ""))
+  note = if faute == "" then _texte(unwrap_or(get(p "hint") "")) else faute
+  # Un nombre s'écrit avec une virgule sur un clavier français : `act` reçoit un point.
+  lu = if sorte == "number" then fn(v) = replace(v "," ".") else fn(v) = v
+  reglages = {
+    .._attributs(vue)
+    "aria-describedby": if note == "" then () else "{nom}_aide"
+    "aria-invalid": if faute == "" then () else "true"
+    disabled: _eteint(vue)
+    on_input: _quand(vue "change" fn(action) = fn(v) = _change(action lu(v)))
+  }
+  champ = h("div" {class: "r-field"} [
+    h("label" {} [
+      _texte(p.label)
+      if sorte == "long" then h("textarea" {name: nom value: valeur ..reglages} [unwrap_or(get(p "value") "")])
+      else h("input" {name: nom ..unwrap_or(get(_champs sorte) {}) value: valeur ..reglages} [])
+    ])
+    ..(if note == "" then [] else [h("p" {id: "{nom}_aide" role: if faute == "" then () else "alert"} [note])])
   ])
   formulaire = _quand(vue "submit" fn(action) = h("form" {on_submit: _message(action)} [champ]))
   [(if formulaire == () then champ else formulaire) vu]

@@ -94,7 +94,7 @@ fn catalogue_coherent() {
         // Un composant qui en contient d'autres a des arguments, ou des options, pas les deux.
         assert!(!spec.children || spec.props.iter().all(|p| p.required == spec.props[0].required), "{}", spec.name);
         // Des arguments au choix se donnent dans l'ordre : au plus un, le dernier.
-        assert!(spec.children || spec.props.iter().rev().skip(1).all(|p| p.required), "{}", spec.name);
+        assert!(spec.children || spec.props.iter().filter(|p| !p.after).rev().skip(1).all(|p| p.required), "{}", spec.name);
     }
 }
 
@@ -114,6 +114,16 @@ fn une_action_porte_sa_valeur() {
     assert_eq!(read.as_ref().map(|d| d.to_rythme("ui")), Ok("ui.button(\"a\") |> ui.on_press(\"supprimer\" 3)".to_string()));
     assert_eq!(read.map(|d| Document::from_json(&d.to_json()).as_ref() == Ok(&d)), Ok(true));
     assert_eq!(codes(r#"{"kind":"button","props":{"label":"a"},"events":{"press":["a",{"b":1}]}}"#), ["UI001"]);
+}
+
+#[test]
+fn un_champ_se_recrit_avec_ses_reglages() {
+    let json = r#"{"kind":"field","props":{"label":"a","kind":"date","error":"b","disabled":true},"events":{"change":"c"}}"#;
+    let read = Document::from_json(json);
+    let code = "ui.field(\"a\") |> ui.kind(\"date\") |> ui.error(\"b\") |> ui.disabled(true) |> ui.on_change(\"c\")";
+    assert_eq!(read.as_ref().map(|d| d.to_rythme("ui")), Ok(code.to_string()));
+    // Ce qu'on ne peut pas toucher ne lance rien.
+    assert_eq!(read.map(|d| d.events().len()), Ok(0));
 }
 
 #[test]

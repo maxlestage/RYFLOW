@@ -70,6 +70,9 @@ pub struct PropSpec {
     /// ordre, les arguments de la fonction RYTHME du composant ; celles d'un
     /// composant sans enfants suivent, au choix.
     pub required: bool,
+    /// Se donne-t-elle après le composant, avec la fonction de son nom,
+    /// comme `|> ui.hint("…")` ?
+    pub after: bool,
 }
 
 /// Un événement d'un composant.
@@ -89,11 +92,15 @@ pub struct KindSpec {
 }
 
 const fn needed(name: &'static str, shape: Shape) -> PropSpec {
-    PropSpec { name, shape, required: true }
+    PropSpec { name, shape, required: true, after: false }
 }
 
 const fn optional(name: &'static str, shape: Shape) -> PropSpec {
-    PropSpec { name, shape, required: false }
+    PropSpec { name, shape, required: false, after: false }
+}
+
+const fn after(name: &'static str, shape: Shape) -> PropSpec {
+    PropSpec { name, shape, required: false, after: true }
 }
 
 /// Une étiquette : c'est aussi ce que lit un lecteur d'écran, elle ne peut pas être vide.
@@ -103,6 +110,11 @@ const PADDING: PropSpec = optional("padding", Shape::Number(0.0, 400.0));
 const ALIGN: PropSpec = optional("align", Shape::Choice(&["start", "center", "end", "stretch"]));
 /// L'allure d'un bouton : principale ou discrète. Un lien qui en a une prend cette forme.
 const LOOK: PropSpec = optional("look", Shape::Choice(&["main", "quiet"]));
+/// Ce que l'on ne peut pas toucher pour le moment.
+const DISABLED: PropSpec = after("disabled", Shape::Bool);
+/// Ce que contient un champ ; un texte sur une ligne sans rien dire.
+const FIELDS: &[&str] = &["number", "date", "time", "email", "password", "phone", "url", "search", "long"];
+const NOTE: Shape = Shape::Text { max: 500, empty: true };
 const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "vibrant", "adaptive", "solid"];
 
 impl Kind {
@@ -155,7 +167,7 @@ impl Kind {
             Kind::TabBar => KindSpec { name: "tab_bar", props: &[], events: &[], children: true },
             Kind::Heading => leaf("heading", const { &[needed("text", LABEL)] }, &[]),
             Kind::Paragraph => leaf("paragraph", const { &[needed("text", Shape::Text { max: 10_000, empty: true })] }, &[]),
-            Kind::Button => leaf("button", const { &[needed("label", LABEL), LOOK] }, &["press"]),
+            Kind::Button => leaf("button", const { &[needed("label", LABEL), LOOK, DISABLED] }, &["press"]),
             Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address), LOOK] }, &[]),
             // Une description vide est permise : elle dit que l'image est décorative.
             Kind::Image => leaf(
@@ -165,13 +177,29 @@ impl Kind {
             ),
             Kind::Field => leaf(
                 "field",
-                const { &[needed("label", LABEL), optional("value", Shape::Text { max: 10_000, empty: true })] },
+                const {
+                    &[
+                        needed("label", LABEL),
+                        optional("value", Shape::Text { max: 10_000, empty: true }),
+                        after("kind", Shape::Choice(FIELDS)),
+                        after("hint", NOTE),
+                        after("error", NOTE),
+                        DISABLED,
+                    ]
+                },
                 &["change", "submit"],
             ),
-            Kind::Toggle => leaf("toggle", const { &[needed("label", LABEL), needed("on", Shape::Bool)] }, &["change"]),
+            Kind::Toggle => leaf("toggle", const { &[needed("label", LABEL), needed("on", Shape::Bool), DISABLED] }, &["change"]),
             Kind::Choice => leaf(
                 "choice",
-                const { &[needed("label", LABEL), needed("options", Shape::Answers), needed("value", Shape::Text { max: 200, empty: true })] },
+                const {
+                    &[
+                        needed("label", LABEL),
+                        needed("options", Shape::Answers),
+                        needed("value", Shape::Text { max: 200, empty: true }),
+                        DISABLED,
+                    ]
+                },
                 &["change"],
             ),
             // Sans `value`, on ne sait pas quand le travail finira.

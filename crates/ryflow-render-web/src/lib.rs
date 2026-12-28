@@ -123,10 +123,11 @@ fn colors(style: &Style) -> String {
         let t = p.text;
         // Un reflet blanc sous un texte clair le rendrait illisible : il reste faible.
         let shine = if t.contrast(Color { red: 255, green: 255, blue: 255 }) > 4.5 { ".5" } else { ".1" };
+        let (fault, night) = if shine == ".5" { ("#a3123a", 0) } else { ("#ffb3c1", 1) };
         let [one, two, three] = p.tints();
         let tints = if colorful { format!(";--teinte-1:{one};--teinte-2:{two};--teinte-3:{three}") } else { String::new() };
         format!(
-            "--fond:{};--encre:{t};--doux:{};--surface:{};--trait:rgb({} {} {}/{line});--accent:{};--sur-accent:{};--eclat:{shine}{tints}",
+            "--fond:{};--encre:{t};--doux:{};--surface:{};--trait:rgb({} {} {}/{line});--accent:{};--sur-accent:{};--eclat:{shine};--faute:{fault};--nuit:{night}{tints}",
             p.background, p.muted, p.surface, t.red, t.green, t.blue, p.accent, p.on_accent
         )
     };
@@ -192,7 +193,7 @@ impl Writer<'_> {
                 self.put(&format!("<{tag}{focus}{more}>{}</{tag}>", text("text")));
             }
             Kind::Paragraph => self.put(&format!("<p{more}>{}</p>", text("text"))),
-            Kind::Button => self.put(&format!("<button type=\"button\"{more}>{}</button>", text("label"))),
+            Kind::Button => self.put(&format!("<button type=\"button\"{more}{}>{}</button>", disabled(n), text("label"))),
             Kind::Link => {
                 let inside = self.screens && n.text("to").starts_with('/');
                 let mark = if inside { "#" } else { "" };
@@ -203,15 +204,15 @@ impl Writer<'_> {
             Kind::Image => self.put(&format!("<img src=\"{}\" alt=\"{}\"{more}>", text("source"), text("description"))),
             Kind::Field => {
                 let name = self.name(n);
-                let value = n.props.get("value").map(|_| format!(" value=\"{}\"", text("value"))).unwrap_or_default();
-                let field = format!("<label>{}<input name=\"{}\"{value}{more}></label>", text("label"), name);
+                let field = self.field(n, &name, &more);
                 self.put(&if n.events.contains_key("submit") { format!("<form>{field}</form>") } else { field });
             }
             Kind::Toggle => {
                 let on = if n.props.get("on") == Some(&Value::Bool(true)) { " checked" } else { "" };
                 self.put(&format!(
-                    "<label class=\"r-toggle\">{}<input type=\"checkbox\" role=\"switch\"{on}{more}></label>",
-                    text("label")
+                    "<label class=\"r-toggle\">{}<input type=\"checkbox\" role=\"switch\"{on}{more}{}></label>",
+                    text("label"),
+                    disabled(n)
                 ));
             }
             Kind::Choice => self.choice(n, &more),
@@ -245,12 +246,33 @@ impl Writer<'_> {
         }
     }
 
+    /// Un champ, puis ce qui l'explique ou ce qui n'y va pas.
+    fn field(&self, n: &Node, name: &str, more: &str) -> String {
+        let value = escape(n.text("value"));
+        let (label, kind) = (escape(n.text("label")), n.text("kind"));
+        let given = if n.props.contains_key("value") { format!(" value=\"{value}\"") } else { String::new() };
+        let error = !n.text("error").is_empty();
+        let note = if error { escape(n.text("error")) } else { escape(n.text("hint")) };
+        let mut state = if note.is_empty() { String::new() } else { format!(" aria-describedby=\"{name}_aide\"") };
+        state.push_str(if error { " aria-invalid=\"true\"" } else { "" });
+        state.push_str(disabled(n));
+        let input = if kind == "long" {
+            format!("<textarea name=\"{name}\"{given}{more}{state}>{value}</textarea>")
+        } else {
+            let settings = FIELDS.iter().find(|(name, _)| *name == kind).map(|(_, settings)| *settings).unwrap_or_default();
+            format!("<input name=\"{name}\"{settings}{given}{more}{state}>")
+        };
+        let role = if error { " role=\"alert\"" } else { "" };
+        let note = if note.is_empty() { note } else { format!("<p id=\"{name}_aide\"{role}>{note}</p>") };
+        format!("<div class=\"r-field\"><label>{label}{input}</label>{note}</div>")
+    }
+
     /// Jusqu'à cinq réponses, toutes visibles ; au-delà, un menu.
     fn choice(&mut self, n: &Node, more: &str) {
         let name = self.name(n);
         let (label, chosen, answers) = (escape(n.text("label")), n.text("value"), n.answers());
         if answers.len() > 5 {
-            self.put(&format!("<label>{label}<select name=\"{name}\"{more}>"));
+            self.put(&format!("<label>{label}<select name=\"{name}\"{more}{}>", disabled(n)));
             if !answers.iter().any(|(value, _)| *value == chosen) {
                 self.put("<option value=\"\" selected disabled></option>");
             }
@@ -260,7 +282,7 @@ impl Writer<'_> {
             }
             self.put("</select></label>");
         } else {
-            self.put(&format!("<fieldset class=\"r-choice\"{more}><legend>{label}</legend><div>"));
+            self.put(&format!("<fieldset class=\"r-choice\"{more}{}><legend>{label}</legend><div>", disabled(n)));
             for (value, text) in answers {
                 let on = if value == chosen { " checked" } else { "" };
                 self.put(&format!("<label><input type=\"radio\" name=\"{name}\" value=\"{}\"{on}>{}</label>", escape(value), escape(text)));
@@ -305,6 +327,23 @@ impl Writer<'_> {
         }
         self.put("</div>");
     }
+}
+
+/// Ce que chaque sorte de champ dit au clavier du téléphone. Un nombre reste un
+/// texte : un vrai champ de nombre s'efface pendant qu'on y écrit « 1, ».
+const FIELDS: [(&str, &str); 8] = [
+    ("number", " inputmode=\"decimal\" autocomplete=\"off\""),
+    ("date", " type=\"date\""),
+    ("time", " type=\"time\""),
+    ("email", " type=\"email\" autocomplete=\"email\""),
+    ("password", " type=\"password\" autocomplete=\"current-password\""),
+    ("phone", " type=\"tel\" autocomplete=\"tel\""),
+    ("url", " type=\"url\" autocomplete=\"url\""),
+    ("search", " type=\"search\" autocomplete=\"off\""),
+];
+
+fn disabled(n: &Node) -> &'static str {
+    if n.props.get("disabled") == Some(&Value::Bool(true)) { " disabled" } else { "" }
 }
 
 /// Le nom et les réglages d'un composant.

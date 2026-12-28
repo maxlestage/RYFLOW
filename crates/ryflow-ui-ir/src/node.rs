@@ -196,10 +196,13 @@ impl Value {
 }
 
 impl Document {
-    /// Les événements de l'écran, dans l'ordre, et le composant de chacun.
+    /// Les événements de l'écran, dans l'ordre, et le composant de chacun ;
+    /// ceux qu'on ne peut pas toucher n'y sont pas.
     pub fn events(&self) -> Vec<(&Node, &str, &Action)> {
         fn walk<'a>(n: &'a Node, found: &mut Vec<(&'a Node, &'a str, &'a Action)>) {
-            found.extend(n.events.iter().map(|(event, action)| (n, event.as_str(), action)));
+            if n.props.get("disabled") != Some(&Value::Bool(true)) {
+                found.extend(n.events.iter().map(|(event, action)| (n, event.as_str(), action)));
+            }
             n.children.iter().for_each(|c| walk(c, found));
         }
         let mut found = Vec::new();

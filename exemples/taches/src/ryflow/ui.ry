@@ -11,6 +11,7 @@
 
 fn _contenant(genre options enfants) = {kind: genre props: options children: enfants}
 fn _feuille(genre props) = {kind: genre props: props}
+fn _regle(vue nom valeur) = {..vue props: put(vue.props nom valeur)}
 fn _evenement(vue nom action valeur) = {..vue events: put(unwrap_or(get(vue "events") {}) nom (if valeur == () then action else [action valeur]))}
 
 ## Des composants l'un sous l'autre. Options : gap, padding, align.
@@ -45,6 +46,20 @@ fn image(source description) = _feuille("image" {source: source description: des
 
 ## Un champ de saisie, et ce qu'il contient.
 fn field(etiquette valeur = ()) = _feuille("field" (if valeur == () then {label: etiquette} else {label: etiquette value: valeur}))
+
+## Le même champ, pour autre chose qu'un texte : number, date, time, email,
+## password, phone, url, search, ou long pour plusieurs lignes. `act` reçoit
+## toujours un texte : `"2.5"`, `"2026-12-31"`, `"18:30"`, ou `""`.
+fn kind(champ sorte) = _regle(champ "kind" sorte)
+
+## Le même champ, avec une explication dessous.
+fn hint(champ texte) = _regle(champ "hint" texte)
+
+## Le même champ, avec ce qui n'y va pas, à la place de l'explication ; `""` si tout va bien.
+fn error(champ texte) = _regle(champ "error" texte)
+
+## Le même bouton, champ, interrupteur ou choix, que l'on ne peut pas toucher.
+fn disabled(vue eteint = true) = _regle(vue "disabled" eteint)
 
 ## Un interrupteur, allumé ou non.
 fn toggle(etiquette allume) = _feuille("toggle" {label: etiquette on: allume})

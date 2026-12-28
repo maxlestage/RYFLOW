@@ -56,3 +56,9 @@ test "supprimer demande d'abord"
   assert_eq(len(etat.taches) 2)
   assert(app.view(app.act(etat "garder" ())).children |> all(fn(x) = x.kind != "dialog"))
 end
+
+test "une tâche a une date et une note, une ancienne tâche n'en a pas"
+  etat = _faire(app.init() [["dater" [1 "2026-12-31"]] ["noter" [1 "a\nb"]]])
+  assert_eq([etat.taches[0].jour etat.taches[0].note] ["2026-12-31" "a\nb"])
+  assert_eq(count(app.view(etat).children fn(x) = x.kind == "glass_card" and len(x.children) == 3) 1)
+end

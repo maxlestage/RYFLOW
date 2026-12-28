@@ -10,7 +10,7 @@ pub(crate) fn write(root: &Node, prefix: &str) -> String {
 fn node(out: &mut String, n: &Node, prefix: &str, depth: usize) {
     let spec = n.kind.spec();
     let mut arguments: Vec<String> =
-        spec.props.iter().filter(|p| !spec.children || p.required).filter_map(|p| n.props.get(p.name)).map(value).collect();
+        spec.props.iter().filter(|p| !p.after && (!spec.children || p.required)).filter_map(|p| n.props.get(p.name)).map(value).collect();
     if spec.children && spec.props.iter().any(|p| !p.required) {
         let options: Vec<String> = spec
             .props
@@ -35,6 +35,11 @@ fn node(out: &mut String, n: &Node, prefix: &str, depth: usize) {
         out.push(']');
     }
     out.push(')');
+    for prop in spec.props.iter().filter(|p| p.after) {
+        if let Some(v) = n.props.get(prop.name) {
+            out.push_str(&format!(" |> {prefix}.{}({})", prop.name, value(v)));
+        }
+    }
     for (event, action) in &n.events {
         let with = action.value.as_ref().map(|v| format!(" {}", value(v))).unwrap_or_default();
         out.push_str(&format!(" |> {prefix}.on_{event}({}{with})", text(&action.name)));

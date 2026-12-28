@@ -35,7 +35,7 @@ fn semantique() -> Result<(), Vec<Problem>> {
         "<title>A &amp; &lt;b&gt;</title>",
         "<div class=\"r-column\" style=\"--gap:8\"><h1 tabindex=\"-1\">Un</h1><h2>Deux</h2>",
         "<button type=\"button\" id=\"envoyer\">Envoyer</button>",
-        "<label>Nom<input name=\"champ_1\"></label>",
+        "<div class=\"r-field\"><label>Nom<input name=\"champ_1\"></label></div>",
     ] {
         assert!(html.contains(part), "{part}\n{html}");
     }

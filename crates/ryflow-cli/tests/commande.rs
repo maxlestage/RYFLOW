@@ -233,6 +233,33 @@ fn view(etat) = ui.column({} [
 }
 
 #[test]
+fn les_champs_se_dessinent_pareil() -> Outcome {
+    let project = project("champs")?;
+    fs::write(
+        project.join("src/app.ry"),
+        r#"use ryflow/ui
+fn init() = {a: "1.5"}
+fn act(etat action valeur) = match action
+  "a" -> {..etat a: valeur}
+end
+sortes = ["number" "date" "time" "email" "password" "phone" "url" "search" "long"]
+fn view(etat) = ui.column({} [
+  ui.heading("Champs")
+  ..(sortes |> map(fn(s) = ui.field(s etat.a) |> ui.kind(s) |> ui.on_change("a")))
+  ui.field("Sans valeur") |> ui.kind("long") |> ui.hint("Une <aide>") |> ui.named("libre")
+  ui.field("Faux" "x") |> ui.hint("cachée") |> ui.error("Il manque l'arobase") |> ui.on_submit("absente") |> ui.disabled()
+  ui.field("Rien" "x") |> ui.hint("") |> ui.error("") |> ui.disabled(false)
+  ui.button("Non") |> ui.disabled(true) |> ui.on_press("absente")
+  ui.toggle("Non" true) |> ui.disabled()
+  ui.choice("Non" ["a" "b"] "a") |> ui.disabled()
+  ui.choice("Non" ["a" "b" "c" "d" "e" "f"] "a") |> ui.disabled()
+])
+"#,
+    )?;
+    same_page(&project)
+}
+
+#[test]
 fn les_choix_et_les_fenetres_se_dessinent_pareil() -> Outcome {
     let project = project("fenetre")?;
     fs::write(
@@ -620,5 +647,22 @@ fn chaque_profil_a_son_effet() -> Outcome {
     fs::write(project.join("assets/icone.png"), "pas une image")?;
     let (ok, said) = ryflow(&project, &["build"])?;
     assert!(!ok && said.contains("PNG carrée"), "{said}");
+    Ok(())
+}
+
+/// Un projet d'une version d'avant : l'erreur dit quoi faire, et `install` le fait.
+#[test]
+fn la_bibliotheque_se_met_a_jour() -> Outcome {
+    let project = project("ancienne")?;
+    let library = project.join("src/ryflow/ui.ry");
+    let new = fs::read_to_string(&library)?;
+    fs::write(&library, new.replace("fn heading(", "fn titre("))?;
+    let (ok, said) = ryflow(&project, &["check"])?;
+    assert!(!ok && said.contains("`ryflow install` le remplace"), "{said}");
+    let (ok, said) = ryflow(&project, &["install"])?;
+    assert!(ok && said.contains("+ src/ryflow/ui.ry"), "{said}");
+    assert_eq!(fs::read_to_string(&library)?, new);
+    let (ok, said) = ryflow(&project, &["check"])?;
+    assert!(ok, "{said}");
     Ok(())
 }
