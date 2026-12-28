@@ -366,6 +366,23 @@ impl Writer<'_> {
             }
             Kind::Table => self.table(n, &more),
             Kind::Drawing => self.drawing(n, &more),
+            Kind::Collection => {
+                // Une vignette que rien n'écoute n'est pas un bouton.
+                let (open, close) = if n.events.is_empty() { ("<div>", "</div>") } else { ("<button type=\"button\">", "</button>") };
+                self.put(&format!("<ul class=\"r-collection\" role=\"list\" aria-label=\"{}\"{more}>", text("label")));
+                for [_, title, words, image] in n.items() {
+                    self.put(&format!("<li>{open}"));
+                    if !image.is_empty() {
+                        self.put(&format!("<img src=\"{}\" alt=\"\">", escape(image)));
+                    }
+                    self.put(&format!("<b>{}</b>", escape(title)));
+                    if !words.is_empty() {
+                        self.put(&format!("<span>{}</span>", escape(words)));
+                    }
+                    self.put(&format!("{close}</li>"));
+                }
+                self.put("</ul>");
+            }
             Kind::Menu => {
                 let name = self.name(n);
                 self.put(&format!(

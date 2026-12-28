@@ -277,6 +277,7 @@ fn view(etat) = ui.column({} [
   ui.avatar("  maxime \"de\" lestage ") ui.avatar("Élodie" "data:image/jpeg;base64,/9j/2Q==") ui.avatar("<b> &") |> ui.named("tete") ui.avatar("Léa & co" "https://exemple.fr/a.png?a=1&b=2")
   ui.drawing("Un \"soleil\"" 200 120.5 [ui.disc(100 60.126 -0.0 "#ffaa00") ui.disc(-0.001 1 2) ui.box(0 0 10 1000000 "soft") ui.stroke([[0 0] [1.005 -2.5]]) ui.stroke([[0 0] [9 9]] "danger" 0.333) ui.polygon([[0 0] [5 0] [2.5 4]] "success") ui.curve([[0 0] [10 7.5] [20 -3]] "soft" 1.5) ui.curve([[1 1] [2 2]]) ui.blob([[0 0] [10.1 0] [7 9] [1 5]] ui.fade("accent" "#00ff7f" "right")) ui.disc(3 3 2 ui.fade("text" "danger"))]) ui.drawing("Rien" 1 1 [])
   ui.table("Notes <1>" [["Nom" "Point" "&"] ["Léa <b>" 12.0 "x"] ["Tom" -0.5 "\"y\""] [3 1000000 ""]]) ui.table("Vide" [["Seule"]]) |> ui.named("vide")
+  ui.collection("Recettes <1>" [["a" "Tarte & <b>" "45 \"min\"" "data:image/jpeg;base64,/9j/2Q=="] ["b" "Soupe"] "Pain" ["Eau"]]) |> ui.on_change("plus") |> ui.named("recettes") ui.collection("Rien à toucher" [["a" "Un" "deux"]]) ui.collection("Vide" [])
   ui.menu("Plus <1>" ["Copier" ["non" "Jeter \"tout\""]] "quiet") |> ui.on_change("plus") ui.menu("Rien" ["a"]) |> ui.named("rien") |> ui.disabled()
   ui.grid({min: 120 gap: 8} [ui.glass_card({padding: 8} [ui.heading("Un")]) ui.paragraph("Deux")])
   ui.scroll("Photos \"d'été\"" [ui.image("https://exemple.fr/a.png" "La mer") |> ui.ratio("3:4") ui.button("Suite") |> ui.on_press("suite") |> ui.named("suite")])

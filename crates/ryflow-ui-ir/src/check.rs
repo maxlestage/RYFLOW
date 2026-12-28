@@ -113,6 +113,32 @@ fn answers(all: &[Value]) -> Result<(), String> {
     Ok(())
 }
 
+/// Les éléments d'une collection : des clés différentes, des titres lisibles.
+fn items(all: &[Value]) -> Result<(), String> {
+    if all.len() > 500 {
+        return Err("au plus 500 éléments".to_string());
+    }
+    let mut seen = HashSet::new();
+    for item in all {
+        let Some([key, title, text, image]) = item.as_item() else {
+            return Err(format!("une clé, un titre, un texte et une image, comme [\"tarte\" \"Tarte\"], et non {}", item.to_rythme()));
+        };
+        if key.is_empty() || title.trim().is_empty() {
+            return Err("des éléments qui ont une clé et un titre".to_string());
+        }
+        if [key, title, text].iter().any(|t| t.chars().count() > 200) {
+            return Err("des éléments dont chaque texte a au plus 200 caractères".to_string());
+        }
+        if !image.is_empty() && !is_picture(image) {
+            return Err(format!("« {title} » avec un fichier du projet, une adresse https:// ou une photo de device.photo"));
+        }
+        if !seen.insert(key) {
+            return Err(format!("des clés toutes différentes, et « {key} » y est deux fois"));
+        }
+    }
+    Ok(())
+}
+
 /// Des nombres à comparer : chacun a un nom, et aucun n'est négatif.
 fn points(all: &[Value]) -> Result<(), String> {
     if all.is_empty() || all.len() > 100 {
@@ -312,6 +338,8 @@ impl Checker {
             (Shape::Points, _) => Some("une liste de nombres, comme [[\"Lundi\" 12] [\"Mardi\" 8]]".to_string()),
             (Shape::Shapes, Value::List(all)) => shapes(all).err(),
             (Shape::Shapes, _) => Some("une liste de formes, comme [ui.disc(50 50 20)]".to_string()),
+            (Shape::Items, Value::List(all)) => items(all).err(),
+            (Shape::Items, _) => Some("une liste d'éléments, comme [[\"tarte\" \"Tarte aux pommes\"]]".to_string()),
             (Shape::Rows, Value::List(all)) => rows(all).err(),
             (Shape::Rows, _) => Some("une liste de lignes, comme [[\"Équipe\" \"Points\"] [\"Rouge\" 12]]".to_string()),
             (Shape::Choice(words), Value::Text(t)) if words.contains(&t.as_str()) => None,

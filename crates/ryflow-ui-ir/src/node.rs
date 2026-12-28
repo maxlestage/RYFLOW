@@ -177,6 +177,12 @@ impl Node {
         all.iter().filter_map(Value::as_answer).collect()
     }
 
+    /// Les éléments d'une collection : la clé, le titre, le texte et l'image.
+    pub fn items(&self) -> Vec<[&str; 4]> {
+        let Some(Value::List(all)) = self.props.get("items") else { return Vec::new() };
+        all.iter().filter_map(Value::as_item).collect()
+    }
+
     /// Les nombres d'un graphique : leur nom, puis leur valeur.
     pub fn points(&self) -> Vec<(&str, f64)> {
         let Some(Value::List(all)) = self.props.get("points") else { return Vec::new() };
@@ -201,6 +207,17 @@ impl Node {
 }
 
 impl Value {
+    /// Un élément d'une collection : quatre textes.
+    pub(crate) fn as_item(&self) -> Option<[&str; 4]> {
+        match self {
+            Value::List(parts) => match &parts[..] {
+                [Value::Text(key), Value::Text(title), Value::Text(text), Value::Text(image)] => Some([key, title, text, image]),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// Un nombre et son nom : `["Lundi", 12]`.
     pub(crate) fn as_point(&self) -> Option<(&str, f64)> {
         match self {

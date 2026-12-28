@@ -158,6 +158,7 @@ fn _composant(vue vu) = do
     "field" -> _champ(vue {..vu champs: vu.champs + 1})
     "choice" -> _choix(vue {..vu champs: vu.champs + 1})
     "slider" -> _reglage(vue {..vu champs: vu.champs + 1})
+    "collection" -> [_vignettes(vue vu) vu]
     "popover" -> _bulle(vue {..vu champs: vu.champs + 1})
     "menu" -> _menu(vue {..vu champs: vu.champs + 1})
     "chart" -> [_barres(vue) vu]
@@ -244,6 +245,20 @@ fn _bulle(vue vu) = do
       h("div" {} [h("div" {class: "r-column"} enfants)])
     ])
   ]) apres]
+end
+
+fn _vignettes(vue vu) = do
+  dire = fn(cle) = _quand(vue "change" fn(action) = _change(action cle))
+  h("ul" {class: "r-collection" role: "list" "aria-label": _texte(vue.props.label) .._attributs(vue)} vue.props.items |> map(fn([cle titre texte image]) = do
+    dedans = [
+      ..(if image == "" then [] else [h("img" {src: _image(image) alt: ""} [])])
+      h("b" {} [_texte(titre)])
+      ..(if texte == "" then [] else [h("span" {} [_texte(texte)])])
+    ]
+    fait = dire(cle)
+    # Une vignette que rien n'écoute n'est pas un bouton.
+    h("li" {} [if fait == () then h("div" {} dedans) else h("button" {type: "button" on_click: fait "data-retour": if vu.geste != () and fait == vu.geste then "" else ()} dedans)])
+  end))
 end
 
 fn _menu(vue vu) = do

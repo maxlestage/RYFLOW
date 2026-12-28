@@ -182,6 +182,15 @@ fn fade(de vers sens = "down") = ["fade" de vers sens]
 ## La première ligne nomme les colonnes, et la première colonne nomme les lignes.
 fn table(etiquette lignes) = _feuille("table" {label: etiquette rows: lignes})
 
+## Des éléments en vignettes, autant de colonnes que la largeur en permet :
+## `[["tarte" "Tarte aux pommes" "45 minutes" "assets/tarte.webp"] …]`, soit une
+## clé, un titre, puis au choix un texte et une image. Avec `on_change`, `act`
+## reçoit la clé de celui que l'on a touché.
+fn collection(etiquette elements) = do
+  complet = fn(e) = if type_of(e) == "List" then take(e + (if len(e) == 1 then e else []) + ["" ""] 4) else [e e "" ""]
+  _feuille("collection" {label: etiquette items: elements |> map(complet)})
+end
+
 ## Des composants l'un sous l'autre, séparés par un trait.
 fn list(enfants) = _contenant("list" {} enfants)
 

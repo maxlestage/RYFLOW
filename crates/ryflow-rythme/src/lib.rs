@@ -474,7 +474,11 @@ fn given(node: &Node, event: &str, action: &Action) -> Vec<String> {
         (_, Some(low), Some(high)) => if node.number("value") == high.as_number() { low } else { high }.clone(),
         _ => Value::from(node.answers().iter().map(|(value, _)| *value).find(|value| *value != now).unwrap_or(now)),
     };
-    let all = if node.kind == Kind::Menu { node.answers().iter().map(|(value, _)| Value::from(*value)).collect() } else { vec![content()] };
+    let all = match node.kind {
+        Kind::Menu => node.answers().iter().map(|(value, _)| Value::from(*value)).collect(),
+        Kind::Collection => node.items().iter().map(|[key, ..]| Value::from(*key)).collect(),
+        _ => vec![content()],
+    };
     match (event == "change", bound) {
         (true, Some(bound)) => all.iter().map(|v| format!("[{bound} {}]", v.to_rythme())).collect(),
         (true, None) => all.iter().map(Value::to_rythme).collect(),

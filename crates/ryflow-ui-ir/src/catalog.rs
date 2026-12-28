@@ -56,6 +56,8 @@ pub enum Kind {
     Drawing,
     /// Des textes et des nombres en lignes et en colonnes.
     Table,
+    /// Des éléments en vignettes.
+    Collection,
     /// Un bouton qui ouvre des actions.
     Menu,
     /// Un bouton qui montre d'autres composants.
@@ -89,6 +91,9 @@ pub enum Shape {
     Choice(&'static [&'static str]),
     /// Des réponses : `[["fr", "Français"], …]`, la valeur puis ce qu'on lit.
     Answers,
+    /// Des éléments : `[["tarte", "Tarte", "45 minutes", "assets/tarte.webp"], …]`,
+    /// la clé, le titre, puis un texte et une image, vides s'il n'y en a pas.
+    Items,
     /// Des nombres et leur nom : `[["Lundi", 12], …]`.
     Points,
     /// Des formes : `["disc", 10, 10, 5, "accent"]`, `["polygon", [[0, 0], …], "#ff8800"]`…
@@ -172,7 +177,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 30] = [
+    pub const ALL: [Kind; 31] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
@@ -199,6 +204,7 @@ impl Kind {
         Kind::Progress,
         Kind::Chart,
         Kind::Table,
+        Kind::Collection,
         Kind::Menu,
         Kind::Popover,
         Kind::List,
@@ -336,6 +342,7 @@ impl Kind {
             Kind::Progress => leaf("progress", const { &[needed("label", LABEL), optional("value", Shape::Number(0.0, 1.0))] }, &[]),
             Kind::Chart => leaf("chart", const { &[needed("label", LABEL), needed("points", Shape::Points)] }, &[]),
             Kind::Table => leaf("table", const { &[needed("label", LABEL), needed("rows", Shape::Rows)] }, &[]),
+            Kind::Collection => leaf("collection", const { &[needed("label", LABEL), needed("items", Shape::Items)] }, &["change"]),
             Kind::Menu => leaf(
                 "menu",
                 const { &[needed("label", LABEL), needed("options", Shape::Answers), LOOK, ICON, COMPACT, DISABLED] },

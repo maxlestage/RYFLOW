@@ -92,7 +92,7 @@ composants = [
   ["heading" "paragraph" "rich_text" "span" "badge" "avatar" "image" "video" "audio" "drawing"]
   ["field" "toggle" "choice" "slider"]
   ["button" "menu" "popover" "link" "nav_bar" "tab_bar"]
-  ["list" "table" "chart" "progress"]
+  ["list" "table" "collection" "chart" "progress"]
   ["dialog"]
 ]
 

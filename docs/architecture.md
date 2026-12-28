@@ -258,6 +258,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `audio` | étiquette, adresse ; en MP3, que tous les appareils lisent | |
 | `drawing` | description, largeur, hauteur, des formes : `ui.disc`, `ui.box`, `ui.stroke`, `ui.curve`, `ui.polygon`, `ui.blob` | |
 | `table` | étiquette, `[["Équipe" "Points"] ["Rouge" 12]]` : la première ligne nomme les colonnes ; plus large que l'écran, il glisse seul sur le côté | |
+| `collection` | étiquette, `[["tarte" "Tarte" "45 minutes" "assets/tarte.webp"] …]` : une clé, un titre, puis au choix un texte et une image | `on_change` : la clé de l'élément touché |
 | `menu` | étiquette, des actions (`"Copier"` ou `["copier" "Copier"]`) ; `"quiet"`, `disabled` ; `act` reçoit celle que l'on a touchée | `on_change` |
 | `popover` | étiquette, des composants : un bouton discret les montre par-dessus l'écran ; toucher à côté les referme | |
 | `list` | des composants, séparés par un trait | |
