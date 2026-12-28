@@ -1,0 +1,34 @@
+# Les pages simples : mentions, confidentialité, page perdue, hors connexion.
+
+use langues
+use cadre
+
+fn _texte(langue chemin titre corps) = cadre.page_du_site(langue {titre: "{titre} · RYFLOW" description: titre chemin: chemin} [
+  article({class: "tete texte"} [div({class: "large"} [h1(cadre.mots(titre)) markdown(corps)])])
+])
+
+fn mentions(langue) = _texte(langue "/mentions" langues.textes(langue).mentions langues.textes(langue).mentions_corps)
+
+fn confidentialite(langue) = _texte(langue "/confidentialite" langues.textes(langue).confidentialite langues.textes(langue).confidentialite_corps)
+
+## La page perdue sert toutes les langues : elle parle les trois.
+fn perdue() = cadre.page_du_site("fr" {titre: "404 · RYFLOW" description: "404" chemin: "/" code: 404 cache: true} [
+  section({class: "tete perdue"} [div({class: "large"} [
+    p({class: "quatre" "aria-hidden": "true"} [span("4") span({class: "zero"}) span("4")])
+    ..(langues.toutes.map(fn(t) = div({lang: t.code class: "perdue-langue"} [
+      h("h{if t.code == "fr" then 1 else 2}" t.perdu_titre)
+      p(t.perdu_texte)
+      a({class: "bouton discret" href: langues.lien(t.code "/")} t.perdu_bouton)
+    ])))
+  ])])
+])
+
+fn hors_ligne() = cadre.page_du_site("fr" {titre: "RYFLOW" description: "RYFLOW" chemin: "/" cache: true} [
+  section({class: "tete perdue"} [div({class: "large"} [
+    ..(langues.toutes.map(fn(t) = div({lang: t.code class: "perdue-langue"} [
+      h("h{if t.code == "fr" then 1 else 2}" t.hors_titre)
+      p(t.hors_texte)
+      a({class: "bouton discret" href: langues.lien(t.code "/")} t.perdu_bouton)
+    ])))
+  ])])
+])

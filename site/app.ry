@@ -1,0 +1,83 @@
+# Le site de RYFLOW, écrit en RYTHME et servi par FACILE.
+#   facile dev site        http://localhost:3000
+#   rythme site/exporter.ry        les fichiers pour GitHub Pages, dans dist/
+
+use langues
+use style
+use icones
+use accueil
+use technique
+use infos
+
+chemins = ["/" "/technique" "/mentions" "/confidentialite"]
+
+fn _page("/" langue) = accueil.accueil(langue)
+fn _page("/technique" langue) = technique.technique(langue)
+fn _page("/mentions" langue) = infos.mentions(langue)
+fn _page(_ langue) = infos.confidentialite(langue)
+
+fn _robots(req) = "User-agent: *\nAllow: /\nSitemap: {langues.absolu("/sitemap.xml")}\n"
+
+fn _plan(req) = do
+  adresses = chemins.flat_map(fn(c) = langues.codes.map(fn(l) = "<url><loc>{langues.absolu(langues.lien(l c))}</loc></url>"))
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{adresses.join("\n")}\n</urlset>\n"
+    |> with_header("content-type" "application/xml")
+end
+
+fn _feuille(req) = style.feuille |> with_header("content-type" "text/css; charset=utf-8")
+
+## L'application installée, dans une langue.
+fn _application(langue) = do
+  t = langues.textes(langue)
+  {
+    id: "/"
+    name: "RYFLOW"
+    short_name: "RYFLOW"
+    description: t.description
+    lang: langue
+    dir: "ltr"
+    start_url: langues.lien(langue "/")
+    scope: "/"
+    display: "standalone"
+    orientation: "any"
+    background_color: "#04222a"
+    theme_color: "#04222a"
+    categories: ["developer" "productivity"]
+    icons: [
+      {src: "/static/img/icone-192.png" sizes: "192x192" type: "image/png" purpose: "any"}
+      {src: "/static/img/icone-512.png" sizes: "512x512" type: "image/png" purpose: "any"}
+      {src: "/static/img/icone-masque-512.png" sizes: "512x512" type: "image/png" purpose: "maskable"}
+      {src: "/static/img/icone-pomme.png" sizes: "180x180" type: "image/png" purpose: "any"}
+    ]
+    shortcuts: [
+      {name: t.pied_studio url: langues.lien(langue "/") + "#studio"}
+      {name: t.pied_verre url: langues.lien(langue "/") + "#verre"}
+      {name: t.pied_route url: langues.lien(langue "/") + "#route"}
+    ]
+    screenshots: [
+      {src: "/static/img/telephone-{langue}.webp" sizes: "780x1688" type: "image/webp" form_factor: "narrow" label: t.accroche}
+      {src: "/static/img/ordinateur-{langue}.webp" sizes: "1280x800" type: "image/webp" form_factor: "wide" label: t.accroche}
+    ]
+  }
+end
+
+fn _manifeste(langue) = fn(req) = json(_application(langue)) |> with_header("content-type" "application/manifest+json")
+
+fn _routes(depart) = fold(cartesian_product(langues.codes chemins) depart fn(a [langue chemin]) = a |> on_get(langues.lien(langue chemin) fn(req) = _page(chemin langue)))
+
+_routes(app("RYFLOW"))
+  |> settings({lang: "fr"})
+  |> on_get("/robots.txt" _robots)
+  |> on_get("/sitemap.xml" _plan)
+  |> on_get(style.adresse _feuille)
+  |> on_get("/en/manifest.webmanifest" _manifeste("en"))
+  |> on_get("/es/manifest.webmanifest" _manifeste("es"))
+  |> on_get("/hors-ligne" fn(req) = infos.hors_ligne())
+  |> not_found(fn(req) = infos.perdue())
+  |> pwa({
+    .._application("fr")
+    offline: "/hors-ligne"
+    precache: ["/en/" "/es/" style.adresse "/static/img/icone.svg" "/static/fonts/anybody.woff2" "/static/fonts/instrument-sans.woff2" "/static/fonts/martian-mono.woff2"]
+  })
+  |> assets("/static" "public")
+  |> middleware(mw.shield())

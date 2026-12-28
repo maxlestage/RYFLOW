@@ -1,0 +1,148 @@
+# Le cadre de chaque page : la tête, l'en-tête, le dock, le pied.
+
+use langues
+use icones
+use style
+
+depot = "https://github.com/maxlestage/RYFLOW"
+
+## Un titre découpé en mots, pour qu'ils arrivent l'un après l'autre.
+fn mots(titre) = split(titre " ").enumerate.map(fn([i mot]) = [span({class: "m" style: {"--i": i}} mot) " "])
+
+## Un titre de section et son texte.
+fn intro(titre texte) = div({class: "intro"} [h2(mots(titre)) p({class: "monte"} texte)])
+
+fn _langues(t actuel classe) = nav({class: classe "aria-label": t.langues} langues.toutes.map(fn(autre) = a({
+  href: langues.lien(autre.code actuel)
+  hreflang: autre.code
+  lang: autre.code
+  "aria-current": if autre.code == t.code then "true" else ()
+  "aria-label": autre.nom_langue
+} if classe == "langues" then upper(autre.code) else autre.nom_langue)))
+
+fn _entete(t actuel) = header({class: "entete"} [
+  a({class: "logo" href: langues.lien(t.code "/") "aria-label": "RYFLOW, {t.accueil}"} [icones.marque span("RYFLOW")])
+  _langues(t actuel "langues")
+])
+
+fn _dock(t) = nav({class: "dock" "aria-label": t.principal} t.dock.map(fn([cible nom]) = a({class: "dock-{cible}" href: langues.lien(t.code "/") + "#" + cible} [icones.dock(cible) span(nom)])))
+
+fn _colonne(titre liens) = section({class: "colonne monte"} [
+  h2(titre)
+  ul(liens.map(fn([nom adresse]) = li(a({href: adresse} nom))))
+])
+
+fn _pied(t actuel) = do
+  ici = fn(ancre) = langues.lien(t.code "/") + "#" + ancre
+  tech = fn(ancre) = langues.lien(t.code "/technique") + "#" + ancre
+  footer({class: "pied"} [
+    raw("<svg class=\"courants courants-pied\" viewBox=\"0 0 400 160\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path class=\"c-web\" d=\"M60 0c0 80 140 60 140 160\"/><path class=\"c-android\" d=\"M340 0c0 80-140 60-140 160\"/><path class=\"c-ios\" d=\"M200 0v160\"/></svg>")
+    div({class: "large"} [
+      div({class: "pied-haut"} [
+        div({class: "pied-marque monte"} [
+          a({class: "logo" href: langues.lien(t.code "/") "aria-label": "RYFLOW, {t.accueil}"} [icones.marque span("RYFLOW")])
+          p(t.pied_texte)
+          p({class: "etat"} [h("i") t.etat])
+          a({class: "bouton discret" href: depot rel: "noopener"} [icones.github "GitHub"])
+        ])
+        section({class: "pied-installer monte" id: "installer"} [
+          h2(t.installer)
+          p(t.installer_texte)
+          dl(t.installer_etapes.map(fn([ou comment]) = div([dt(ou) dd(comment)])))
+        ])
+      ])
+      div({class: "colonnes"} [
+        _colonne(t.pied_produit [
+          [t.pied_studio ici("studio")]
+          [t.pied_verre ici("verre")]
+          [t.pied_composants ici("ui")]
+          [t.pied_compilation ici("compilation")]
+          [t.pied_performances ici("performances")]
+          [t.pied_securite ici("securite")]
+          [t.pied_cli ici("cli")]
+          [t.pied_route ici("route")]
+        ])
+        _colonne(t.pied_technique [
+          [t.pied_couches tech("couches")]
+          [t.pied_crates tech("crates")]
+          [t.pied_exigences tech("exigences")]
+          [t.pied_tests tech("tests")]
+          [t.pied_deps tech("dependances")]
+          [t.pied_decisions tech("decisions")]
+        ])
+        _colonne(t.pied_ecosysteme [
+          [t.pied_langage "https://maxlestage.github.io/Rythme/"]
+          [t.pied_framework "https://maxlestage.github.io/Facile/"]
+          ["RYTHME, GitHub" "https://github.com/maxlestage/Rythme"]
+          ["FACILE, GitHub" "https://github.com/maxlestage/Facile"]
+          [t.pied_auteur "https://github.com/maxlestage"]
+        ])
+        _colonne(t.pied_projet [
+          [t.pied_code depot]
+          [t.pied_code_site "{depot}/tree/master/site"]
+          [t.pied_questions "{depot}/issues"]
+          [t.pied_flux "{depot}/commits/master.atom"]
+          [t.mentions langues.lien(t.code "/mentions")]
+          [t.confidentialite langues.lien(t.code "/confidentialite")]
+          [t.pied_plan "/sitemap.xml"]
+        ])
+      ])
+      section({class: "versions monte"} [
+        h2(t.pied_versions)
+        ol(t.versions.enumerate.map(fn([i [numero nom]]) = li({style: {"--i": i}} [strong(numero) span(nom)])))
+      ])
+      _langues(t actuel "langues-pied monte")
+    ])
+    p({class: "geant" "aria-hidden": "true"} chars("RYFLOW").enumerate.map(fn([i lettre]) = span({style: {"--i": i}} lettre)))
+    div({class: "large pied-bas"} [
+      p("© 2026 Maxime Nathan Lestage. {t.droits}")
+      p(t.fait_avec)
+      a({class: "remonter" href: "#haut"} [span({"aria-hidden": "true"} "↑") t.haut])
+    ])
+  ])
+end
+
+## Une page entière. `r` : titre, description, chemin, et au besoin
+## `code` (le statut), `cache` (hors des moteurs) et `dock: false`.
+fn page_du_site(langue r contenu) = do
+  t = langues.textes(langue)
+  cache = unwrap_or(get(r "cache") false)
+  autres = langues.toutes.map(fn(autre) = [autre.code langues.absolu(langues.lien(autre.code r.chemin))])
+  page({
+    lang: langue
+    title: r.titre
+    description: r.description
+    url: if cache then () else langues.absolu(langues.lien(langue r.chemin))
+    image: langues.absolu("/static/img/partage-{langue}.png")
+    site_name: "RYFLOW"
+    locale: t.locale
+    theme_color: "#04222a"
+    icon: "/static/img/icone.svg"
+    manifest: langues.lien(langue "/manifest.webmanifest")
+    alternates: if cache then () else from_entries(autres + [["x-default" langues.absolu(langues.lien("en" r.chemin))]])
+    css: [style.adresse]
+    preload: ["/static/fonts/anybody.woff2" "/static/fonts/instrument-sans.woff2"]
+    base_css: false
+    transitions: true
+    noindex: cache
+    status: unwrap_or(get(r "code") 200)
+    json_ld: if cache then () else {
+      "@context": "https://schema.org"
+      "@type": "SoftwareApplication"
+      name: "RYFLOW"
+      description: t.description
+      applicationCategory: "DeveloperApplication"
+      operatingSystem: "Web, iOS, Android"
+      inLanguage: langue
+      url: langues.absolu(langues.lien(langue "/"))
+      author: {"@type": "Person" name: "Maxime Nathan Lestage" url: "https://github.com/maxlestage"}
+    }
+  } [
+    a({class: "saut" href: "#contenu"} t.aller)
+    span({id: "haut"})
+    _entete(t r.chemin)
+    main({id: "contenu"} contenu)
+    _pied(t r.chemin)
+    _dock(t)
+  ])
+end

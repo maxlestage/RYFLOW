@@ -1,0 +1,99 @@
+# La page technique, les pages simples et le pied.
+
+regles = {
+  "main > .tete": {padding_block: "calc(7rem + env(safe-area-inset-top)) 3rem" "& h1": {font_size: "clamp(2.750rem, 14vw, 7rem)" font_weight: 850} "& .large": {display: "grid" gap: "1.250rem"}}
+  "main > article": {padding_bottom: "4rem"}
+  # Le lien d'un titre : discret, visible au survol et au clavier.
+  "h2 .anchor": {margin_left: ".35rem" color: "var(--doux)" text_decoration: "none" opacity: 0 transition: "opacity .25s" "&:focus-visible": {opacity: 1}}
+  "h2:hover .anchor": {opacity: 1}
+  ".tete.texte": {
+    "& h1": {font_size: "clamp(1.750rem, 10.500vw, 5rem)"}
+    "& h2": {font_size: "1.500rem" margin_top: "1.500rem"}
+    "& p, & li": {max_width: "42rem" overflow_wrap: "anywhere"}
+    "& .large": {gap: ".8rem"}
+  }
+  "main > .partie": {padding_block: "3.500rem"}
+  ".partie .intro": {margin_bottom: "1.750rem" "& h2": {font_size: "clamp(1.900rem, 8vw, 3rem)"}}
+  ".definitions": {
+    display: "grid"
+    "& div": {padding_block: "1rem" border_top: "1px solid var(--trait)"}
+    "& dt": {font: "720 1.200rem/1.15 var(--titre)" margin_bottom: ".25rem"}
+    "& dd": {color: "var(--doux)"}
+  }
+  ".couches": {
+    display: "grid" gap: ".4rem"
+    "& li": {
+      display: "grid" gap: ".1rem" padding: ".85rem 1.100rem" border_radius: "1.200rem" color: "#04222a" background: "color-mix(in oklab, var(--web-v), var(--ios-v) calc(var(--i) * 11%))"
+      "& span": {font_size: ".9375rem"}
+    }
+  }
+  ".filtre": {
+    display: "flex" flex_wrap: "wrap" gap: ".5rem" margin_bottom: "1.250rem"
+    "& input": {position: "absolute" opacity: 0 pointer_events: "none"}
+    "& span": {display: "grid" place_items: "center" min_width: "56px" min_height: "44px" padding_inline: "1rem" border_radius: "2rem" background: "var(--surface)" font_weight: 650 cursor: "pointer" transition: "background .25s, color .25s, scale .35s var(--ressort)" "&:active": {scale: ".93"}}
+    "& input:checked + span": {background: "var(--encre)" color: "var(--fond)"}
+    "& input:focus-visible + span": {outline: "3px solid var(--web)" outline_offset: "3px"}
+  }
+  ".exigences": {
+    "& li": {display: "flex" justify_content: "space-between" gap: "1rem" padding_block: ".85rem" border_top: "1px solid var(--trait)" transition: "opacity .35s, height .45s var(--sortie), padding .45s, display .45s allow-discrete" "@starting-style": {opacity: 0 height: 0 padding_block: 0}}
+    "& .P0 strong": {color: "var(--ios)"}
+    "& .P1 strong": {color: "var(--web)"}
+    "& .P2 strong": {color: "var(--android)"}
+  }
+  "#exigences:has([value=P0]:checked) li:not(.P0), #exigences:has([value=P1]:checked) li:not(.P1), #exigences:has([value=P2]:checked) li:not(.P2)": {display: "none" opacity: 0 height: 0 padding_block: 0}
+  ".perdue-langue": {display: "grid" gap: ".6rem" justify_items: "start" padding_block: "1.500rem" border_top: "1px solid var(--trait)" "& :is(h1, h2)": {font_size: "1.750rem"}}
+  "main > .perdue h1": {font_size: "1.750rem"}
+  ".quatre": {display: "flex" align_items: "center" gap: ".5rem" font: "850 38vw/.8 var(--titre)" "& .zero": {width: "26vw" aspect_ratio: 1 border_radius: "50%" background: "radial-gradient(circle at 30% 25%, #fff 0 6%, transparent 18%), var(--ios-v)" animation: "liquide-zero 5s ease-in-out infinite"}}
+
+  # --- Le pied ---
+  ".pied": {position: "relative" padding_top: 0 overflow: "clip" background: "var(--creux)"}
+  ".courants-pied": {height: "8rem" "& path": {stroke_dasharray: "600"}}
+  ".pied-haut": {display: "grid" gap: "2.500rem" padding_block: "2.500rem"}
+  ".pied-marque": {display: "grid" gap: ".9rem" justify_items: "start" "& .logo": {font_size: "1.500rem"} "& > p": {max_width: "26rem"}}
+  ".pied h2": {font: "720 clamp(1rem, 4.600vw, 1.125rem)/1.2 var(--titre)" letter_spacing: 0}
+  ".pied-installer": {
+    display: "grid" gap: ".75rem" padding: "1.250rem" border_radius: "1.500rem" background: "var(--surface)" align_content: "start"
+    "& p, & dd": {color: "var(--doux)"}
+    "& dl": {display: "grid" gap: ".7rem"}
+    "& dt": {font_weight: 650}
+  }
+  ".colonnes": {display: "grid" grid_template_columns: "repeat(2, minmax(0, 1fr))" gap: "2.250rem 1.250rem" padding_block: "1.500rem 2.500rem"}
+  ".colonne": {
+    min_width: 0
+    "& ul": {margin_top: ".4rem"}
+    "& a": {display: "flex" align_items: "center" min_height: "44px" color: "var(--doux)" text_decoration: "none" overflow_wrap: "anywhere" line_height: 1.250 transition: "color .2s, translate .35s var(--ressort)" "&:hover, &:active": {color: "var(--encre)" translate: ".3rem 0"}}
+  }
+  ".versions": {
+    padding_block: "1.750rem" border_top: "1px solid var(--trait)"
+    "& ol": {display: "grid" grid_template_columns: "repeat(2, minmax(0, 1fr))" gap: ".5rem" margin_top: ".9rem"}
+    "& li": {display: "flex" align_items: "baseline" gap: ".5rem" padding: ".6rem .8rem" border_radius: "1rem" background: "var(--surface)" font_size: ".875rem" min_width: 0}
+    "& strong": {font: "780 1.0625rem/1 var(--titre)"}
+  }
+  ".langues-pied": {display: "flex" flex_wrap: "wrap" gap: ".5rem" padding_block: ".5rem 1rem" "& a": {display: "grid" place_items: "center" min_height: "44px" padding_inline: "1.100rem" border_radius: "2rem" text_decoration: "none" font_weight: 600 box_shadow: "inset 0 0 0 1px var(--trait)" "&[aria-current]": {background: "var(--encre)" color: "var(--fond)"}}}
+  ".geant": {
+    display: "flex" justify_content: "center" font: "850 25.500vw/.8 var(--titre)" font_stretch: "88%" letter_spacing: "-.03em" padding_top: "2rem" white_space: "nowrap"
+    "& span": {display: "inline-block" transform_origin: "50% 100%"}
+    "& span:nth-child(4)": {color: "var(--web-v)"}
+    "& span:nth-child(5)": {color: "var(--ios-v)"}
+    "& span:nth-child(6)": {color: "var(--android-v)"}
+  }
+  ".pied-bas": {display: "grid" gap: ".4rem" justify_items: "start" padding_block: "1.750rem calc(6.500rem + env(safe-area-inset-bottom))" color: "var(--doux)" font_size: ".9375rem"}
+  ".remonter": {display: "inline-flex" align_items: "center" gap: ".5rem" min_height: "44px" font_weight: 650 color: "var(--encre)" text_decoration: "none" "& span": {animation: "saute 2.200s ease-in-out infinite"}}
+
+  "@keyframes geant": {from: {scale: "1 .05" translate: "0 .1em"}}
+  "@keyframes couche": {from: {opacity: 0 translate: "0 3rem" scale: ".85"}}
+  "@keyframes saute": {"0%, 100%": {translate: "0 0"} "50%": {translate: "0 -.35rem"}}
+  "@keyframes liquide-zero": {"0%, 100%": {border_radius: "50%" scale: 1} "40%": {border_radius: "60% 42% 55% 45%" scale: "1.05 .95"} "70%": {border_radius: "45% 58% 40% 62%" scale: ".95 1.05"}}
+
+  "@media (min-width: 48rem)": {
+    ".colonnes": {grid_template_columns: "repeat(4, minmax(0, 1fr))"}
+    ".pied-haut": {grid_template_columns: "repeat(2, minmax(0, 1fr))"}
+    ".versions ol": {grid_template_columns: "repeat(5, minmax(0, 1fr))"}
+    ".partie-corps .definitions": {grid_template_columns: "repeat(2, minmax(0, 1fr))" column_gap: "3rem"}
+    ".quatre": {font_size: "15rem" "& .zero": {width: "10rem"}}
+  }
+  "@media (min-width: 64rem)": {
+    ".partie-grille": {display: "grid" grid_template_columns: "minmax(0, 1fr) minmax(0, 1.7fr)" column_gap: "4rem"}
+    ".partie .intro": {align_self: "start" position: "sticky" top: "3rem"}
+  }
+}

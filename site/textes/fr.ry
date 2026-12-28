@@ -1,0 +1,309 @@
+# Les textes du site en français. `en.ry` et `es.ry` ont les mêmes champs :
+# `tests/site_test.ry` le vérifie.
+
+textes = {
+  code: "fr"
+  nom_langue: "Français"
+  locale: "fr_FR"
+  titre: "RYFLOW · Un langage, un framework, trois plateformes"
+  description: "RYFLOW, le studio de création d'applications de l'écosystème RYTHME et FACILE : un framework UI, le Liquid Glass, un éditeur visuel, et des cibles Web, iOS et Android."
+  aller: "Aller au contenu"
+  principal: "Navigation principale"
+  accueil: "Accueil"
+  langues: "Choisir la langue"
+  dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Étapes"]]
+
+  # Ouverture
+  etat: "En conception, phase 1 sur 7"
+  accroche: "Un langage. Un framework. Trois plateformes. Un seul atelier."
+  chapeau: "RYFLOW part d'un projet vide et va jusqu'à l'application distribuée. Vous l'écrivez en RYTHME ou vous la dessinez : c'est le même projet."
+  essayer: "Essayer le Studio"
+  depot: "Suivre sur GitHub"
+  defiler: "Faites défiler"
+
+  # Métamorphose
+  meta_titre: "Une interface. Trois natures."
+  meta_texte: "Vous décrivez l'écran une fois. RYFLOW en partage la mise en page, les composants et la logique, puis laisse chaque plateforme être elle-même."
+  meta_cibles: [
+    ["web" "Web" "Du vrai DOM et du CSS : lisible par les moteurs de recherche et les lecteurs d'écran."]
+    ["ios" "iOS" "Un hôte natif : zones sûres, gestes, retours haptiques et Metal pour les effets."]
+    ["android" "Android" "Un hôte natif : geste retour, permissions, partage et rendu GPU."]
+  ]
+  app_bonjour: "Bonjour, Ada"
+  app_carte: "Votre journée"
+  app_carte_texte: "3 séances, 2 h 10"
+  app_bouton: "Continuer"
+
+  # Pile
+  pile_titre: "Pas une technologie de plus. Une place pour chacune."
+  pile_texte: "RYFLOW n'invente pas un troisième langage. Chaque couche garde son métier et s'appuie sur celle du dessous."
+  pile: [
+    ["RYFLOW Studio" "Éditeur, canevas visuel, aperçu, build et débogage."]
+    ["RYFLOW UI" "Composants, mise en page, thèmes et Liquid Glass."]
+    ["FACILE" "Le framework applicatif, du serveur à l'interface."]
+    ["RYTHME" "Le langage : logique, état, compilation, exécution."]
+    ["Cœur Rust" "Rendu, layout, événements et ponts vers les plateformes."]
+  ]
+
+  # Studio
+  studio_titre: "Dessinez, le code suit. Codez, le dessin suit."
+  studio_texte: "Une maquette du Studio, à toucher. Le code affiché est du vrai RYTHME, exécuté dans votre navigateur : modifiez l'un des côtés, l'autre se met à jour."
+  studio_note: "Maquette de démonstration. Les noms de composants illustrent l'API prévue."
+  studio: {
+    ajouter: "Ajouter"
+    apercu: "Aperçu"
+    code: "Code RYTHME"
+    proprietes: "Propriétés"
+    choisir: "Touchez un élément de l'aperçu pour le régler."
+    vide: "Écran vide. Ajoutez un premier composant."
+    annuler: "Annuler"
+    retablir: "Rétablir"
+    monter: "Monter"
+    descendre: "Descendre"
+    supprimer: "Supprimer"
+    texte: "Texte"
+    flou: "Flou"
+    rayon: "Rayon"
+    actif: "Activé"
+    teinte: "Teinte"
+    cible: "Plateforme de l'aperçu"
+    synchro: "Code et visuel synchronisés"
+    erreur: "Ce code ne s'exécute pas encore. L'aperçu garde la dernière version valide."
+    noms: {Heading: "Titre" Text: "Texte" Button: "Bouton" GlassCard: "Verre" Switch: "Bascule" Image: "Image"}
+    defauts: {Heading: "Nouveau titre" Text: "Un texte simple." Button: "Valider" GlassCard: "Carte en verre" Switch: "Notifications" Image: "Paysage"}
+    depart: [
+      {genre: "Heading" label: "Bienvenue"}
+      {genre: "Image" label: "Vague" teinte: 18}
+      {genre: "GlassCard" label: "Mon application" flou: 18 rayon: 24}
+      {genre: "Button" label: "Continuer"}
+    ]
+  }
+
+  # Verre
+  verre_titre: "Le verre est une matière, pas un thème."
+  verre_texte: "Huit matériaux, réglables un par un. Et toujours un repli opaque : aucun composant n'exige le Liquid Glass."
+  verre_note: "Aperçu en CSS dans votre navigateur. Le moteur prévu ajoutera de vraies réfractions, calculées par le GPU."
+  verre: {
+    materiau: "Matériau"
+    flou: "Flou"
+    opacite: "Opacité"
+    rayon: "Rayon"
+    reflet: "Reflet"
+    refraction: "Réfraction du bord"
+    lumiere: "Lumière mobile"
+    panneau: "Liquid Glass"
+    code: "Ce que vous écririez"
+    descriptions: {
+      Clear: "Transparent, presque rien."
+      Frosted: "Dépoli, doux à lire."
+      Ultra: "Transparence avancée, couleurs vives."
+      Liquid: "Liquide : le panneau se déforme."
+      Dynamic: "S'adapte à ce qui passe derrière."
+      Vibrant: "Reflets et couleurs poussés."
+      Adaptive: "Prend l'allure de la plateforme."
+      Solid: "Opaque, le repli le plus rapide."
+    }
+  }
+
+  # Composants
+  ui_titre: "Des composants qui bougent juste."
+  ui_texte: "Une API déclarative, des propriétés typées, des règles d'accessibilité et des tests pour chacun."
+  ui_demos: ["Switch" "Button" "TabBar" "Chart" "Avatar" "Sheet"]
+  ui_groupes: [
+    ["Structure" ["App" "Window" "View" "Container" "Stack"]]
+    ["Disposition" ["Row" "Column" "Grid" "Flex" "Scroll"]]
+    ["Texte" ["Text" "RichText" "Label" "Heading"]]
+    ["Formulaires" ["Input" "TextArea" "Checkbox" "Switch"]]
+    ["Navigation" ["NavigationBar" "TabBar" "Sidebar"]]
+    ["Actions" ["Button" "IconButton" "Menu"]]
+    ["Affichage" ["Image" "Video" "Avatar" "Badge"]]
+    ["Données" ["List" "Table" "Collection" "Chart"]]
+    ["Superposition" ["Dialog" "Modal" "Popover" "Sheet"]]
+    ["Graphiques" ["Canvas" "Shape" "Path" "Gradient"]]
+    ["Multimédia" ["AudioPlayer" "VideoPlayer" "Camera"]]
+  ]
+
+  # Compilation
+  build_titre: "De la source au store, sept étapes."
+  build_texte: "Code et canevas donnent la même représentation intermédiaire, l'UI IR. C'est elle qui est optimisée, puis emballée pour chaque cible."
+  build: [
+    ["Source" "Fichiers RYTHME et FACILE, ressources, configuration."]
+    ["Analyse" "Syntaxe et sens vérifiés avant tout le reste."]
+    ["UI IR" "Un seul modèle : composants, états, contraintes, styles, animations."]
+    ["Optimisation" "Code inutile retiré, images et shaders allégés."]
+    ["Backend" "Runtime ou code natif, selon ce que permet RYTHME."]
+    ["Packaging" "Xcode et Gradle sont pilotés, pas remplacés."]
+    ["Validation" "Tests, dépendances et contrôles de sécurité."]
+  ]
+  livrables: [["web" "Web" "HTML, CSS, WASM"] ["ios" "iOS" ".app, .ipa"] ["android" "Android" "APK, AAB"]]
+
+  # Rechargement et performances
+  perf_titre: "8,33 ms pour chaque image."
+  perf_texte: "C'est le budget à 120 images par seconde. Voici ce que nous visons, à mesurer ensuite sur du vrai matériel."
+  perf_60: "60 images par seconde"
+  perf_120: "120 images par seconde"
+  perf_budget: "par image"
+  perf: [
+    [100 "ms" "Démarrage du moteur UI, au 95e centile"]
+    [8 "ms" "Mise à jour d'un composant, au 95e centile"]
+    [50 "ms" "Réponse à une interaction, au 95e centile"]
+    [500 "ms" "Rechargement à chaud d'un composant"]
+    [2 "s" "Build incrémental simple"]
+    [0 "" "Crash sur les tests de référence"]
+  ]
+  perf_note: "Objectifs de conception, pas des mesures."
+
+  # Confiance
+  sur_titre: "Rien ne s'ouvre sans demander."
+  sur_texte: "Chaque application déclare ce dont elle a besoin. RYFLOW le traduit vers les autorisations de la plateforme et n'accorde jamais rien à votre place."
+  sur_demande: "« MonApplication » souhaite utiliser l'appareil photo"
+  sur_non: "Refuser"
+  sur_oui: "Autoriser"
+  sur_points: [
+    ["Extensions isolées" "Ni vos fichiers ni vos secrets ne leur sont ouverts."]
+    ["Builds signés" "Provenance vérifiable et nomenclature logicielle (SBOM)."]
+    ["Accessible d'origine" "VoiceOver, TalkBack, clavier, contraste et texte agrandi."]
+    ["Mouvement respecté" "Ce site s'arrête aussi de bouger si vous l'avez demandé à votre appareil."]
+  ]
+
+  # Ligne de commande
+  cli_titre: "Une commande : ryflow."
+  cli_texte: "Créer, lancer, tester, emballer. Voici l'interface prévue."
+  cli: [
+    ["ryflow new MyApplication" "projet créé"]
+    ["ryflow dev" "aperçu instantané"]
+    ["ryflow test" "tests des trois cibles"]
+    ["ryflow build --target web" "HTML, CSS, WASM"]
+    ["ryflow build --target ios" ".ipa"]
+    ["ryflow build --target android" ".aab"]
+  ]
+
+  # Étapes
+  route_titre: "Seize mois, sept phases."
+  route_texte: "Le moteur d'abord, le verre ensuite, le Studio quand le reste tient. Ces délais sont des estimations."
+  route_mois: "Mois"
+  route_livrable: "Livrable"
+  route: [
+    ["1–2" "Core" "0.1" "Workspace Rust, modèle de projet, UI IR, CLI, liens avec RYTHME et FACILE." "un premier projet exécutable"]
+    ["3–4" "UI Framework" "0.2" "Arbre de composants, layout, styles, événements, navigation, réactivité." "une première application interactive"]
+    ["5–6" "Web Engine" "0.3" "Backend DOM et CSS, aperçu, Hot Reload, build Web." "une application Web publiable"]
+    ["7–8" "Liquid Glass" "0.4" "Matériaux, flou, reflets, shaders, thèmes, optimisation GPU." "RYFLOW Glass"]
+    ["9–11" "Mobile" "0.5" "Hôtes iOS et Android, permissions, signature, essais sur appareils." "des applications iOS et Android"]
+    ["12–14" "Visual Builder" "0.6" "Canevas, glisser-déposer, inspecteur, synchronisation avec le code." "RYFLOW Studio"]
+    ["15–16" "Production" "1.0" "Débogueur, profileur, extensions, sécurité, documentation." "RYFLOW 1.0"]
+  ]
+
+  # Fin
+  fin_titre: "Construisez au-delà des limites."
+  fin_texte: "Le dépôt est ouvert. Suivez les premières lignes, posez une question, proposez une idée."
+  fin_technique: "Lire le détail technique"
+
+  # Page technique
+  technique: "Technique"
+  tech_titre: "Technique · RYFLOW"
+  tech_description: "L'architecture de RYFLOW : couches, crates Rust, exigences, tests, dépendances et décisions."
+  tech_h1: "Sous le verre."
+  tech_chapeau: "Le cahier des charges, condensé. Tout ce qui suit est prévu, rien n'est encore livré."
+  couches_titre: "Dix couches"
+  couches: [
+    ["Application" "Code RYTHME et FACILE"]
+    ["UI DSL" "Déclaration des interfaces"]
+    ["UI Runtime" "Arbre des composants et état"]
+    ["Layout Engine" "Dimensions et positions"]
+    ["Style Engine" "Thèmes, couleurs, matériaux"]
+    ["Glass Engine" "Effets Liquid Glass"]
+    ["Render Engine" "Dessin des interfaces"]
+    ["Event Engine" "Interactions et événements"]
+    ["Platform Bridge" "Échanges avec le système"]
+    ["Build Engine" "Compilation et packaging"]
+  ]
+  crates_titre: "Les crates Rust proposées"
+  crates_texte: "Elles ne seront pas créées d'un coup : une crate se sépare quand son API est stable."
+  crates_domaines: ["Noyau" "Framework UI" "Layout et rendu" "Liquid Glass" "Runtime et compilation" "Studio" "Plateformes" "Qualité et sécurité"]
+  exigences_titre: "Vingt-cinq exigences"
+  exigences_texte: "P0 est le socle, P1 le produit multiplateforme, P2 la suite."
+  exigences_toutes: "Toutes"
+  exigences: [
+    ["Création de projets" "P0"] ["Intégration RYTHME" "P0"] ["Intégration FACILE" "P0"] ["Framework UI déclaratif" "P0"]
+    ["Moteur de composants" "P0"] ["Layout responsive" "P0"] ["Rendu Web" "P0"] ["Runtime Web" "P0"] ["Hot Reload" "P0"]
+    ["Système de thèmes" "P1"] ["Liquid Glass" "P1"] ["Navigation" "P1"] ["Gestion des états" "P1"] ["Builder visuel" "P1"]
+    ["Export Web" "P1"] ["Export iOS" "P1"] ["Export Android" "P1"] ["API natives" "P1"] ["Débogueur" "P1"]
+    ["Système d'extensions" "P2"] ["Profileur graphique" "P2"] ["Animation avancée" "P2"] ["Marketplace" "P2"]
+    ["Bibliothèque de templates" "P2"] ["Tests visuels automatisés" "P2"]
+  ]
+  tests_titre: "Testé là où ça tourne"
+  tests: [["Web" "Chromium, Firefox, WebKit"] ["iOS" "Simulateur et appareil réel"] ["Android" "Émulateur et appareil réel"]]
+  tests_texte: "Avec et sans GPU, en clair et en sombre, animations réduites, haute densité. Le même projet de démonstration sera rendu sur les trois plateformes pour repérer les écarts."
+  deps_titre: "Dépendances candidates"
+  deps: [
+    ["wgpu" "Rendu GPU multiplateforme"] ["naga" "Validation des shaders"] ["winit" "Fenêtres et événements"]
+    ["cosmic-text" "Texte et typographie"] ["taffy" "Moteur de layout"] ["serde" "Sérialisation"]
+    ["tokio" "Tâches asynchrones"] ["tracing" "Observabilité"] ["wasm-bindgen" "Ponts WebAssembly"] ["insta" "Tests snapshot"]
+  ]
+  decisions_titre: "Trois décisions verrouillées"
+  decisions: [
+    ["Pas de langage concurrent" "RYFLOW se sert de RYTHME et de FACILE. Il n'en crée pas un troisième."]
+    ["Pas de GPU obligatoire" "Le DOM sur le Web et les contrôles accessibles sur mobile restent toujours possibles."]
+    ["Pas de code jetable" "Le code, l'éditeur visuel et le runtime partagent le même modèle."]
+  ]
+  un_zero_titre: "Quand la 1.0 sera-t-elle prête ?"
+  un_zero: [
+    ["Création" "Un projet créé en ligne de commande, ouvert dans le Studio, modifié en RYTHME."]
+    ["Interface" "Un écran responsive, un thème Liquid Glass, une navigation, une accessibilité vérifiée."]
+    ["Multiplateforme" "Le même projet compilé et vérifié pour Web, iOS et Android."]
+    ["Qualité" "Tests passés, performances mesurées, artefacts validés."]
+  ]
+
+  # Pied de page
+  pied_texte: "L'atelier de création d'applications de l'écosystème RYTHME et FACILE."
+  pied_produit: "Produit"
+  pied_technique: "Technique"
+  pied_versions: "Versions prévues"
+  versions: [["0.1" "Core"] ["0.2" "UI Engine"] ["0.3" "Web Runtime"] ["0.4" "Liquid Glass"] ["0.5" "Mobile"] ["0.6" "Builder"] ["0.7" "Debugger"] ["0.8" "Extensions"] ["0.9" "RC"] ["1.0" "Stable"]]
+  pied_ecosysteme: "Écosystème"
+  pied_projet: "Projet"
+  pied_langues: "Langues"
+  pied_studio: "Studio"
+  pied_verre: "Liquid Glass"
+  pied_composants: "Composants"
+  pied_compilation: "Compilation"
+  pied_performances: "Performances"
+  pied_securite: "Sécurité"
+  pied_cli: "Ligne de commande"
+  pied_route: "Étapes"
+  pied_couches: "Architecture"
+  pied_crates: "Crates Rust"
+  pied_exigences: "Exigences"
+  pied_tests: "Tests"
+  pied_deps: "Dépendances"
+  pied_decisions: "Décisions"
+  pied_code: "Code source"
+  pied_code_site: "Code de ce site"
+  pied_questions: "Questions et idées"
+  pied_flux: "Flux des nouveautés"
+  pied_langage: "Le langage RYTHME"
+  pied_framework: "Le framework FACILE"
+  pied_auteur: "Le profil GitHub"
+  pied_plan: "Plan du site"
+  installer: "Installer ce site"
+  installer_texte: "Il s'ouvre comme une application, même hors connexion."
+  installer_etapes: [
+    ["iPhone et iPad" "dans Safari, Partager, puis Sur l'écran d'accueil."]
+    ["Android" "dans Chrome, le menu ⋮, puis Installer l'application."]
+    ["Ordinateur" "l'icône d'installation dans la barre d'adresse."]
+  ]
+  mentions: "Mentions légales"
+  confidentialite: "Confidentialité"
+  droits: "Tous droits réservés."
+  fait_avec: "Site écrit en RYTHME avec FACILE : pages, styles et démonstrations."
+  haut: "Revenir en haut"
+
+  # Pages simples
+  mentions_corps: "## Éditeur\n\nCe site présente RYFLOW, un projet conçu par Maxime Nathan Lestage. Son code, celui du site compris, peut être lu sur [GitHub](https://github.com/maxlestage/RYFLOW).\n\n## Hébergement\n\nLe site est un export statique hébergé sur GitHub Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.\n\n## Propriété intellectuelle\n\n© 2026 Maxime Nathan Lestage. Tous droits réservés. Les polices Anybody, Instrument Sans et Martian Mono sont sous licence SIL Open Font. Les noms et marques cités (Apple, iOS, Android, Rust, GitHub...) appartiennent à leurs propriétaires.\n\n## Contact\n\nPour toute question, ouvrez une discussion sur [le dépôt du projet](https://github.com/maxlestage/RYFLOW/issues)."
+  confidentialite_corps: "## Ce que ce site ne fait pas\n\nPas de publicité, pas de traceur, pas de mesure d'audience, pas de cookie, pas de formulaire. Les polices, les scripts et les styles viennent tous de ce site.\n\n## Ce qui reste sur votre appareil\n\nPour marcher sans connexion, le site garde sur votre appareil une copie des pages ouvertes et des fichiers qui les affichent. Ce que vous écrivez dans le Studio reste dans la page et disparaît quand vous la fermez. Pour tout effacer, supprimez les données de ce site dans les réglages de votre navigateur.\n\n## L'hébergeur\n\nLe site est hébergé par GitHub Pages. Comme tout hébergeur, GitHub reçoit l'adresse IP des visiteurs et peut la garder dans ses journaux : voir [sa politique de confidentialité](https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement).\n\n## Vos droits\n\nL'auteur de ce site ne reçoit aucune donnée sur vous. Pour toute question, ouvrez une demande sur [le dépôt du projet](https://github.com/maxlestage/RYFLOW/issues)."
+  perdu_titre: "Cette page a pris un autre courant."
+  perdu_texte: "Elle n'existe pas, ou plus."
+  perdu_bouton: "Retour à l'accueil"
+  hors_titre: "Vous êtes hors connexion."
+  hors_texte: "Les pages déjà ouvertes restent disponibles. Celle-ci reviendra avec le réseau."
+}

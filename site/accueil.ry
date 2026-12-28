@@ -1,0 +1,170 @@
+# La page d'accueil.
+
+use langues
+use cadre
+use icones
+use client/studio
+use client/verre
+
+fn _affiche() = [["Build" "l1"] ["Beyond" "l2"] ["Limits." "l3"]].map(fn([mot classe]) = span({class: "ligne {classe}"} chars(mot).enumerate.map(fn([i c]) = span({class: "lettre" style: {"--i": i}} c))))
+
+fn _ouverture(t) = section({class: "ouverture"} [
+  div({class: "large ouverture-grille"} [
+    p({class: "etat"} [h("i") t.etat])
+    div({class: "affiche"} [
+      h1({"aria-label": "Build Beyond Limits." lang: "en"} _affiche())
+      div({class: "loupe" "aria-hidden": "true"} [div({class: "loupe-image"} [div({class: "loupe-texte"} _affiche())])])
+    ])
+    p({class: "accroche"} t.accroche)
+    p({class: "chapeau"} t.chapeau)
+    div({class: "actions"} [
+      a({class: "bouton plein" href: "#studio"} t.essayer)
+      a({class: "bouton discret" href: cadre.depot rel: "noopener"} [icones.github t.depot])
+    ])
+  ])
+  raw("<svg class=\"courants courants-haut\" viewBox=\"0 0 400 420\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path class=\"c-web\" d=\"M200 0C200 200 66 180 66 420\"/><path class=\"c-ios\" d=\"M200 0v420\"/><path class=\"c-android\" d=\"M200 0c0 200 134 180 134 420\"/><path class=\"f f-web\" d=\"M200 0C200 200 66 180 66 420\"/><path class=\"f f-ios\" d=\"M200 0v420\"/><path class=\"f f-android\" d=\"M200 0c0 200 134 180 134 420\"/></svg>")
+])
+
+fn _metamorphose(t) = section({class: "meta" "aria-labelledby": "titre-meta"} [
+  div({class: "large"} [div({class: "intro"} [h2({id: "titre-meta"} cadre.mots(t.meta_titre)) p({class: "monte"} t.meta_texte)])])
+  div({class: "meta-piste"} [
+    div({class: "meta-fixe"} [
+      div({class: "mue" "aria-hidden": "true"} [
+        div({class: "mue-barre"} [h("i") h("i") h("i") span("ryflow.app")])
+        span({class: "mue-ilot"})
+        span({class: "mue-oeil"})
+        div({class: "mue-ecran"} [
+          strong(t.app_bonjour)
+          div({class: "mue-vague"} [h("i") h("i") h("i")])
+          div({class: "mue-carte"} [h("b" t.app_carte) span(t.app_carte_texte) div({class: "mue-jauge"} h("i"))])
+          span({class: "mue-bouton"} t.app_bouton)
+        ])
+        span({class: "mue-geste"})
+      ])
+      ul({class: "meta-legendes"} t.meta_cibles.map(fn([cle nom texte]) = li({class: "legende-{cle}"} [h3(nom) p(texte)])))
+    ])
+  ])
+])
+
+fn _pile(t) = section({class: "pile" "aria-labelledby": "titre-pile"} [
+  div({class: "large pile-grille"} [
+    div({class: "intro"} [h2({id: "titre-pile"} cadre.mots(t.pile_titre)) p({class: "monte"} t.pile_texte)])
+    div({class: "plaques" "aria-hidden": "true"} [div({class: "plaques-monde"} t.pile.enumerate.map(fn([i [nom _]]) = div({class: "plaque-iso" style: {"--i": i}} span(nom))))])
+    ol({class: "pile-liste"} t.pile.enumerate.map(fn([i [nom texte]]) = li({class: "glisse" style: {"--i": i}} [h3(nom) p(texte)])))
+  ])
+])
+
+fn _studio(t) = section({class: "studio" id: "studio"} [
+  div({class: "large"} [
+    cadre.intro(t.studio_titre t.studio_texte)
+    div({class: "eclot"} island(studio.component {t: t.studio}))
+    p({class: "note"} t.studio_note)
+  ])
+])
+
+fn _verre(t) = section({class: "verre" id: "verre"} [
+  div({class: "large"} [
+    cadre.intro(t.verre_titre t.verre_texte)
+    div({class: "eclot"} island(verre.component {t: t.verre}))
+    p({class: "note"} t.verre_note)
+  ])
+])
+
+fn _demo("Switch") = span({class: "d-bascule"} h("i"))
+fn _demo("Button") = span({class: "d-bouton"} [h("i") h("b" "OK")])
+fn _demo("TabBar") = span({class: "d-onglets"} [h("i") h("b") h("b") h("b")])
+fn _demo("Chart") = span({class: "d-barres"} (0..4).map(fn(i) = h("i" {style: {"--i": i}})))
+fn _demo("Avatar") = span({class: "d-avatars"} (0..2).map(fn(i) = h("i" {style: {"--i": i}})))
+fn _demo(_) = span({class: "d-feuille"} [h("i") h("b")])
+
+fn _ui(t) = section({class: "ui" id: "ui"} [
+  div({class: "large"} [
+    cadre.intro(t.ui_titre t.ui_texte)
+    div({class: "mur" "aria-hidden": "true"} t.ui_demos.enumerate.map(fn([i nom]) = div({class: "tuile" style: {"--i": i}} [_demo(nom) small(nom)])))
+    div({class: "groupes"} t.ui_groupes.enumerate.map(fn([i [nom liste]]) = details({name: "groupes" class: "monte" open: i == 0} [
+      summary([span(nom) small(len(liste))])
+      ul(liste.enumerate.map(fn([j c]) = li({style: {"--i": j}} code(c))))
+    ])))
+  ])
+])
+
+fn _compilation(t) = section({class: "compilation" id: "compilation"} [
+  div({class: "large compilation-grille"} [
+    cadre.intro(t.build_titre t.build_texte)
+    div({class: "tuyau"} [
+      span({class: "tuyau-trait" "aria-hidden": "true"})
+      span({class: "goutte" "aria-hidden": "true"})
+      ol(t.build.enumerate.map(fn([i [nom texte]]) = li({class: "glisse"} [h3(nom) p(texte)])))
+      raw("<svg class=\"courants courants-sortie\" viewBox=\"0 0 300 120\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path class=\"c-web\" d=\"M150 0c0 70-100 40-100 120\"/><path class=\"c-ios\" d=\"M150 0v120\"/><path class=\"c-android\" d=\"M150 0c0 70 100 40 100 120\"/></svg>")
+      ul({class: "livrables"} t.livrables.map(fn([cle nom quoi]) = li({class: "livrable-{cle}"} [strong(nom) span(quoi)])))
+    ])
+  ])
+])
+
+fn _performances(t) = section({class: "perf" id: "performances"} [
+  div({class: "large"} [
+    cadre.intro(t.perf_titre t.perf_texte)
+    div({class: "courses monte"} [
+      div({class: "course c60"} [span(t.perf_60) div({class: "piste" "aria-hidden": "true"} h("i")) strong("16,67 ms".replace("," if t.code == "en" then "." else ","))])
+      div({class: "course c120"} [span(t.perf_120) div({class: "piste" "aria-hidden": "true"} h("i")) strong("8,33 ms".replace("," if t.code == "en" then "." else ","))])
+    ])
+    dl({class: "mesures"} t.perf.map(fn([n unite quoi]) = div({class: "mesure"} [
+      dt(quoi)
+      dd({"aria-label": trim("{n} {unite}")} [span({class: "compte" style: {"--but": n}} n) small(unite)])
+    ])))
+    p({class: "note"} t.perf_note)
+  ])
+])
+
+fn _securite(t) = section({class: "securite" id: "securite"} [
+  div({class: "large securite-grille"} [
+    cadre.intro(t.sur_titre t.sur_texte)
+    div({class: "demande" "aria-hidden": "true"} [
+      div({class: "demande-fond"} [h("i") h("i") h("i")])
+      div({class: "demande-boite"} [p(t.sur_demande) div([span(t.sur_non) span({class: "oui"} t.sur_oui)])])
+    ])
+    dl({class: "garanties"} t.sur_points.map(fn([nom texte]) = div({class: "glisse"} [dt(nom) dd(texte)])))
+  ])
+])
+
+fn _cli(t) = section({class: "cli" id: "cli"} [
+  div({class: "large cli-grille"} [
+    cadre.intro(t.cli_titre t.cli_texte)
+    div({class: "terminal eclot"} [ol(t.cli.enumerate.map(fn([i [commande reponse]]) = li({style: {"--i": i}} [code({style: {"--n": len(commande)}} commande) span(reponse)])))])
+  ])
+])
+
+fn _route(t) = section({class: "route" id: "route"} [
+  div({class: "large"} [
+    cadre.intro(t.route_titre t.route_texte)
+    div({class: "chemin"} [
+      span({class: "chemin-trait" "aria-hidden": "true"})
+      ol(t.route.enumerate.map(fn([i [mois nom version contenu livrable]]) = li({class: if i == 0 then "phase en-cours" else "phase"} [
+        p({class: "phase-mois"} "{t.route_mois} {mois}")
+        h3(nom)
+        strong({class: "phase-version"} version)
+        p(contenu)
+        p({class: "phase-livrable"} "{t.route_livrable} : {livrable}".replace(" :" if t.code == "fr" then " :" else ":"))
+      ])))
+    ])
+  ])
+])
+
+fn _fin(t) = section({class: "fin"} [
+  div({class: "fin-gouttes" "aria-hidden": "true"} (0..6).map(fn(i) = h("i" {style: {"--i": i}})))
+  div({class: "large"} [
+    h2(cadre.mots(t.fin_titre))
+    p({class: "monte"} t.fin_texte)
+    div({class: "actions monte"} [
+      a({class: "bouton plein" href: cadre.depot rel: "noopener"} [icones.github t.depot])
+      a({class: "bouton discret" href: langues.lien(t.code "/technique")} t.fin_technique)
+    ])
+  ])
+])
+
+fn accueil(langue) = do
+  t = langues.textes(langue)
+  cadre.page_du_site(langue {titre: t.titre description: t.description chemin: "/"} [
+    _ouverture(t) _metamorphose(t) _pile(t) _studio(t) _verre(t) _ui(t) _compilation(t) _performances(t) _securite(t) _cli(t) _route(t) _fin(t)
+  ])
+end

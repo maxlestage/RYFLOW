@@ -1,0 +1,281 @@
+# Les fondations : couleurs, polices, boutons, en-tête, dock, et les
+# mouvements partagés. Une couleur par plateforme : bleu Web, corail iOS,
+# vert Android.
+
+fn _police(nom fichier graisses largeurs) = {
+  font_family: "\"{nom}\""
+  src: "url(static/fonts/{fichier}.woff2) format(\"woff2\")"
+  font_weight: graisses
+  font_stretch: largeurs
+  font_display: "swap"
+}
+
+regles = {
+  "@font-face": _police("Anybody" "anybody" "100 900" "50% 150%")
+  "@font-face ": _police("Instrument Sans" "instrument-sans" "400 700" "75% 100%")
+  "@font-face  ": _police("Martian Mono" "martian-mono" "100 800" "75% 112.5%")
+
+  "@property --x": {syntax: "\"<number>\"" inherits: "true" initial_value: 0.1}
+  "@property --y": {syntax: "\"<number>\"" inherits: "true" initial_value: 0.3}
+  "@property --ecart": {syntax: "\"<length>\"" inherits: "true" initial_value: "52px"}
+  "@property --compte": {syntax: "\"<integer>\"" inherits: "false" initial_value: 0}
+
+  ":root": {
+    color_scheme: "light dark"
+    "--fond": "light-dark(#e3ecea, #04222a)"
+    "--encre": "light-dark(#06282f, #e9f5f2)"
+    "--doux": "light-dark(#3a565c, #a3c0be)"
+    "--surface": "light-dark(#f4f9f8, #0a313b)"
+    "--creux": "light-dark(#d5e1df, #031a20)"
+    "--trait": "light-dark(rgb(6 40 47 / .16), rgb(233 245 242 / .16))"
+    "--web": "light-dark(#1b5bd6, #7fb0ff)"
+    "--ios": "light-dark(#c2330f, #ff8a6e)"
+    "--android": "light-dark(#07704a, #45e0a5)"
+    "--web-v": "#4b8dff"
+    "--ios-v": "#ff6242"
+    "--android-v": "#1fc98b"
+    "--verre": "light-dark(rgb(255 255 255 / .52), rgb(14 62 74 / .5))"
+    "--arete": "light-dark(rgb(255 255 255 / .9), rgb(255 255 255 / .28))"
+    "--titre": "Anybody, ui-sans-serif, system-ui, sans-serif"
+    "--texte": "\"Instrument Sans\", ui-sans-serif, system-ui, sans-serif"
+    "--mono": "\"Martian Mono\", ui-monospace, Menlo, monospace"
+    "--marge": "clamp(1.15rem, 5vw, 4rem)"
+    "--ressort": "linear(0, .009, .035 2.1%, .141, .281 6.700%, .723 12.900%, .938 16.700%, 1.017, 1.077, 1.121, 1.149 24.300%, 1.159, 1.163, 1.161, 1.154 29.900%, 1.129 32.800%, 1.051 39.600%, 1.017 43.100%, .991, .977 51%, .974 53.800%, .975 57.100%, .997 69.800%, 1.003 76.900%, 1.004 83.800%, 1)"
+    "--sortie": "cubic-bezier(.16, 1, .3, 1)"
+  }
+
+  "*, *::before, *::after": {box_sizing: "border-box"}
+  html: {
+    overflow_x: "clip"
+    scroll_behavior: "smooth"
+    scroll_padding_top: "1.5rem"
+    "-webkit-text-size-adjust": "100%"
+    text_size_adjust: "100%"
+    interpolate_size: "allow-keywords"
+    background: "var(--fond)"
+  }
+  body: {
+    margin: 0
+    max_width: "100%"
+    overflow_x: "clip"
+    background: "var(--fond)"
+    color: "var(--encre)"
+    font: "400 1.0625rem/1.55 var(--texte)"
+    "-webkit-font-smoothing": "antialiased"
+    "-webkit-tap-highlight-color": "transparent"
+    timeline_scope: "--t-studio, --t-verre, --t-ui, --t-route"
+  }
+  "h1, h2, h3": {
+    font_family: "var(--titre)"
+    font_weight: 780
+    font_stretch: "92%"
+    line_height: 1.02
+    letter_spacing: "-.02em"
+    margin: 0
+    text_wrap: "balance"
+    overflow_wrap: "break-word"
+  }
+  h2: {font_size: "clamp(2rem, 9.200vw, 4.400rem)"}
+  h3: {font_size: "1.25rem" font_stretch: "100%" line_height: 1.15}
+  "p, ul, ol, dl, dd, pre, figure, fieldset": {margin: 0 padding: 0}
+  fieldset: {border: 0 min_width: 0}
+  "ul, ol": {list_style: "none"}
+  a: {color: "inherit" text_underline_offset: ".2em"}
+  "button, input, textarea": {font: "inherit" color: "inherit"}
+  button: {cursor: "pointer" touch_action: "manipulation"}
+  "svg, img": {display: "block" max_width: "100%"}
+  "code, pre": {font_family: "var(--mono)" font_stretch: "75%"}
+  ":focus-visible": {outline: "3px solid var(--web)" outline_offset: "3px" border_radius: ".4rem"}
+  "::selection": {background: "var(--ios-v)" color: "#06282f"}
+  "facile-island": {display: "contents"}
+
+  ".large": {width: "100%" max_width: "80rem" margin_inline: "auto" padding_inline: "var(--marge)"}
+  "main > section": {position: "relative" padding_block: "clamp(4.500rem, 14vw, 9rem)"}
+  ".intro": {
+    display: "grid"
+    gap: "1.1rem"
+    max_width: "46rem"
+    margin_bottom: "clamp(2rem, 6vw, 3.500rem)"
+    "& p": {color: "var(--doux)" font_size: "1.125rem" max_width: "36rem"}
+  }
+  ".m": {display: "inline-block"}
+  ".note": {margin_top: "1.1rem" color: "var(--doux)" font_size: ".9375rem"}
+  ".cache": {position: "absolute" width: "1px" height: "1px" overflow: "hidden" clip_path: "inset(50%)" white_space: "nowrap"}
+  ".saut": {
+    position: "fixed" z_index: 50 top: ".75rem" left: ".75rem" padding: ".7rem 1rem" border_radius: "1rem"
+    background: "var(--encre)" color: "var(--fond)" translate: "0 -6rem" transition: "translate .25s"
+    "&:focus": {translate: "0 0"}
+  }
+
+  # --- L'en-tête ---
+  ".entete": {
+    position: "absolute" z_index: 10 inset: "0 0 auto"
+    display: "flex" align_items: "center" justify_content: "space-between" gap: "1rem"
+    max_width: "80rem" margin_inline: "auto"
+    padding: "calc(.9rem + env(safe-area-inset-top)) var(--marge) .9rem"
+  }
+  ".logo": {
+    display: "inline-flex" align_items: "center" gap: ".55rem" min_height: "44px" text_decoration: "none"
+    font: "800 1.125rem/1 var(--titre)" font_stretch: "135%" letter_spacing: "-.01em"
+    "& .marque": {width: "1.75rem" height: "1.75rem"}
+    "& path": {stroke_dasharray: 60 animation: "trace 1.100s var(--sortie) backwards"}
+    "& path:nth-child(n+2)": {animation_delay: ".45s"}
+    "& path:nth-child(3)": {animation_delay: ".55s"}
+    "& path:nth-child(4)": {animation_delay: ".65s"}
+    "&:hover path": {animation_name: "trace-2"}
+  }
+  ".langues": {
+    display: "flex"
+    "& a": {
+      display: "grid" place_items: "center" min_width: "44px" min_height: "44px"
+      font: "600 .8125rem/1 var(--texte)" text_decoration: "none" color: "var(--doux)" border_radius: "2rem"
+      transition: "color .2s, background .2s"
+      "&:hover": {color: "var(--encre)"}
+      "&[aria-current]": {color: "var(--encre)" text_decoration: "underline" text_decoration_thickness: "3px" text_decoration_color: "var(--ios-v)" text_underline_offset: ".45em"}
+    }
+  }
+
+  # --- Le dock ---
+  ".dock": {
+    position: "fixed" z_index: 20 left: "50%" bottom: "calc(.75rem + env(safe-area-inset-bottom))" translate: "-50% 0"
+    display: "grid" grid_template_columns: "repeat(4, minmax(0, 1fr))"
+    width: "min(23rem, calc(100% - 1.5rem))" padding: ".35rem" border_radius: "2rem"
+    background: "var(--verre)" border: "1px solid var(--arete)"
+    "-webkit-backdrop-filter": "blur(18px) saturate(1.8)" backdrop_filter: "blur(18px) saturate(1.8)"
+    box_shadow: "0 12px 40px rgb(2 20 26 / .28), inset 0 1px 0 var(--arete)"
+    animation: "dock-monte .9s var(--ressort) .5s backwards"
+    "& a": {
+      position: "relative" display: "grid" justify_items: "center" gap: ".15rem" min_height: "52px" align_content: "center"
+      border_radius: "1.650rem" text_decoration: "none" font: "600 .75rem/1.1 var(--texte)"
+      transition: "scale .35s var(--ressort)"
+      "&:active": {scale: ".92"}
+      "&::before": {content: "\"\"" position: "absolute" inset: 0 z_index: -1 border_radius: "inherit" background: "var(--encre)" opacity: 0}
+      "& svg": {width: "1.4rem" height: "1.4rem"}
+    }
+  }
+
+  # --- Les boutons ---
+  ".actions": {display: "flex" flex_wrap: "wrap" gap: ".75rem"}
+  ".bouton": {
+    position: "relative" overflow: "hidden" display: "inline-flex" align_items: "center" justify_content: "center" gap: ".55rem"
+    min_height: "52px" padding: ".7rem 1.4rem" border_radius: "2rem"
+    font: "650 1rem/1.2 var(--texte)" text_decoration: "none"
+    transition: "scale .4s var(--ressort), background .25s"
+    "& svg": {width: "1.25rem" height: "1.25rem" flex: "none"}
+    "&:hover": {scale: "1.03"}
+    "&:active": {scale: ".95"}
+    "&.plein": {background: "var(--encre)" color: "var(--fond)"}
+    "&.plein::after": {
+      content: "\"\"" position: "absolute" inset: "-20% -40%" pointer_events: "none"
+      background: "linear-gradient(105deg, transparent 42%, rgb(255 255 255 / .35) 50%, transparent 58%)"
+      translate: "-70% 0" animation: "eclat 5s ease-in-out 2s infinite"
+    }
+    "&.discret": {background: "var(--verre)" box_shadow: "inset 0 0 0 1px var(--trait), inset 0 1px 0 var(--arete)"}
+  }
+  ".etat": {
+    display: "inline-flex" align_items: "center" gap: ".6rem" color: "var(--doux)" font_weight: 600 font_size: ".9375rem"
+    "& i": {width: ".6rem" height: ".6rem" border_radius: "50%" background: "var(--android-v)" animation: "pouls 2.400s ease-out infinite"}
+  }
+
+  # --- Le code ---
+  ".code": {
+    white_space: "pre-wrap" overflow_wrap: "anywhere" tab_size: 2 font_size: ".875rem" line_height: 1.65
+    "& code": {font: "inherit" font_stretch: "inherit"}
+  }
+  ".tok-string": {color: "var(--android)"}
+  ".tok-number, .tok-symbol": {color: "var(--ios)"}
+  ".tok-type, .tok-function": {color: "var(--web)"}
+  ".tok-keyword": {font_weight: 700}
+  ".tok-comment": {color: "var(--doux)"}
+
+  # --- Les courants ---
+  ".courants": {
+    display: "block" width: "100%" overflow: "visible" fill: "none" pointer_events: "none"
+    "& path": {vector_effect: "non-scaling-stroke" stroke_linecap: "butt" stroke_width: "clamp(14px, 4.500vw, 34px)"}
+  }
+  ".c-web": {stroke: "var(--web-v)"}
+  ".c-ios": {stroke: "var(--ios-v)"}
+  ".c-android": {stroke: "var(--android-v)"}
+
+  # --- Les étapes d'animation ---
+  "@keyframes trace": {from: {stroke_dashoffset: 60} to: {stroke_dashoffset: 0}}
+  "@keyframes trace-2": {from: {stroke_dashoffset: 60} to: {stroke_dashoffset: 0}}
+  "@keyframes dock-monte": {from: {translate: "-50% 7rem"}}
+  "@keyframes eclat": {"0%, 55%": {translate: "-70% 0"} "85%, 100%": {translate: "70% 0"}}
+  "@keyframes pouls": {from: {box_shadow: "0 0 0 0 rgb(31 201 139 / .6)"} "70%, to": {box_shadow: "0 0 0 .7rem rgb(31 201 139 / 0)"}}
+  "@keyframes allume": {"from, to": {opacity: 1}}
+  "@keyframes encre-inverse": {"from, to": {color: "var(--fond)"}}
+  "@keyframes mot": {from: {opacity: 0 translate: "0 .7em" rotate: "4deg" filter: "blur(6px)"}}
+  "@keyframes monte": {from: {opacity: 0 translate: "0 2rem"}}
+  "@keyframes glisse": {from: {opacity: 0 translate: "-1rem 0"}}
+  "@keyframes eclot": {from: {opacity: 0 scale: ".9" border_radius: "4rem"}}
+
+  # Les changements de page, en fondu et en zoom.
+  "@keyframes page-sort": {to: {opacity: 0 scale: ".96"}}
+  "@keyframes page-entre": {from: {opacity: 0 scale: "1.03"}}
+  "::view-transition-old(root)": {animation: "page-sort .22s ease-in both"}
+  "::view-transition-new(root)": {animation: "page-entre .38s var(--sortie) both"}
+  ".entete .logo": {view_transition_name: "logo"}
+  ".dock ": {view_transition_name: "dock"}
+}
+
+# Ce qui suit le défilement, là où le navigateur sait le faire et où le
+# visiteur accepte le mouvement ; ailleurs, tout est déjà à sa place.
+mouvement = {
+  "@media (prefers-reduced-motion: no-preference)": {
+    "@supports (animation-timeline: view())": {
+      ".m": {animation: "mot linear both" animation_timeline: "view()" animation_range: "entry calc(5% + var(--i) * 5%) entry calc(75% + var(--i) * 12%)"}
+      ".monte": {animation: "monte linear both" animation_timeline: "view()" animation_range: "entry 0% entry 90%"}
+      ".glisse": {animation: "glisse linear both" animation_timeline: "view()" animation_range: "entry 0% entry 100%"}
+      ".eclot": {animation: "eclot linear both" animation_timeline: "view()" animation_range: "entry 0% entry 40%"}
+      ".dock-studio, .dock-verre, .dock-ui, .dock-route": {animation: "encre-inverse linear" "&::before": {animation: "allume linear"}}
+      ".dock-studio, .dock-studio::before": {animation_timeline: "--t-studio"}
+      ".dock-verre, .dock-verre::before": {animation_timeline: "--t-verre"}
+      ".dock-ui, .dock-ui::before": {animation_timeline: "--t-ui"}
+      ".dock-route, .dock-route::before": {animation_timeline: "--t-route"}
+      "#studio": {view_timeline: "--t-studio block" view_timeline_inset: "50%"}
+      "#verre": {view_timeline: "--t-verre block" view_timeline_inset: "50%"}
+      "#ui": {view_timeline: "--t-ui block" view_timeline_inset: "50%"}
+      "#route": {view_timeline: "--t-route block" view_timeline_inset: "50%"}
+      ".meta-piste": {height: "330svh" view_timeline: "--mue block"}
+      ".meta-fixe": {position: "sticky" top: 0 height: "100svh"}
+      ".mue": {animation: "mue linear both" animation_timeline: "--mue" animation_range: "contain 0% contain 100%"}
+      ".mue-barre": {animation: "vu-web linear both" animation_timeline: "--mue" animation_range: "contain 0% contain 100%"}
+      ".mue-ilot": {animation: "vu-ios linear both" animation_timeline: "--mue" animation_range: "contain 0% contain 100%"}
+      ".mue-oeil": {animation: "vu-android linear both" animation_timeline: "--mue" animation_range: "contain 0% contain 100%"}
+      ".meta-legendes": {
+        "& li": {grid_area: "1 / 1" animation: "legende-web linear both" animation_timeline: "--mue" animation_range: "contain 0% contain 100%"}
+        "& .legende-ios": {animation_name: "legende-ios"}
+        "& .legende-android": {animation_name: "legende-android"}
+      }
+      ".plaques": {view_timeline: "--pile block"}
+      ".plaques-monde": {animation: "ecarte linear both" animation_timeline: "--pile" animation_range: "entry 40% cover 62%"}
+      ".tuile": {animation: "tuile linear both" animation_timeline: "view()" animation_range: "entry 0% entry 90%"}
+      ".tuyau": {view_timeline: "--tuyau block" view_timeline_inset: "35% 45%"}
+      ".tuyau-trait": {animation: "descend linear both" animation_timeline: "--tuyau"}
+      ".goutte": {animation: "goutte linear both" animation_timeline: "--tuyau"}
+      ".courants-sortie path, .courants-pied path": {animation: "coule linear both" animation_timeline: "view()" animation_range: "entry 20% cover 50%"}
+      ".livrables li": {animation: "tuile linear both" animation_timeline: "view()" animation_range: "entry 0% entry 100%"}
+      ".compte": {
+        animation: "compte linear both" animation_timeline: "view()" animation_range: "entry 20% cover 38%"
+        counter_reset: "n var(--compte)" font_size: 0
+        "&::after": {content: "counter(n)" font_size: "clamp(3rem, 15vw, 5rem)"}
+      }
+      ".demande": {view_timeline: "--demande block"}
+      ".demande-boite": {animation: "boite linear both" animation_timeline: "--demande" animation_range: "entry 40% cover 48%"}
+      ".terminal li": {animation: "apparait linear both" animation_timeline: "view()" animation_range: "entry 60% entry 160%"}
+      ".terminal code": {animation: "tape steps(24) both" animation_timeline: "view()" animation_range: "entry 0% cover 28%"}
+      ".chemin": {view_timeline: "--chemin block" view_timeline_inset: "30% 45%"}
+      ".chemin-trait": {animation: "descend linear both" animation_timeline: "--chemin"}
+      ".phase": {animation: "phase linear both" animation_timeline: "view()" animation_range: "entry 0% cover 30%" "&::before": {animation: "borne linear both" animation_timeline: "view()" animation_range: "entry 60% cover 45%"}}
+      ".geant span": {animation: "geant linear both" animation_timeline: "view()" animation_range: "entry calc(var(--i) * 8%) cover calc(28% + var(--i) * 4%)"}
+      ".versions li": {animation: "tuile linear both" animation_timeline: "view()" animation_range: "entry 0% entry 120%"}
+      ".couches li": {animation: "couche linear both" animation_timeline: "view()" animation_range: "entry 0% cover 30%"}
+      ".courants-haut": {animation: "derive linear both" animation_timeline: "scroll()" animation_range: "0 100svh"}
+    }
+  }
+  "@media (prefers-reduced-motion: reduce)": {
+    html: {scroll_behavior: "auto"}
+    "*, *::before, *::after, ::view-transition-old(root), ::view-transition-new(root)": {animation: "none !important" transition: "none !important"}
+  }
+}

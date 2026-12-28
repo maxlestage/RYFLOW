@@ -1,0 +1,61 @@
+# Les tests du site, lancés par `facile test site` : l'application en mémoire,
+# sans ouvrir de port.
+
+use ../langues
+
+chemins = ["/" "/technique" "/mentions" "/confidentialite"]
+
+pages = cartesian_product(langues.codes chemins).map(fn([langue chemin]) = {langue: langue adresse: langues.lien(langue chemin)})
+
+test "les trois langues ont les mêmes textes"
+  attendues = sort(keys(langues.textes("fr")))
+  for code in ["en" "es"] do assert_eq(sort(keys(langues.textes(code))) attendues)
+end
+
+test "les listes ont la même longueur dans les trois langues"
+  francais = langues.textes("fr")
+  for code in ["en" "es"] do
+    autres = langues.textes(code)
+    for cle in keys(francais) do
+      a = unwrap(get(francais cle))
+      b = unwrap(get(autres cle))
+      if type_of(a) == "List" then assert_eq([cle len(b)] [cle len(a)])
+    end
+  end
+end
+
+test "chaque page répond, dans sa langue et avec ses traductions"
+  for page in pages do
+    reponse = client.get(page.adresse)
+    assert_eq([page.adresse reponse.status] [page.adresse 200])
+    assert(reponse.body.contains("<html lang=\"{page.langue}\"") "{page.adresse} : la langue")
+    for code in langues.codes do assert(reponse.body.contains("hreflang=\"{code}\"") "{page.adresse} : le lien vers {code}")
+    assert_eq([page.adresse len(captures_all(reponse.body "(<h1[ >])"))] [page.adresse 1])
+    assert(reponse.body.contains("viewport") "{page.adresse} : l'écran d'un téléphone")
+  end
+end
+
+test "les liens du site mènent à une page"
+  # Chaque adresse une seule fois : le site limite les demandes trop rapprochées.
+  adresses = pages.flat_map(fn(page) = captures_all(client.get(page.adresse).body "<a [^>]*href=\"(/[^\"#]*)").map(fn(c) = c[1]))
+  for adresse in unique(adresses) do assert_eq([adresse client.get(adresse).status] [adresse 200])
+end
+
+test "l'application s'installe dans les trois langues"
+  for m in ["/manifest.webmanifest" "/en/manifest.webmanifest" "/es/manifest.webmanifest"] do
+    reponse = client.get(m)
+    assert_eq([m reponse.status] [m 200])
+    assert(reponse.body.contains("standalone") "{m} : en plein écran")
+    assert(reponse.body.contains("maskable") "{m} : une icône qui se découpe")
+  end
+  assert(client.get("/sw.js").body.contains("/hors-ligne") "la page hors ligne est gardée")
+end
+
+test "une adresse inconnue le dit"
+  assert_eq(client.get("/rien-ici").status 404)
+end
+
+test "le plan du site a chaque page"
+  plan = client.get("/sitemap.xml").body
+  assert_eq(len(captures_all(plan "(<loc>)")) len(pages))
+end

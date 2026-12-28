@@ -1,0 +1,49 @@
+# La page technique : le cahier des charges, condensé.
+
+use langues
+use cadre
+
+crates = [
+  ["core" "common" "config" "error" "events" "project" "ids" "logging"]
+  ["ui" "ui-core" "ui-tree" "ui-ir" "ui-state" "ui-reactive" "ui-events" "ui-navigation" "ui-accessibility"]
+  ["layout" "layout-flex" "layout-grid" "style" "render" "render-web" "render-gpu" "render-ios" "render-android" "animation" "graphics"]
+  ["glass" "glass-materials" "glass-blur" "glass-refraction" "glass-lighting" "glass-shaders" "glass-cache"]
+  ["runtime" "runtime-host" "runtime-bridge" "rythme" "facile" "parser" "compiler" "optimizer" "build" "packager"]
+  ["studio" "editor" "visual-builder" "canvas" "inspector" "assets" "preview" "hot-reload" "debugger" "lsp"]
+  ["platform" "platform-web" "platform-ios" "platform-android" "permissions" "device" "storage" "network"]
+  ["security" "sandbox" "validation" "testing" "benchmark" "profiler"]
+]
+
+fn _partie(id titre texte contenu) = section({class: "partie" id: id} [
+  div({class: "large partie-grille"} [
+    div({class: "intro"} [h2(cadre.mots(titre)) if texte == "" then () else p({class: "monte"} texte)])
+    div({class: "partie-corps"} contenu)
+  ])
+])
+
+fn _definitions(liste) = dl({class: "definitions"} liste.map(fn([nom texte]) = div({class: "glisse"} [dt(nom) dd(texte)])))
+
+fn _filtre(t valeur nom) = label([h("input" {type: "radio" name: "priorite" value: valeur checked: valeur == "tout"}) span(nom)])
+
+fn technique(langue) = do
+  t = langues.textes(langue)
+  cadre.page_du_site(langue {titre: t.tech_titre description: t.tech_description chemin: "/technique"} [
+    section({class: "tete"} [div({class: "large"} [h1(cadre.mots(t.tech_h1)) p({class: "chapeau"} t.tech_chapeau)])])
+    _partie("decisions" t.decisions_titre "" _definitions(t.decisions))
+    _partie("couches" t.couches_titre "" ol({class: "couches"} t.couches.enumerate.map(fn([i [nom texte]]) = li({style: {"--i": i}} [strong(nom) span(texte)]))))
+    _partie("crates" t.crates_titre t.crates_texte div({class: "groupes"} zip(t.crates_domaines crates).enumerate.map(fn([i [nom liste]]) = details({name: "crates" class: "monte" open: i == 0} [
+      summary([span(nom) small(len(liste))])
+      ul(liste.enumerate.map(fn([j c]) = li({style: {"--i": j}} code("ryflow-{c}"))))
+    ]))))
+    _partie("exigences" t.exigences_titre t.exigences_texte [
+      h("fieldset" {class: "filtre"} [
+        h("legend" {class: "cache"} t.exigences_titre)
+        _filtre(t "tout" t.exigences_toutes) _filtre(t "P0" "P0") _filtre(t "P1" "P1") _filtre(t "P2" "P2")
+      ])
+      ol({class: "exigences"} t.exigences.map(fn([nom rang]) = li({class: rang} [span(nom) strong(rang)])))
+    ])
+    _partie("tests" t.tests_titre t.tests_texte _definitions(t.tests))
+    _partie("dependances" t.deps_titre "" _definitions(t.deps))
+    _partie("un-zero" t.un_zero_titre "" _definitions(t.un_zero))
+  ])
+end

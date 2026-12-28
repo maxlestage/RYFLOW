@@ -1,0 +1,76 @@
+# Le laboratoire du verre : huit matériaux, des réglages, et le code qui les dit.
+
+type Message = Materiau(nom) | Regler(champ valeur) | Basculer(champ)
+
+materiaux = {
+  Clear: {flou: 2 opacite: 8 rayon: 28 reflet: true refraction: false lumiere: false}
+  Frosted: {flou: 26 opacite: 46 rayon: 26 reflet: true refraction: false lumiere: false}
+  Ultra: {flou: 10 opacite: 14 rayon: 34 reflet: true refraction: true lumiere: false}
+  Liquid: {flou: 6 opacite: 18 rayon: 40 reflet: true refraction: true lumiere: true}
+  Dynamic: {flou: 16 opacite: 30 rayon: 30 reflet: true refraction: false lumiere: true}
+  Vibrant: {flou: 12 opacite: 22 rayon: 28 reflet: true refraction: true lumiere: true}
+  Adaptive: {flou: 20 opacite: 38 rayon: 20 reflet: true refraction: false lumiere: false}
+  Solid: {flou: 0 opacite: 100 rayon: 22 reflet: false refraction: false lumiere: false}
+}
+
+fn init(props) = {t: props.t nom: "Liquid" ..materiaux.Liquid}
+
+fn update(etat message) = match message
+  Materiau(nom) -> {t: etat.t nom: nom ..materiaux[nom]}
+  Regler(champ valeur) -> put(etat champ unwrap_or(parse_int(valeur) 0))
+  Basculer(champ) -> put(etat champ not etat[champ])
+end
+
+fn code_de(e) = "glass_panel(\{
+  material: :{lower(e.nom)}
+  blur: {e.flou}
+  opacity: {e.opacite / 100}
+  radius: {e.rayon}
+  reflection: {e.reflet}
+  refraction: {e.refraction}
+  dynamic_light: {e.lumiere}
+\})"
+
+fn _choix(etat nom) = button({type: "button" class: "materiau" "aria-pressed": if etat.nom == nom then "true" else "false" on_click: Materiau(nom)} nom)
+
+fn _curseur(nom champ valeur haut) = label({class: "curseur"} [
+  span([nom h("output" [valeur])])
+  h("input" {type: "range" min: 0 max: haut value: valeur on_input: fn(v) = Regler(champ v)})
+])
+
+fn _bascule(nom champ valeur) = button({type: "button" class: "rangee" role: "switch" "aria-checked": if valeur then "true" else "false" on_click: Basculer(champ)} [
+  span(nom)
+  span({class: if valeur then "bascule oui" else "bascule"} h("i"))
+])
+
+fn view(etat) = do
+  t = etat.t
+  div({class: "labo"} [
+    div({class: "labo-scene"} [
+      div({class: "bancs" "aria-hidden": "true"} [h("i") h("i") h("i") h("i") h("i")])
+      div({
+        class: ["plaque" "plaque-{lower(etat.nom)}" if etat.reflet then "reflet" else () if etat.refraction then "bord" else () if etat.lumiere then "lumiere" else ()]
+        style: {"--flou": "{etat.flou}px" "--opacite": "{etat.opacite}%" "--rayon": "{etat.rayon}px"}
+      } [
+        strong("Glass {etat.nom}")
+        span(t.descriptions[etat.nom])
+      ])
+    ])
+    div({class: "labo-reglages"} [
+      div({class: "materiaux" role: "group" "aria-label": t.materiau} keys(materiaux).map(fn(n) = _choix(etat n)))
+      div({class: "curseurs"} [
+        _curseur(t.flou "flou" etat.flou 40)
+        _curseur(t.opacite "opacite" etat.opacite 100)
+        _curseur(t.rayon "rayon" etat.rayon 60)
+      ])
+      div({class: "bascules"} [
+        _bascule(t.reflet "reflet" etat.reflet)
+        _bascule(t.refraction "refraction" etat.refraction)
+        _bascule(t.lumiere "lumiere" etat.lumiere)
+      ])
+      div({class: "labo-code"} [h3(t.code) pre({class: "code"} [code([highlight(code_de(etat))])])])
+    ])
+  ])
+end
+
+component = {name: "verre" init update view}

@@ -1,0 +1,201 @@
+# Le Studio de démonstration : un écran, dessiné ou écrit.
+#
+# Un seul modèle, la liste `noeuds`. Le visuel le modifie, le code l'écrit : un
+# geste dans l'aperçu produit du code RYTHME, et ce code, modifié à la main, est
+# exécuté par `evaluate` pour redonner la même liste.
+
+type Message = Ajouter(genre) | Choisir(rang) | Monter | Descendre | Supprimer | Annuler | Retablir | Cible(nom) | Ecrire(texte) | Regler(champ valeur) | Basculer
+
+genres = ["Heading" "Text" "Image" "GlassCard" "Switch" "Button"]
+
+# Ce que le code du visiteur a sous la main : les composants, et `screen` qui
+# les donne en JSON.
+prelude = "type Vue = Heading(label) | Text(label) | Button(label) | Switch(label on) | Image(label options) | GlassCard(label options)
+fn _n(options nom defaut) = unwrap_or(get(options nom) defaut)
+fn _vers(Heading(l)) = \{genre: \"Heading\" label: l\}
+fn _vers(Text(l)) = \{genre: \"Text\" label: l\}
+fn _vers(Button(l)) = \{genre: \"Button\" label: l\}
+fn _vers(Switch(l o)) = \{genre: \"Switch\" label: l actif: o == true\}
+fn _vers(Image(l o)) = \{genre: \"Image\" label: l teinte: _n(o \"hue\" 18)\}
+fn _vers(GlassCard(l o)) = \{genre: \"GlassCard\" label: l flou: _n(o \"blur\" 18) rayon: _n(o \"radius\" 24)\}
+fn screen(vues) = print(to_json(vues.map(_vers)))
+"
+
+fn _nombre(valeur bas haut) = match valeur
+  n if type_of(n) == "Int" or type_of(n) == "Float" -> constrain(round(n) bas haut)
+  _ -> bas
+end
+
+## Un nœud complet, quels que soient les champs donnés.
+fn _noeud(n) = {
+  genre: n.genre
+  label: text(unwrap_or(get(n "label") ""))
+  flou: _nombre(unwrap_or(get(n "flou") 18) 0 40)
+  rayon: _nombre(unwrap_or(get(n "rayon") 24) 0 40)
+  teinte: _nombre(unwrap_or(get(n "teinte") 18) 0 360)
+  actif: unwrap_or(get(n "actif") true) == true
+}
+
+fn _ligne(n) = match n.genre
+  "Image" -> "  Image({inspect(n.label)} \{hue: {n.teinte}\})"
+  "GlassCard" -> "  GlassCard({inspect(n.label)} \{blur: {n.flou} radius: {n.rayon}\})"
+  "Switch" -> "  Switch({inspect(n.label)} {n.actif})"
+  genre -> "  {genre}({inspect(n.label)})"
+end
+
+## Le code RYTHME de l'écran.
+fn ecrire([]) = "screen([])"
+fn ecrire(noeuds) = "screen([\n{noeuds.map(_ligne).join("\n")}\n])"
+
+## L'écran d'un code RYTHME : `Ok(noeuds)`, ou `Err` quand il ne s'exécute pas.
+fn lire(code) = do
+  r = evaluate(prelude + code)
+  if r.ok then match parse_json(trim(r.output))
+    Ok(liste) if type_of(liste) == "List" -> Ok(liste.take(12).map(_noeud))
+    _ -> Err("sortie")
+  end else Err(r.errors)
+end
+
+fn init(props) = do
+  noeuds = props.t.depart.map(_noeud)
+  {t: props.t noeuds: noeuds choisi: 2 passe: [] futur: [] geste: "" cible: "ios" code: ecrire(noeuds) erreur: false}
+end
+
+## L'état après un changement fait dans le visuel. Un même geste qui continue
+## (un curseur qu'on fait glisser) ne compte qu'une fois dans l'historique.
+fn _poser(etat noeuds choisi geste) = {
+  ..etat
+  noeuds: noeuds
+  choisi: choisi
+  code: ecrire(noeuds)
+  erreur: false
+  geste: geste
+  futur: []
+  passe: if geste != "" and geste == etat.geste then etat.passe else (etat.passe + [etat.noeuds]) |> last(40)
+}
+
+fn _changer(etat geste f) = if etat.choisi < 0 or etat.choisi >= len(etat.noeuds)
+  then etat
+  else _poser(etat update_at(etat.noeuds etat.choisi f) etat.choisi "{geste}{etat.choisi}")
+
+fn _echanger(etat de vers) = if de < 0 or vers < 0 or de >= len(etat.noeuds) or vers >= len(etat.noeuds)
+  then etat
+  else _poser(etat insert_at(remove_at(etat.noeuds de) vers etat.noeuds[de]) vers "")
+
+fn _regler(etat "label" valeur) = _changer(etat "label" fn(n) = {..n label: take(valeur 60)})
+fn _regler(etat champ valeur) = _changer(etat champ fn(n) = _noeud(put(n champ unwrap_or(parse_int(valeur) 0))))
+
+fn _borner(rang noeuds) = min(rang len(noeuds) - 1)
+
+fn update(etat message) = match message
+  Ajouter(genre) -> if len(etat.noeuds) >= 7 then etat else _poser(etat etat.noeuds + [_noeud({genre: genre label: etat.t.defauts[genre]})] len(etat.noeuds) "")
+  Choisir(rang) -> {..etat geste: "" choisi: if etat.choisi == rang then -1 else rang}
+  Monter -> _echanger(etat etat.choisi etat.choisi - 1)
+  Descendre -> _echanger(etat etat.choisi etat.choisi + 1)
+  Supprimer -> if etat.choisi < 0 or etat.choisi >= len(etat.noeuds) then etat else do
+    reste = remove_at(etat.noeuds etat.choisi)
+    _poser(etat reste _borner(etat.choisi reste) "")
+  end
+  Annuler -> if etat.passe == [] then etat else do
+    avant = etat.passe[-1]
+    {..etat noeuds: avant code: ecrire(avant) erreur: false geste: "" choisi: _borner(etat.choisi avant) passe: take(etat.passe len(etat.passe) - 1) futur: [etat.noeuds] + etat.futur}
+  end
+  Retablir -> if etat.futur == [] then etat else do
+    apres = etat.futur[0]
+    {..etat noeuds: apres code: ecrire(apres) erreur: false geste: "" choisi: _borner(etat.choisi apres) futur: drop(etat.futur 1) passe: etat.passe + [etat.noeuds]}
+  end
+  Cible(nom) -> {..etat cible: nom}
+  Regler(champ valeur) -> _regler(etat champ valeur)
+  Basculer -> _changer(etat "" fn(n) = {..n actif: not n.actif})
+  Ecrire(texte) -> match lire(texte)
+    Ok(noeuds) -> {.._poser(etat noeuds _borner(etat.choisi noeuds) "code") code: texte}
+    Err(_) -> {..etat code: texte erreur: true}
+  end
+end
+
+# --- Les vues ---
+
+fn _contenu(n) = match n.genre
+  "Image" -> span({class: "vague" style: {"--teinte": n.teinte}} [h("i") h("i") h("i")])
+  "GlassCard" -> [strong(n.label) span({class: "trait"}) span({class: "trait court"})]
+  "Switch" -> [span(n.label) span({class: if n.actif then "bascule oui" else "bascule"} h("i"))]
+  _ -> [n.label]
+end
+
+fn _style(n) = if n.genre == "GlassCard" then {"--flou": "{n.flou}px" "--rayon": "{n.rayon}px"} else ()
+
+fn _piece(etat [rang n]) = button({
+  type: "button"
+  class: "piece piece-{lower(n.genre)}"
+  "aria-pressed": if etat.choisi == rang then "true" else "false"
+  "aria-label": "{etat.t.noms[n.genre]} : {n.label}"
+  style: _style(n)
+  on_click: Choisir(rang)
+} _contenu(n))
+
+fn _outil(nom dessin message inactif) = button({type: "button" class: "outil" "aria-label": nom title: nom disabled: inactif on_click: message} [dessin])
+
+fn _curseur(nom champ valeur haut) = label({class: "curseur"} [
+  span([nom h("output" [valeur])])
+  h("input" {type: "range" min: 0 max: haut value: valeur on_input: fn(v) = Regler(champ v)})
+])
+
+fn _reglages(t n) = match n.genre
+  "GlassCard" -> [_curseur(t.flou "flou" n.flou 40) _curseur(t.rayon "rayon" n.rayon 40)]
+  "Image" -> [_curseur(t.teinte "teinte" n.teinte 360)]
+  "Switch" -> [button({type: "button" class: "rangee" role: "switch" "aria-checked": if n.actif then "true" else "false" on_click: Basculer} [span(t.actif) span({class: if n.actif then "bascule oui" else "bascule"} h("i"))])]
+  _ -> []
+end
+
+fn _proprietes(etat) = do
+  t = etat.t
+  if etat.choisi < 0 or etat.choisi >= len(etat.noeuds) then p({class: "consigne"} t.choisir) else do
+    n = etat.noeuds[etat.choisi]
+    div({class: "reglages"} [
+      div({class: "outils"} [
+        strong(t.noms[n.genre])
+        _outil(t.monter "↑" Monter etat.choisi == 0)
+        _outil(t.descendre "↓" Descendre etat.choisi == len(etat.noeuds) - 1)
+        _outil(t.supprimer "×" Supprimer false)
+      ])
+      label({class: "champ"} [span(t.texte) h("input" {type: "text" maxlength: 60 autocomplete: "off" value: n.label on_input: fn(v) = Regler("label" v)})])
+      .._reglages(t n)
+    ])
+  end
+end
+
+fn _cible(etat [nom titre]) = button({type: "button" class: "onglet {nom}" "aria-pressed": if etat.cible == nom then "true" else "false" on_click: Cible(nom)} titre)
+
+fn view(etat) = do
+  t = etat.t
+  div({class: "atelier"} [
+    div({class: "atelier-barre"} [
+      div({class: "onglets" role: "group" "aria-label": t.cible} [["web" "Web"] ["ios" "iOS"] ["android" "Android"]].map(fn(c) = _cible(etat c)))
+      div({class: "outils"} [
+        _outil(t.annuler "↶" Annuler etat.passe == [])
+        _outil(t.retablir "↷" Retablir etat.futur == [])
+      ])
+    ])
+    div({class: "atelier-corps"} [
+      div({class: "palette" role: "group" "aria-label": t.ajouter} genres.map(fn(g) = button({type: "button" class: "ajout ajout-{lower(g)}" on_click: Ajouter(g) disabled: len(etat.noeuds) >= 7} [span({"aria-hidden": "true"} "+") t.noms[g]])))
+      div({class: "scene-apercu"} [
+        div({class: "appareil est-{etat.cible}" role: "group" "aria-label": t.apercu} [
+          span({class: "coiffe" "aria-hidden": "true"})
+          div({class: "ecran"} if etat.noeuds == [] then [p({class: "consigne"} t.vide)] else etat.noeuds.enumerate.map(fn(x) = _piece(etat x)))
+          span({class: "geste" "aria-hidden": "true"})
+        ])
+      ])
+      div({class: "panneau"} [h3(t.proprietes) _proprietes(etat)])
+      div({class: "panneau panneau-code"} [
+        h3([t.code span({class: if etat.erreur then "voyant erreur" else "voyant"})])
+        div({class: "editeur"} [
+          pre({class: "code" "aria-hidden": "true"} [code([highlight(etat.code + "\n")])])
+          h("textarea" {"aria-label": t.code spellcheck: "false" autocapitalize: "off" autocomplete: "off" autocorrect: "off" value: etat.code on_input: Ecrire} [etat.code])
+        ])
+        p({class: "voyant-texte" role: "status"} if etat.erreur then t.erreur else t.synchro)
+      ])
+    ])
+  ])
+end
+
+component = {name: "studio" init update view}

@@ -1,0 +1,30 @@
+# La feuille de style, écrite en RYTHME : des enregistrements, rendus en CSS.
+#
+#   {".carte": {padding: "1rem" "&:hover": {opacity: 1}}}
+#
+# Un champ dont la valeur est un enregistrement est un bloc (un sélecteur, un
+# @media, une étape d'animation), les autres sont des propriétés, où `_` vaut `-`.
+
+use styles/base
+use styles/accueil
+use styles/ilots
+use styles/pied
+
+fn _propriete(nom) = if starts_with(nom "--") then nom else replace(nom "_" "-")
+
+fn _regle(nom valeur) = if type_of(valeur) == "Record"
+  then "{nom}\{{rendre(valeur)}\}"
+  else "{_propriete(nom)}:{valeur};"
+
+## Le CSS d'un enregistrement.
+fn rendre(bloc) = entries(bloc).map(fn([nom valeur]) = _regle(nom valeur)).join("")
+
+feuille = [base.regles accueil.regles ilots.regles pied.regles base.mouvement].map(rendre).join("\n")
+
+fn _source(chemin) = unwrap_or(read_file(chemin) "")
+
+# Le nom change avec les styles, les textes et les îlots : une version publiée
+# remplace ce que le service worker avait gardé.
+_empreinte = ([feuille] + ["client/studio.ry" "client/verre.ry" "accueil.ry" "textes/fr.ry" "textes/en.ry" "textes/es.ry"].map(_source)).join("") |> sha256 |> take(10)
+
+adresse = "/ryflow-{_empreinte}.css"
