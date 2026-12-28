@@ -169,10 +169,51 @@ document.addEventListener("touchstart", () => {}, { passive: true });
   }, { passive: true, capture: true });
   document.addEventListener("pointerup", () => terminer(true), true);
   document.addEventListener("pointercancel", () => terminer(false), true);
+  // Un interrupteur se tire aussi : son bouton suit le doigt, et penche du côté le plus proche.
+  let tire = null;
+  const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const bouton = (part, large) => ({ marginLeft: (part * (2.8 - large) * rem()).toFixed(1) + "px", width: (large * rem()).toFixed(1) + "px" });
+  document.addEventListener("pointerdown", (e) => {
+    const bon = e.isPrimary && !e.button && !sage.matches && e.target.matches && e.target.matches(".r-toggle input:enabled");
+    tire = bon ? { sur: e.target, id: e.pointerId, x0: e.clientX, y0: e.clientY, de: Number(e.target.checked) } : null;
+  }, { passive: true, capture: true });
+  document.addEventListener("pointermove", (e) => {
+    const t = tire;
+    if (!t || e.pointerId !== t.id || (!t.anime && Math.abs(e.clientX - t.x0) < 6)) return;
+    t.part = Math.min(1, Math.max(0, t.de + (e.clientX - t.x0) / rem()));
+    const pose = bouton(t.part, 1.8);
+    if (!t.anime) {
+      t.anime = t.sur.animate([pose, pose], { duration: 1, fill: "both", pseudoElement: "::before" });
+      t.anime.pause();
+    } else t.anime.effect.setKeyframes([pose, pose]);
+    t.sur.dataset.pris = Number(t.part > 0.5);
+  }, { passive: true, capture: true });
+  // Le bouton d'un réglage grossit tant qu'on le tient.
+  let tenu = null;
+  document.addEventListener("pointerdown", (e) => {
+    if (e.isPrimary && e.target.matches && e.target.matches("input[type=range]:enabled")) (tenu = e.target).dataset.pris = "";
+  }, { passive: true, capture: true });
+  for (const nom of ["pointerup", "pointercancel"]) document.addEventListener(nom, () => {
+    if (tenu) delete tenu.dataset.pris;
+    tenu = null;
+  }, true);
+  const poser = (choisir) => {
+    const t = tire;
+    tire = null;
+    if (!t || !t.anime) return;
+    const fin = choisir ? Number(t.part > 0.5) : t.de;
+    mange = performance.now();
+    t.anime.cancel();
+    t.sur.animate([bouton(t.part, 1.8), bouton(fin, 1.5)], { duration: 260, easing: "cubic-bezier(.3,1.5,.5,1)", pseudoElement: "::before" });
+    if (fin !== t.de) t.sur.click();
+    delete t.sur.dataset.pris;
+  };
+  document.addEventListener("pointerup", () => poser(true), true);
+  document.addEventListener("pointercancel", () => poser(false), true);
   document.addEventListener("dragstart", (e) => e.target.closest && e.target.closest(".r-tabs") && e.preventDefault(), true);
   // Après un glissement, le clic que le navigateur ajoute ne compte pas.
   window.addEventListener("click", (e) => {
-    if (!e.isTrusted || performance.now() - mange > 80 || !e.target.closest(BARRES)) return;
+    if (!e.isTrusted || performance.now() - mange > 80 || !e.target.closest(BARRES + ", .r-toggle")) return;
     e.preventDefault();
     e.stopImmediatePropagation();
   }, true);

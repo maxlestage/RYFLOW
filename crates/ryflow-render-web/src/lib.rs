@@ -333,9 +333,10 @@ impl Writer<'_> {
             Kind::Slider => {
                 let name = self.name(n);
                 let number = |prop: &str| n.number(prop).unwrap_or_default();
+                let part = round(&((number("value") - number("low")) * 100.0 / (number("high") - number("low"))).into());
                 let step = n.number("step").map_or(String::new(), |s| format!(" step=\"{s}\""));
                 self.put(&format!(
-                    "<label class=\"r-slider\"><span>{}<output aria-hidden=\"true\">{value}</output></span><input name=\"{name}\" type=\"range\" min=\"{}\" max=\"{}\"{step} value=\"{value}\"{more}{}></label>",
+                    "<label class=\"r-slider\"><span>{}<output aria-hidden=\"true\">{value}</output></span><input name=\"{name}\" type=\"range\" min=\"{}\" max=\"{}\"{step} value=\"{value}\" style=\"--part:{part}\"{more}{}></label>",
                     text("label"),
                     number("low"),
                     number("high"),

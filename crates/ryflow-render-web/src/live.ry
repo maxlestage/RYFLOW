@@ -227,6 +227,7 @@ fn _reglage(vue vu) = do
       step: if pas == None then () else "{_chiffre(unwrap(pas))}"
       value: "{_chiffre(p.value)}"
       .._attributs(vue)
+      style: "--part:{_centieme((p.value - p.low) * 100 / (p.high - p.low))}"
       disabled: _eteint(vue)
       on_input: _quand(vue "change" fn(action) = fn(v) = _change(action lu(v)))
     } [])
