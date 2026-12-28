@@ -44,6 +44,10 @@ pub enum Kind {
     Video,
     /// Un son, que l'on lance soi-même.
     Audio,
+    /// Un texte fait de morceaux et de liens.
+    RichText,
+    /// Un morceau de texte, avec son style.
+    Span,
     /// Un dessin fait de formes.
     Drawing,
     /// Des textes et des nombres en lignes et en colonnes.
@@ -146,6 +150,8 @@ pub const ICONS: &[&str] = &[
 ];
 const ICON: PropSpec = after("icon", Shape::Choice(ICONS));
 const COMPACT: PropSpec = after("compact", Shape::Bool);
+/// Le style d'un morceau de texte ; ordinaire sans rien dire.
+const STYLES: &[&str] = &["strong", "emphasis", "mark", "code", "strike"];
 /// Ce que contient un champ ; un texte sur une ligne sans rien dire.
 const FIELDS: &[&str] = &["number", "date", "time", "email", "password", "phone", "url", "search", "long", "code"];
 const NOTE: Shape = Shape::Text { max: 500, empty: true };
@@ -158,7 +164,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 25] = [
+    pub const ALL: [Kind; 27] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
@@ -167,6 +173,8 @@ impl Kind {
         Kind::TabBar,
         Kind::Heading,
         Kind::Paragraph,
+        Kind::RichText,
+        Kind::Span,
         Kind::Badge,
         Kind::Button,
         Kind::Link,
@@ -224,6 +232,12 @@ impl Kind {
             Kind::TabBar => KindSpec { name: "tab_bar", props: &[], events: &[], children: true },
             Kind::Heading => leaf("heading", const { &[needed("text", LABEL)] }, &[]),
             Kind::Paragraph => leaf("paragraph", const { &[needed("text", Shape::Text { max: 10_000, empty: true })] }, &[]),
+            Kind::RichText => KindSpec { name: "rich_text", props: &[], events: &[], children: true },
+            Kind::Span => leaf(
+                "span",
+                const { &[needed("text", Shape::Text { max: 10_000, empty: true }), optional("style", Shape::Choice(STYLES))] },
+                &[],
+            ),
             Kind::Badge => leaf("badge", const { &[needed("text", LABEL), optional("tone", Shape::Choice(TONES))] }, &[]),
             Kind::Button => leaf("button", const { &[needed("label", LABEL), LOOK, ICON, COMPACT, DISABLED] }, &["press"]),
             Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address), LOOK, ICON, COMPACT] }, &[]),

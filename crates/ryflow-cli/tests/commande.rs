@@ -273,6 +273,7 @@ fn view(etat) = ui.column({} [
   ui.chart("Semaine <1>" [["Lun" 3] ["Mar" 16.0] ["Mer" 0] ["Jeu" 5.5]]) ui.chart("Rien" [["a" 0]])
   ui.video("https://exemple.fr/a.mp4?a=1&b=2" "La \"mer\"") |> ui.poster("assets/a.webp") |> ui.ratio("16:9") |> ui.named("film") ui.video("assets/a.mp4" "Deux") ui.audio("Vagues <1>" "assets/a.m4a")
   ui.button("Jeter" "quiet") |> ui.icon("trash") |> ui.compact() |> ui.disabled() ui.link("Site" "https://exemple.fr" "main") |> ui.icon("next") |> ui.compact(false) ui.menu("Plus" ["a"]) |> ui.icon("more") |> ui.compact() |> ui.named("reste")
+  ui.rich_text(["Un <b> " ui.bold("gras & fort") ", " ui.italic("penché") " " ui.mark("vu") ui.code("a < \"b\"") ui.span("non" "strike") " puis " ui.link("ici" "https://exemple.fr/?a=1&b=2") "."]) |> ui.named("riche") ui.rich_text([])
   ui.drawing("Un \"soleil\"" 200 120.5 [ui.disc(100 60.126 -0.0 "#ffaa00") ui.disc(-0.001 1 2) ui.box(0 0 10 1000000 "soft") ui.stroke([[0 0] [1.005 -2.5]]) ui.stroke([[0 0] [9 9]] "danger" 0.333) ui.polygon([[0 0] [5 0] [2.5 4]] "success")]) ui.drawing("Rien" 1 1 [])
   ui.table("Notes <1>" [["Nom" "Point" "&"] ["Léa <b>" 12.0 "x"] ["Tom" -0.5 "\"y\""] [3 1000000 ""]]) ui.table("Vide" [["Seule"]]) |> ui.named("vide")
   ui.menu("Plus <1>" ["Copier" ["non" "Jeter \"tout\""]] "quiet") |> ui.on_change("plus") ui.menu("Rien" ["a"]) |> ui.named("rien") |> ui.disabled()

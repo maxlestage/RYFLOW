@@ -224,6 +224,22 @@ impl Writer<'_> {
                 self.put(&format!("<{tag}{focus}{more}>{}</{tag}>", text("text")));
             }
             Kind::Paragraph => self.put(&format!("<p{more}>{}</p>", text("text"))),
+            Kind::RichText => {
+                self.put(&format!("<p class=\"r-text\"{more}>"));
+                n.children.iter().for_each(|c| self.node(c));
+                self.put("</p>");
+            }
+            Kind::Span => {
+                let tag = match n.text("style") {
+                    "strong" => "strong",
+                    "emphasis" => "em",
+                    "mark" => "mark",
+                    "code" => "code",
+                    "strike" => "s",
+                    _ => "span",
+                };
+                self.put(&format!("<{tag}{more}>{}</{tag}>", text("text")));
+            }
             Kind::Badge => self.put(&format!("<span class=\"r-badge\"{more}>{}</span>", text("text"))),
             Kind::Button => self.put(&format!("<button type=\"button\"{more}{}>{}</button>", disabled(n), text("label"))),
             Kind::Link => {

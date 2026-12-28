@@ -104,6 +104,21 @@ fn _composant(vue vu) = do
     "tab_bar" -> [h("nav" {class: "r-tabs" .._attributs(vue)} vue.children |> map(fn(lien) = _lien(lien vu))) vu]
     "heading" -> [(if vu.titre then h("h2" _attributs(vue) [_texte(p.text)]) else h("h1" {tabindex: "-1" .._attributs(vue)} [_texte(p.text)])) {..vu titre: true}]
     "paragraph" -> [h("p" _attributs(vue) [_texte(p.text)]) vu]
+    "rich_text" -> do
+      [enfants apres] = _enfants(vue vu)
+      [h("p" {class: "r-text" .._attributs(vue)} enfants) apres]
+    end
+    "span" -> do
+      balise = match get(p "style")
+        Some("strong") -> "strong"
+        Some("emphasis") -> "em"
+        Some("mark") -> "mark"
+        Some("code") -> "code"
+        Some("strike") -> "s"
+        _ -> "span"
+      end
+      [h(balise _attributs(vue) [_texte(p.text)]) vu]
+    end
     "badge" -> [h("span" {class: "r-badge" .._attributs(vue)} [_texte(p.text)]) vu]
     "button" -> [h("button" {type: "button" .._attributs(vue) "data-retour": _retour(vue vu) disabled: _eteint(vue) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
     "link" -> [_lien(vue vu) vu]

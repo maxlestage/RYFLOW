@@ -226,6 +226,8 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200), `reflection`, `refraction`, `dynamic_light` (`true` ou `false`), `shadow` (none, soft, deep) | |
 | `tab_bar` | des liens : les écrans principaux, en bas ; une par écran, dans le premier composant | |
 | `heading`, `paragraph` | texte | |
+| `rich_text` | des morceaux et des liens dans une même phrase | |
+| `span` | texte, puis au choix `strong`, `emphasis`, `mark`, `code` ou `strike` ; dans `rich_text` seulement | |
 | `badge` | texte, et son sens au choix : accent, success, warning, danger | |
 | `button` | étiquette, `"quiet"` au choix ; `disabled` | `on_press` |
 | `link` | étiquette, adresse ; `"main"` ou `"quiet"` au choix, pour la forme d'un bouton | |
@@ -266,6 +268,14 @@ ui.scroll("Photos" [ui.image("assets/mer.webp" "La mer") |> ui.ratio("3:4") ..])
 - `grid` met autant de colonnes égales que la largeur en permet, chacune d'au moins `min` : deux sur un téléphone, davantage sur un ordinateur, une seule si `min` ne tient pas deux fois. Il n'y a pas de taille d'écran à prévoir.
 - `scroll` est le seul composant qui dépasse de l'écran : lui seul glisse, la page jamais. Il se parcourt aussi au clavier, d'où son étiquette.
 - `ui.ratio` coupe une image à 1:1, 4:3, 3:4, 3:2, 2:3, 16:9 ou 9:16, et prend sa place avant qu'elle arrive.
+
+### Un texte mis en forme
+
+```rythme
+ui.rich_text(["Il reste " ui.bold("{n} places") ". " ui.link("Réserver" "/reserver") " avant " ui.italic("ce soir") "."])
+```
+
+Les morceaux sont des textes, `ui.bold`, `ui.italic`, `ui.mark` (surligné), `ui.code`, `ui.span("…" "strike")` (barré) et des `ui.link`. Les espaces entre deux morceaux s'écrivent dans les textes. Pour un texte simple, `ui.paragraph` suffit.
 
 ### Les icônes
 
@@ -352,6 +362,7 @@ Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de tra
 | UI011 | `tab_bar` mal placée, ou qui contient autre chose que des liens |
 | UI012 | `dialog` mal placée, ou une deuxième |
 | UI013 | la valeur d'un `slider` hors de ses bornes |
+| UI014 | un `rich_text` qui contient autre chose que des morceaux et des liens, ou un morceau hors d'un `rich_text` |
 
 `ryflow lint` ajoute des conseils, qui n'arrêtent rien :
 

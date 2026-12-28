@@ -84,6 +84,25 @@ fn icon(vue nom) = _regle(vue "icon" nom)
 ## Le même bouton, dont on ne voit que l'icône. L'étiquette est toujours lue à voix haute.
 fn compact(vue seule = true) = _regle(vue "compact" seule)
 
+## Un texte fait de plusieurs morceaux : des textes, ui.bold, ui.italic, ui.mark,
+## ui.code et des ui.link. Les espaces entre deux morceaux s'écrivent dans les textes.
+fn rich_text(morceaux) = _contenant("rich_text" {} morceaux |> map(fn(x) = if type_of(x) == "Text" then span(x) else x))
+
+## Un morceau de `rich_text`, dans l'un de ces styles : "strong" "emphasis" "mark" "code" "strike".
+fn span(texte style = ()) = _feuille("span" (if style == () then {text: texte} else {text: texte style: style}))
+
+## Un morceau en gras.
+fn bold(texte) = span(texte "strong")
+
+## Un morceau en italique.
+fn italic(texte) = span(texte "emphasis")
+
+## Un morceau surligné.
+fn mark(texte) = span(texte "mark")
+
+## Un morceau de code.
+fn code(texte) = span(texte "code")
+
 ## Un bouton qui ouvre des actions, dont on touche une seule : `["Copier"
 ## "Supprimer"]`, ou `[["copier" "Copier"] …]`. Avec `on_change`, `act` reçoit
 ## celle que l'on a touchée. `"quiet"` pour un bouton plus discret.

@@ -236,6 +236,12 @@ impl Checker {
                 self.add("UI011", &place, "une tab_bar ne contient que des liens : ui.link(\"Accueil\" \"/\")".to_string());
             }
         }
+        if node.kind == Kind::RichText && node.children.iter().any(|c| !matches!(c.kind, Kind::Span | Kind::Link)) {
+            self.add("UI014", &place, "un rich_text ne contient que des textes, des ui.span et des ui.link".to_string());
+        }
+        if node.kind != Kind::RichText && node.children.iter().any(|c| c.kind == Kind::Span) {
+            self.add("UI014", &place, "un ui.span, comme ui.bold, va dans ui.rich_text([..])".to_string());
+        }
         if node.kind == Kind::Dialog && (depth != 2 || std::mem::replace(&mut self.dialogs, true)) {
             self.add("UI012", &place, "une seule fenêtre dialog à la fois, directement dans le premier composant de l'écran".to_string());
         }
