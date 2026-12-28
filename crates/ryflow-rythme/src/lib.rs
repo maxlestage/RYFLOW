@@ -2,11 +2,17 @@
 //!
 //! RYFLOW n'analyse pas RYTHME lui-même : le code du projet est exécuté par
 //! `rythme`, sans accès aux fichiers, au réseau ni aux autres programmes
-//! (`--sandbox`). `view()`, dans `src/app.ry`, donne l'interface ; elle
+//! (`--sandbox`). `view`, dans `src/app.ry`, donne l'interface ; elle
 //! revient en JSON et devient un [`Document`] vérifié.
+//!
+//! Une application qui réagit définit aussi `init()`, son premier état, et
+//! `act(etat action valeur)`, l'état qui suit une action ; `view` reçoit
+//! alors l'état. Rien ne change sur place : on peut tout tester sans écran.
+
+mod bundle;
 
 use ryflow_core::{Error, Project, RYTHME, Result};
-use ryflow_ui_ir::Document;
+use ryflow_ui_ir::{Document, Value};
 use serde::Deserialize;
 use std::path::Path;
 use std::time::Duration;
@@ -20,11 +26,6 @@ pub const APP_PATH: &str = "src/app.ry";
 
 const READER_PATH: &str = "build/ir/lecture.ry";
 const MARK: &str = "@ryflow-ui-ir ";
-const READER: &str = "# Écrit par RYFLOW : donne l'interface de src/app.ry en JSON.
-use ../../src/app
-
-print(\"@ryflow-ui-ir \" + to_json(app.view()))
-";
 const LIMIT: Duration = Duration::from_secs(30);
 
 /// Le rapport de `rythme run --format json`, ce que RYFLOW en lit.
@@ -81,15 +82,69 @@ impl Diagnostic {
     }
 }
 
-/// Exécute le code du projet et donne son interface, vérifiée.
-pub fn interface(project: &Project) -> Result<Document> {
-    if !project.root().join(APP_PATH).is_file() {
+/// L'application réagit-elle ? Oui si elle définit `init` et `act`.
+pub fn is_live(project: &Project) -> Result<bool> {
+    let path = project.root().join(APP_PATH);
+    if !path.is_file() {
         return Err(Error::Program(format!("{APP_PATH} manque : c'est lui qui définit l'interface, avec `fn view() = ...`")));
     }
-    project.write(READER_PATH, READER)?;
-    let json = evaluate(project.root(), READER_PATH)?;
-    Document::from_json(&json).map_err(|problems| {
-        let lines: Vec<String> = problems.iter().map(|p| format!("{APP_PATH} {p}")).collect();
+    let source = std::fs::read_to_string(&path).map_err(|e| Error::io(&path, e))?;
+    match (bundle::defines(&source, "init"), bundle::defines(&source, "act")) {
+        (true, false) => Err(Error::Program(format!("{APP_PATH} définit `init` sans `act` : ajoutez `fn act(etat action valeur) = ...`"))),
+        (false, true) => Err(Error::Program(format!("{APP_PATH} définit `act` sans `init` : ajoutez `fn init() = ...`, le premier état"))),
+        (live, _) => Ok(live),
+    }
+}
+
+/// Exécute le code du projet et donne son premier écran, vérifié.
+pub fn interface(project: &Project) -> Result<Document> {
+    let view = if is_live(project)? { "app.view(app.init())" } else { "app.view()" };
+    let json = evaluate(project, &[view.to_string()])?.pop().unwrap_or_default();
+    read(&json, "")
+}
+
+/// Lance chaque action du premier écran, une fois, et vérifie l'écran qui
+/// suit : une action oubliée dans `act` se voit ici, pas chez l'utilisateur.
+/// Rend le nombre d'actions essayées.
+pub fn try_actions(project: &Project, first: &Document) -> Result<usize> {
+    if !is_live(project)? {
+        return Ok(0);
+    }
+    let events = first.events();
+    let screens: Vec<String> = events
+        .iter()
+        .map(|(node, event, action)| {
+            let bound = action.value.as_ref().map(Value::to_rythme);
+            // Ce que donnerait le navigateur : un interrupteur change de côté, un champ garde son texte.
+            let content = match node.props.get("on") {
+                Some(Value::Bool(on)) => Value::Bool(!on),
+                _ => Value::from(node.text("value")),
+            };
+            let value = match (*event == "change", bound) {
+                (true, Some(bound)) => format!("[{bound} {}]", content.to_rythme()),
+                (true, None) => content.to_rythme(),
+                (false, bound) => bound.unwrap_or_else(|| "()".to_string()),
+            };
+            format!("app.view(app.act(app.init() {} {value}))", Value::from(action.name.as_str()).to_rythme())
+        })
+        .collect();
+    if screens.is_empty() {
+        return Ok(0);
+    }
+    for (json, (_, _, action)) in evaluate(project, &screens)?.iter().zip(&events) {
+        read(json, &format!("après l'action `{}` : ", action.name))?;
+    }
+    Ok(events.len())
+}
+
+/// Le projet en un seul fichier RYTHME, où `_app` porte `init`, `act` et `view`.
+pub fn bundle(project: &Project) -> Result<String> {
+    bundle::write(project.root())
+}
+
+fn read(json: &str, when: &str) -> Result<Document> {
+    Document::from_json(json).map_err(|problems| {
+        let lines: Vec<String> = problems.iter().map(|p| format!("{APP_PATH} {when}{p}")).collect();
         Error::Program(lines.join("\n"))
     })
 }
@@ -113,9 +168,14 @@ fn report(folder: &Path, words: &[&str]) -> Result<Report> {
     })
 }
 
-/// Exécute un programme qui écrit une interface, et rend son JSON.
-fn evaluate(folder: &Path, program: &str) -> Result<String> {
-    let report = report(folder, &["run", "--sandbox", "--format", "json", "--lang", "fr", program])?;
+/// Calcule des expressions qui se servent de `app`, et rend leur JSON.
+fn evaluate(project: &Project, expressions: &[String]) -> Result<Vec<String>> {
+    let mut program = "# Écrit par RYFLOW : donne des écrans de src/app.ry en JSON.\nuse ../../src/app\n\n".to_string();
+    for (i, expression) in expressions.iter().enumerate() {
+        program.push_str(&format!("print(\"{MARK}{i} \" + to_json({expression}))\n"));
+    }
+    project.write(READER_PATH, &program)?;
+    let report = report(project.root(), &["run", "--sandbox", "--format", "json", "--lang", "fr", READER_PATH])?;
     if !report.ok {
         let errors = report.shown("error");
         return Err(Error::Program(if errors.is_empty() {
@@ -124,7 +184,12 @@ fn evaluate(folder: &Path, program: &str) -> Result<String> {
             errors.join("\n")
         }));
     }
-    // Le code du projet peut écrire lui aussi : seule la dernière ligne marquée compte.
-    let line = report.stdout.lines().rev().find_map(|l| l.strip_prefix(MARK));
-    line.map(str::to_string).ok_or_else(|| Error::tool(RYTHME.name, "aucune interface reçue"))
+    // Le code du projet peut écrire lui aussi : seules les lignes marquées comptent.
+    (0..expressions.len())
+        .map(|i| {
+            let mark = format!("{MARK}{i} ");
+            let line = report.stdout.lines().rev().find_map(|l| l.strip_prefix(&mark));
+            line.map(str::to_string).ok_or_else(|| Error::tool(RYTHME.name, "aucune interface reçue"))
+        })
+        .collect()
 }

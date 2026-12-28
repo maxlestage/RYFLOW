@@ -155,6 +155,11 @@ textes = {
     ["Motion respected" "This site also stops moving if you asked your device for that."]
   ]
 
+  exemple_titre: "A real application, already."
+  exemple_texte: "This task list is made with RYFLOW. All its behaviour fits in these lines of RYTHME, and the screen follows the state. Open it: it runs on your phone."
+  exemple_ouvrir: "Open the application"
+  pied_exemple: "Example to try"
+
   cli_titre: "One command: ryflow."
   cli_texte: "Create, run, test, package. The first four commands already work; iOS and Android come in phase 5."
   cli: [

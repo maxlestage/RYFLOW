@@ -13,11 +13,20 @@ Une interface s'écrit en RYTHME :
 ```rythme
 use ryflow/ui
 
-fn view() = ui.glass_card({blur: 20 radius: 28} [
+fn init() = {touches: 0}
+
+fn act(etat action _) = match action
+  "toucher" -> {touches: etat.touches + 1}
+  _ -> etat
+end
+
+fn view(etat) = ui.glass_card({blur: 20 radius: 28} [
   ui.heading("Bonjour")
-  ui.button("Continuer") |> ui.on_press("continuer")
+  ui.button("Touché {etat.touches} fois") |> ui.on_press("toucher")
 ])
 ```
+
+Un exemple entier : [exemples/taches](exemples/taches), à essayer sur https://maxlestage.github.io/RYFLOW/exemple/.
 
 ```sh
 cargo build --release       # donne target/release/ryflow
@@ -30,7 +39,7 @@ ryflow test                 # lance ses tests
 ryflow build                # écrit build/web/
 ```
 
-Il faut `rythme` et, pour `dev`, `facile`. L'architecture, les composants et ce qui reste à faire : [docs/architecture.md](docs/architecture.md).
+Il faut `rythme` et `facile`. L'architecture, les composants et ce qui reste à faire : [docs/architecture.md](docs/architecture.md).
 
 ## Le site
 
@@ -60,6 +69,7 @@ Un champ ajouté dans une langue doit l'être dans les deux autres : les tests l
 ```sh
 facile dev site             # http://localhost:3000
 facile test site            # les tests
+cargo build --release
 rythme site/exporter.ry     # les fichiers du site, dans dist/
 ```
 

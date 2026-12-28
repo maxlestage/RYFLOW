@@ -1,0 +1,43 @@
+# Une liste de tâches : l'exemple que l'on essaie sur le site de RYFLOW.
+
+use ryflow/ui
+use textes
+
+t = textes.t
+
+fn _ajouter(etat titre) = {..etat taches: etat.taches + [{id: etat.suivant titre: titre faite: false}] suivant: etat.suivant + 1}
+
+fn init() = fold(t.debut {saisie: "" masquer: false suivant: 1 taches: []} _ajouter)
+
+fn act(etat action valeur) = match action
+  "ecrire" -> {..etat saisie: take(valeur 120)}
+  "ajouter" -> if trim(etat.saisie) == "" then etat else {.._ajouter(etat trim(etat.saisie)) saisie: ""}
+  "cocher" -> do
+    [id faite] = valeur
+    {..etat taches: etat.taches |> map(fn(x) = if x.id == id then {..x faite: faite} else x)}
+  end
+  "supprimer" -> {..etat taches: etat.taches |> filter(fn(x) = x.id != valeur)}
+  "masquer" -> {..etat masquer: valeur}
+  _ -> fail("action inconnue : {action}")
+end
+
+fn _reste(n) = replace(t.reste[min(n 2)] "\{n\}" "{n}")
+
+fn _tache(x) = ui.glass_card({gap: 8 padding: 14 radius: 24} [
+  ui.toggle(x.titre x.faite) |> ui.on_change("cocher" x.id)
+  ui.button(t.supprimer "quiet") |> ui.on_press("supprimer" x.id)
+])
+
+fn view(etat) = do
+  visibles = etat.taches |> filter(fn(x) = not (etat.masquer and x.faite))
+  ui.column({gap: 16} [
+    ui.heading(t.titre)
+    ui.paragraph(_reste(count(etat.taches fn(x) = not x.faite)))
+    ui.field(t.nouvelle etat.saisie) |> ui.on_change("ecrire") |> ui.on_submit("ajouter") |> ui.named("saisie")
+    ui.button(t.ajouter) |> ui.on_press("ajouter") |> ui.named("ajouter")
+    ui.toggle(t.restantes etat.masquer) |> ui.on_change("masquer")
+    ..(if visibles == [] then [ui.paragraph(t.vide)] else visibles |> map(_tache))
+    ui.paragraph(t.pied)
+    ui.link(t.retour t.adresse)
+  ])
+end

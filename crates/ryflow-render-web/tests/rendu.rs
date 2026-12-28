@@ -4,7 +4,7 @@ use ryflow_render_web::{Page, page};
 use ryflow_ui_ir::{Document, Kind, Node, Problem};
 
 fn html(root: Node) -> Result<String, Vec<Problem>> {
-    Ok(page(&Document::new(root)?, &Page { title: "A & <b>", language: "fr", theme: Some("dark") }))
+    Ok(page(&Document::new(root)?, &Page { title: "A & <b>", language: "fr", theme: Some("dark"), live: None }))
 }
 
 #[test]

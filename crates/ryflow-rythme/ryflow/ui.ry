@@ -11,7 +11,7 @@
 
 fn _contenant(genre options enfants) = {kind: genre props: options children: enfants}
 fn _feuille(genre props) = {kind: genre props: props}
-fn _evenement(vue nom action) = {..vue events: put(unwrap_or(get(vue "events") {}) nom action)}
+fn _evenement(vue nom action valeur) = {..vue events: put(unwrap_or(get(vue "events") {}) nom (if valeur == () then action else [action valeur]))}
 
 ## Des composants l'un sous l'autre. Options : gap, padding, align.
 fn column(options enfants) = _contenant("column" options enfants)
@@ -28,8 +28,8 @@ fn heading(texte) = _feuille("heading" {text: texte})
 ## Un paragraphe.
 fn paragraph(texte) = _feuille("paragraph" {text: texte})
 
-## Un bouton.
-fn button(etiquette) = _feuille("button" {label: etiquette})
+## Un bouton ; `"quiet"` pour une action secondaire, plus discrète.
+fn button(etiquette look = ()) = _feuille("button" (if look == () then {label: etiquette} else {label: etiquette look: look}))
 
 ## Un lien vers une page de l'application ou une adresse https.
 fn link(etiquette adresse) = _feuille("link" {label: etiquette to: adresse})
@@ -37,17 +37,22 @@ fn link(etiquette adresse) = _feuille("link" {label: etiquette to: adresse})
 ## Une image et ce qu'elle montre ; `""` pour une image décorative.
 fn image(source description) = _feuille("image" {source: source description: description})
 
-## Un champ de saisie.
-fn field(etiquette) = _feuille("field" {label: etiquette})
+## Un champ de saisie, et ce qu'il contient.
+fn field(etiquette valeur = ()) = _feuille("field" (if valeur == () then {label: etiquette} else {label: etiquette value: valeur}))
 
 ## Un interrupteur, allumé ou non.
 fn toggle(etiquette allume) = _feuille("toggle" {label: etiquette on: allume})
 
-## Le même composant, qui lance `action` quand on le touche.
-fn on_press(vue action) = _evenement(vue "press" action)
+## Le même composant, qui lance `action` quand on le touche. `act` reçoit
+## `valeur` avec elle : ce que l'action concerne.
+fn on_press(vue action valeur = ()) = _evenement(vue "press" action valeur)
 
-## Le même composant, qui lance `action` quand sa valeur change.
-fn on_change(vue action) = _evenement(vue "change" action)
+## Le même composant, qui lance `action` quand on le change. `act` reçoit ce
+## qu'il contient maintenant ; `[valeur contenu]` si une valeur est donnée ici.
+fn on_change(vue action valeur = ()) = _evenement(vue "change" action valeur)
+
+## Le même champ, qui lance `action` quand on valide au clavier.
+fn on_submit(vue action valeur = ()) = _evenement(vue "submit" action valeur)
 
 ## Le même composant, avec un nom unique dans l'écran.
 fn named(vue nom) = {..vue id: nom}

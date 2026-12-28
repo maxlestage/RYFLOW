@@ -22,10 +22,34 @@ Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du
 
 ## Le contrat avec RYTHME
 
-- `src/app.ry` définit `view()`, qui rend un composant.
+- `src/app.ry` définit l'application en trois fonctions, sans rien changer sur place :
+
+| Fonction | Rend |
+| --- | --- |
+| `init()` | le premier état |
+| `act(etat action valeur)` | l'état qui suit une action |
+| `view(etat)` | l'écran de cet état |
+
+- Sans `init` ni `act`, `view()` donne un écran qui ne réagit pas, et sa page n'a aucun script.
+- `valeur` est ce que l'événement donne : `()` pour un bouton, le texte d'un champ, `true` ou `false` pour un interrupteur. `ui.on_press("supprimer" 3)` donne `3` ; `ui.on_change("cocher" 3)` donne `[3 true]`.
 - Chaque fonction de `ryflow/ui` rend un simple enregistrement : `{kind props events children id}`.
 - RYFLOW exécute le code avec `rythme run --sandbox` : sans fichiers, réseau, variables d'environnement ni autres programmes, et 30 secondes au plus.
 - Le code réécrit depuis l'UI IR redonne exactement la même UI IR : un test le vérifie. L'éditeur visuel reposera dessus.
+
+- `ryflow check` lance une fois chaque action du premier écran et vérifie l'écran qui suit.
+
+## Une application dans le navigateur
+
+RYFLOW n'a pas de moteur à lui : une application qui réagit est un îlot de FACILE, où son code RYTHME tourne en WebAssembly.
+
+1. Le premier écran est écrit d'avance en HTML par `ryflow-render-web`.
+2. Un îlot tient en un fichier : `ryflow-rythme` range chaque fichier du projet dans un bloc, et `facile check` vérifie le tout.
+3. `live.ry` redessine l'écran à chaque action. Un test compare sa page à celle du rendu en Rust.
+4. `build/web/_ryflow/` contient le programme, `facile.js` et `facile.wasm`, pris à la version de FACILE installée. Le dossier `build/web/` marche sur n'importe quel hébergement, à n'importe quelle adresse.
+
+Le moteur pèse environ 2,6 Mo compressé, une seule fois : le navigateur le garde.
+
+Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le définit ; `use` s'écrit `use dossier/fichier` ou `use dossier/fichier as nom` ; une application ne garde rien et n'appelle aucun serveur.
 
 ## Le contrat avec FACILE
 
@@ -38,10 +62,10 @@ Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du
 | `column`, `row` | `gap` et `padding` (0 à 400), `align` (start, center, end, stretch) | |
 | `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200) | |
 | `heading`, `paragraph` | texte | |
-| `button` | étiquette | `on_press` |
+| `button` | étiquette, `"quiet"` au choix | `on_press` |
 | `link` | étiquette, adresse | |
 | `image` | fichier, description | |
-| `field` | étiquette | `on_change` |
+| `field` | étiquette, contenu au choix | `on_change`, `on_submit` |
 | `toggle` | étiquette, `true` ou `false` | `on_change` |
 
 `named` donne à un composant un nom unique dans l'écran. Une étiquette ne peut pas être vide, parce que c'est aussi ce que lit un lecteur d'écran.
@@ -87,4 +111,4 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 
 - Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `init`, `dev`, `check`, `lint`, `test`, `build`, `ir`, `clean` et `doctor`, cette page.
 - Reste : les dépendances et les thèmes dans `project.ryflow`, l'usage des permissions et des profils (lus et vérifiés, sans effet pour l'instant).
-- Phase 2 : les actions des boutons, l'état et la navigation. Aujourd'hui, une action est écrite dans la page mais ne lance rien.
+- Phase 2 : les actions des boutons, l'état et la navigation. Les actions et l'état marchent ; restent la navigation, garder des données et appeler un serveur.

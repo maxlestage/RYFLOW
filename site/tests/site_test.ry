@@ -38,7 +38,12 @@ end
 test "les liens du site mènent à une page"
   # Chaque adresse une seule fois : le site limite les demandes trop rapprochées.
   adresses = pages.flat_map(fn(page) = captures_all(client.get(page.adresse).body "<a [^>]*href=\"(/[^\"#]*)").map(fn(c) = c[1]))
-  for adresse in unique(adresses) do assert_eq([adresse client.get(adresse).status] [adresse 200])
+  # L'exemple est une application à part : l'export l'ajoute au site, et s'arrête s'il manque.
+  for adresse in unique(adresses) |> filter(fn(a) = not a.ends_with("/exemple/")) do assert_eq([adresse client.get(adresse).status] [adresse 200])
+end
+
+test "l'accueil montre le code de l'exemple"
+  for code in langues.codes do assert(client.get(langues.lien(code "/")).body.contains("supprimer") "{code} : le code de l'exemple")
 end
 
 test "aucune page ne mène à GitHub"

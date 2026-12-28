@@ -1,0 +1,24 @@
+use ../src/app
+
+fn _faire(etat actions) = fold(actions etat fn(e [action valeur]) = app.act(e action valeur))
+
+test "ajouter vide le champ et garde les textes"
+  etat = _faire(app.init() [["ecrire" "  Lire \{tout\}  "] ["ajouter" ()]])
+  assert_eq(etat.saisie "")
+  assert_eq(etat.taches[-1].titre "Lire \{tout\}")
+end
+
+test "une tâche vide n'est pas ajoutée"
+  assert_eq(_faire(app.init() [["ecrire" "   "] ["ajouter" ()]]).taches app.init().taches)
+end
+
+test "cocher puis masquer"
+  etat = _faire(app.init() [["cocher" [1 true]] ["masquer" true]])
+  assert_eq(etat.taches |> map(fn(x) = x.faite) [true false])
+  assert_eq(len(app.view(app.init()).children) - len(app.view(etat).children) 1)
+end
+
+test "supprimer ne touche que la tâche voulue"
+  etat = _faire(app.init() [["supprimer" 1] ["ecrire" "Autre"] ["ajouter" ()]])
+  assert_eq(etat.taches |> map(fn(x) = x.id) [2 3])
+end

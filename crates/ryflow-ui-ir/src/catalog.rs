@@ -55,7 +55,8 @@ pub struct PropSpec {
     /// Ce qu'elle accepte.
     pub shape: Shape,
     /// Doit-elle être donnée ? Les propriétés obligatoires sont, dans cet
-    /// ordre, les arguments de la fonction RYTHME du composant.
+    /// ordre, les arguments de la fonction RYTHME du composant ; celles d'un
+    /// composant sans enfants suivent, au choix.
     pub required: bool,
 }
 
@@ -130,7 +131,9 @@ impl Kind {
             },
             Kind::Heading => leaf("heading", const { &[needed("text", LABEL)] }, &[]),
             Kind::Paragraph => leaf("paragraph", const { &[needed("text", Shape::Text { max: 10_000, empty: true })] }, &[]),
-            Kind::Button => leaf("button", const { &[needed("label", LABEL)] }, &["press"]),
+            Kind::Button => {
+                leaf("button", const { &[needed("label", LABEL), optional("look", Shape::Choice(&["main", "quiet"]))] }, &["press"])
+            }
             Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address)] }, &[]),
             // Une description vide est permise : elle dit que l'image est décorative.
             Kind::Image => leaf(
@@ -138,7 +141,11 @@ impl Kind {
                 const { &[needed("source", Shape::Address), needed("description", Shape::Text { max: 500, empty: true })] },
                 &[],
             ),
-            Kind::Field => leaf("field", const { &[needed("label", LABEL)] }, &["change"]),
+            Kind::Field => leaf(
+                "field",
+                const { &[needed("label", LABEL), optional("value", Shape::Text { max: 10_000, empty: true })] },
+                &["change", "submit"],
+            ),
             Kind::Toggle => leaf("toggle", const { &[needed("label", LABEL), needed("on", Shape::Bool)] }, &["change"]),
         }
     }

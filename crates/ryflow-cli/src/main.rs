@@ -1,6 +1,7 @@
 //! La commande `ryflow`.
 
 mod dev;
+mod live;
 mod web;
 
 use ryflow_core::{Error, FACILE, Project, RYTHME, Result, Tool, VERSION};
@@ -23,7 +24,7 @@ const HELP: &str = "RYFLOW — Build Beyond Limits.
 
   --help, --version
 
-RYFLOW est en conception : iOS, Android, le Studio et les actions des boutons viendront avec les phases suivantes.
+RYFLOW est en conception : iOS, Android et le Studio viendront avec les phases suivantes.
 ";
 
 fn main() -> ExitCode {
@@ -46,7 +47,8 @@ fn command(words: &[&str]) -> Result<()> {
         ["check"] => {
             let project = open()?;
             let document = ryflow_rythme::interface(&project)?;
-            println!("✓ {} : {} composants, aucun problème", project.manifest.app.name, document.len());
+            let tried = ryflow_rythme::try_actions(&project, &document)?;
+            println!("✓ {} : {} composants, {tried} action(s) essayée(s), aucun problème", project.manifest.app.name, document.len());
         }
         ["init"] => return init(),
         ["lint"] => return lint(),
@@ -114,7 +116,12 @@ fn lint() -> Result<()> {
             ryflow_rythme::UI_LIBRARY_PATH
         ));
     }
-    advice.extend(ryflow_rythme::interface(&project)?.advice().iter().map(|a| format!("{} {a}", ryflow_rythme::APP_PATH)));
+    let document = ryflow_rythme::interface(&project)?;
+    ryflow_rythme::try_actions(&project, &document)?;
+    advice.extend(document.advice().iter().map(|a| format!("{} {a}", ryflow_rythme::APP_PATH)));
+    if !document.events().is_empty() && !ryflow_rythme::is_live(&project)? {
+        advice.push(format!("{} : l'écran lance des actions, mais rien ne les reçoit : ajoutez `init` et `act`", ryflow_rythme::APP_PATH));
+    }
     for line in &advice {
         println!("conseil : {line}");
     }

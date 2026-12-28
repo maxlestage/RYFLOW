@@ -237,6 +237,17 @@ regles = {
     "& li:last-child code": {border_right: ".55em solid #45e0a5" animation: "curseur 1.100s steps(1) infinite"}
   }
 
+  # --- L'exemple ---
+  ".exemple .actions": {margin_block: "0 2.250rem"}
+  ".extrait": {
+    padding: "1.500rem 1.250rem" border_radius: "1.600rem" background: "#031a20" color: "#e9f5f2" box_shadow: "0 24px 60px rgb(2 20 26 / .3)"
+    "& .code": {font_family: "var(--mono)" font_stretch: "75%"}
+    "& .tok-string": {color: "#45e0a5"}
+    "& .tok-number, & .tok-symbol": {color: "#ff9d8a"}
+    "& .tok-type, & .tok-function": {color: "#8db6ff"}
+    "& .tok-comment": {color: "#a3c0be"}
+  }
+
   # --- Les étapes ---
   ".chemin": {position: "relative" "& ol": {display: "grid" gap: "2.750rem"}}
   ".chemin-trait": {position: "absolute" top: ".5rem" bottom: 0 left: ".45rem" width: ".35rem" border_radius: "1rem" transform_origin: "50% 0" background: "linear-gradient(var(--android-v), var(--web-v) 50%, var(--ios-v))"}

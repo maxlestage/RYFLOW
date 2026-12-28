@@ -24,6 +24,7 @@ fn project(name: &str) -> Result<PathBuf, Box<dyn Error>> {
     Ok(folder.join("Carnet"))
 }
 
+/// Une application qui ne réagit pas : un seul écran.
 fn write_view(project: &Path, view: &str) -> Outcome {
     Ok(fs::write(project.join("src/app.ry"), format!("use ryflow/ui\nfn view() = {view}\n"))?)
 }
@@ -47,9 +48,9 @@ fn le_code_reecrit_donne_la_meme_interface() -> Outcome {
         &project,
         r#"ui.column({gap: 4.5 align: :center} [
   ui.heading("Guillemets \" accolades \{x\} barre \\ é 日本 \n ligne")
-  ui.row({} [ui.field("Nom") |> ui.on_change("nommer") ui.toggle("Oui" false)])
+  ui.row({} [ui.field("Nom") |> ui.on_change("nommer") ui.field("Ville" "") |> ui.on_submit("aller") ui.toggle("Oui" false) |> ui.on_change("cocher" 3)])
   ui.glass_card({material: :liquid opacity: 0.25} [ui.image("assets/a.png" "") ui.link("Site" "https://exemple.fr/?a=1&b=2")])
-  ui.button("Aller") |> ui.on_press("aller") |> ui.named("aller")
+  ui.button("Aller" "quiet") |> ui.on_press("aller" "là \"bas\"") |> ui.named("aller")
   ui.paragraph("")
 ])"#,
     )?;
@@ -68,6 +69,7 @@ fn les_erreurs_disent_ou_et_quoi() -> Outcome {
     for (view, expected) in [
         ("ui.column({gpa: 1} [])", "pas de propriété `gpa` ici ; celles de column : gap, padding, align"),
         ("ui.column({} [ui.button(\"\")])", "column > button[0] : `label` attend un texte"),
+        ("ui.column({} [])\nfn init() = 1", "`init` sans `act`"),
         ("ui.fusee(1)", "src/app.ry:2"),
         ("3", "n'est pas une interface"),
         ("write_file(\"/tmp/x\" \"y\")", "erreur"),
@@ -140,14 +142,101 @@ fn init_complete_sans_ecraser_et_clean_n_efface_que_build() -> Outcome {
 #[test]
 fn lint_conseille() -> Outcome {
     let project = project("lint")?;
+    fs::remove_file(project.join("tests/app_test.ry"))?;
     let (ok, said) = ryflow(&project, &["lint"])?;
     assert!(ok && said.contains("0 conseil"), "{said}");
     write_view(&project, "ui.column({} [ui.button(\"Aller\")])")?;
     fs::write(project.join("src/ryflow/ui.ry"), format!("{}\n", fs::read_to_string(project.join("src/ryflow/ui.ry"))?))?;
     let (ok, said) = ryflow(&project, &["lint"])?;
     assert!(ok && said.contains("UI101") && said.contains("UI102") && said.contains("3 conseil"), "{said}");
+    write_view(&project, "ui.button(\"Aller\") |> ui.on_press(\"aller\")")?;
+    assert!(ryflow(&project, &["lint"])?.1.contains("rien ne les reçoit"));
     fs::write(project.join("src/autre.ry"), "fn x( = 1\n")?;
     let (ok, said) = ryflow(&project, &["lint"])?;
     assert!(!ok && said.contains("src/autre.ry:1"), "{said}");
+    Ok(())
+}
+
+/// L'écran écrit d'avance en Rust et celui du navigateur, en RYTHME, sont le même.
+#[test]
+fn le_navigateur_redessine_la_meme_page() -> Outcome {
+    let project = project("vivant")?;
+    fs::create_dir_all(project.join("src/outils"))?;
+    fs::write(
+        project.join("src/outils/mots.ry"),
+        "fn grand(x) = upper(x) + _fin\n_fin = \"!\"\ntype Taille = Petit | Grand(n)\n\nfn h(x) = match Grand(x)\n  Grand(n) -> n\n  Petit -> 0\nend\n",
+    )?;
+    fs::write(
+        project.join("src/app.ry"),
+        r#"use ryflow/ui
+use outils/mots as m
+use outils/mots
+fn init() = {n: 2.5 mot: "l'été <b> & \"x\""}
+fn act(etat action valeur) = match action
+  "plus" -> {..etat n: etat.n + valeur}
+  _ -> etat
+end
+fn h(x) = "h local"
+fn view(etat) = ui.column({gap: etat.n align: "center"} [
+  ui.paragraph("avant") ui.heading(m.grand(etat.mot)) ui.heading(h(1)) ui.paragraph("{mots.h(titre)}")
+  ui.glass_card({material: "solid" blur: 3 opacity: 0.25 radius: 4 padding: 5} [
+    ui.row({} [ui.field("A") ui.field("B" etat.mot) |> ui.on_submit("plus" 1) ui.field("C" "") |> ui.named("c")])
+    ui.toggle("T" true) |> ui.on_change("autre" 1) ui.toggle("F" false)
+  ])
+  ui.image("assets/a.png" "") ui.link("Site" "https://exemple.fr/?a=1&b=2") ui.button("+" "quiet") |> ui.on_press("plus" 1) |> ui.named("plus")
+])
+titre = 7
+"#,
+    )?;
+    for words in [&["check"][..], &["build"]] {
+        let (ok, said) = ryflow(&project, words)?;
+        assert!(ok, "{said}");
+    }
+    let inside = |html: &str| {
+        let island = html.split_once("<facile-island").and_then(|(_, rest)| rest.split_once("</facile-island>"));
+        island.and_then(|(island, _)| island.split_once('>')).map(|(_, inside)| inside.to_string())
+    };
+    let written = inside(&fs::read_to_string(project.join("build/web/index.html"))?).ok_or("pas d'îlot")?;
+    let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
+    let mut facile = Command::new("facile")
+        .args(["serve", "build/live"])
+        .current_dir(&project)
+        .env("PORT", port.to_string())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let served = wait_for(port, "</facile-island>").then(|| ask(port)).transpose();
+    facile.kill()?;
+    facile.wait()?;
+    assert_eq!(served?.as_deref().and_then(inside), Some(written));
+    Ok(())
+}
+
+#[test]
+fn une_action_oubliee_se_voit_au_controle() -> Outcome {
+    let project = project("oubli")?;
+    let path = project.join("src/app.ry");
+    let app = fs::read_to_string(&path)?;
+    fs::write(&path, app.replace("on_press(\"toucher\")", "on_press(\"touchr\")"))?;
+    let (ok, said) = ryflow(&project, &["check"])?;
+    assert!(!ok && said.contains("action inconnue : touchr"), "{said}");
+    fs::write(
+        &path,
+        app.replace("prenom: valeur}", "prenom: valeur touches: ()}")
+            .replace("ui.button(\"Touché {etat.touches} fois\")", "ui.button(if etat.touches == () then \"\" else \"ok\")"),
+    )?;
+    let (ok, said) = ryflow(&project, &["check"])?;
+    assert!(!ok && said.contains("après l'action `ecrire`") && said.contains("UI004"), "{said}");
+    Ok(())
+}
+
+/// Les exemples du dépôt gardent la bibliothèque de cette version.
+#[test]
+fn les_exemples_sont_a_jour() -> Outcome {
+    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../exemples/taches");
+    for words in [&["lint"][..], &["test"]] {
+        let (ok, said) = ryflow(&example, words)?;
+        assert!(ok && (words[0] == "test" || said.contains("0 conseil")), "{said}");
+    }
     Ok(())
 }

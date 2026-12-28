@@ -59,6 +59,12 @@ jobs:
           facile check site
           facile test site
 
+      - name: Compiler RYFLOW, pour l'exemple du site
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          cargo build --release --locked -p ryflow-cli
+
       - name: Écrire les pages
         run: rythme site/exporter.ry
 

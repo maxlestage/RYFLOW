@@ -166,6 +166,11 @@ textes = {
   ]
 
   # Ligne de commande
+  exemple_titre: "Une vraie application, déjà."
+  exemple_texte: "Cette liste de tâches est faite avec RYFLOW. Tout son comportement tient dans ces lignes de RYTHME, et l'écran suit l'état. Ouvrez-la : elle marche sur votre téléphone."
+  exemple_ouvrir: "Ouvrir l'application"
+  pied_exemple: "Exemple à essayer"
+
   cli_titre: "Une commande : ryflow."
   cli_texte: "Créer, lancer, tester, emballer. Les quatre premières commandes marchent déjà ; iOS et Android viendront en phase 5."
   cli: [

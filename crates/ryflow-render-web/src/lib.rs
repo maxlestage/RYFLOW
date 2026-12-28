@@ -1,13 +1,26 @@
 //! Le rendu Web de RYFLOW : l'UI IR en HTML sémantique et en CSS.
 //!
-//! Cette première version dessine un écran. Les événements sont écrits dans
-//! la page (`data-press`, `data-change`) ; le runtime de la phase 2 les
-//! branchera.
+//! Le premier écran est écrit d'avance, ici. Une application qui réagit le
+//! redessine ensuite dans le navigateur avec [`LIVE`], le même rendu en
+//! RYTHME ; un test vérifie que les deux donnent la même page.
 
 use ryflow_ui_ir::{Document, Kind, Node, Value};
 use std::fmt::Write;
 
 const STYLE: &str = include_str!("style.css");
+
+/// Le même rendu en RYTHME, pour le navigateur : `ecran(vue)` donne la vue
+/// d'un îlot de FACILE, dont chaque message est `[action valeur]`.
+pub const LIVE: &str = include_str!("live.ry");
+
+/// Ce qui rend une page vivante, à côté d'elle.
+#[derive(Debug, Clone, Copy)]
+pub struct Live<'a> {
+    /// L'adresse du programme RYTHME.
+    pub program: &'a str,
+    /// L'adresse du script de FACILE.
+    pub script: &'a str,
+}
 
 /// Ce qui entoure l'écran.
 #[derive(Debug, Clone, Copy)]
@@ -18,16 +31,28 @@ pub struct Page<'a> {
     pub language: &'a str,
     /// `light`, `dark`, ou rien pour suivre l'appareil.
     pub theme: Option<&'a str>,
+    /// Rien pour une application qui ne réagit pas : elle n'a aucun script.
+    pub live: Option<Live<'a>>,
 }
 
-/// Une page HTML entière, sans aucun fichier à côté.
+/// Une page HTML entière.
 pub fn page(document: &Document, page: &Page<'_>) -> String {
     let mut body = String::new();
     let mut writer = Writer { out: &mut body, titled: false, inputs: 0 };
     writer.node(document.root());
+    let script = match &page.live {
+        Some(live) => {
+            body = format!(
+                "<facile-island data-component=\"app\" data-src=\"{}\" data-props=\"{{}}\">{body}</facile-island>",
+                escape(live.program)
+            );
+            format!("\n<script type=\"module\" src=\"{}\"></script>", escape(live.script))
+        }
+        None => String::new(),
+    };
     let theme = page.theme.map(|t| format!(" data-theme=\"{}\"", escape(t))).unwrap_or_default();
     format!(
-        "<!doctype html>\n<html lang=\"{}\"{theme}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>{}</title>\n<style>\n{STYLE}</style>\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"{}\"{theme}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>{}</title>\n<style>\n{STYLE}</style>{script}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
         escape(page.language),
         escape(page.title),
     )
@@ -75,7 +100,9 @@ impl Writer<'_> {
             Kind::Field => {
                 self.inputs += 1;
                 let name = n.id.clone().unwrap_or_else(|| format!("champ_{}", self.inputs));
-                self.put(&format!("<label>{}<input name=\"{}\"{more}></label>", text("label"), escape(&name)));
+                let value = n.props.get("value").map(|_| format!(" value=\"{}\"", text("value"))).unwrap_or_default();
+                let field = format!("<label>{}<input name=\"{}\"{value}{more}></label>", text("label"), escape(&name));
+                self.put(&if n.events.contains_key("submit") { format!("<form>{field}</form>") } else { field });
             }
             Kind::Toggle => {
                 let on = if n.props.get("on") == Some(&Value::Bool(true)) { " checked" } else { "" };
@@ -100,16 +127,13 @@ impl Writer<'_> {
     }
 }
 
-/// Le nom, les événements et les réglages d'un composant.
+/// Le nom et les réglages d'un composant.
 fn attributes(n: &Node) -> String {
     let mut out = String::new();
     if let Some(id) = &n.id {
         let _ = write!(out, " id=\"{}\"", escape(id));
     }
-    for (event, action) in &n.events {
-        let _ = write!(out, " data-{}=\"{}\"", escape(event), escape(action));
-    }
-    for name in ["align", "material"] {
+    for name in ["align", "material", "look"] {
         if n.props.contains_key(name) {
             let _ = write!(out, " data-{name}=\"{}\"", escape(n.text(name)));
         }

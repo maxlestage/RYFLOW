@@ -4,7 +4,7 @@ name: Moteur
 
 on:
   push:
-    paths: ["crates/**", "Cargo.*", "rustfmt.toml", ".github/workflows/moteur.yml"]
+    paths: ["crates/**", "exemples/**", "Cargo.*", "rustfmt.toml", ".github/workflows/moteur.yml"]
   workflow_dispatch:
 
 permissions:

@@ -9,7 +9,8 @@ pub(crate) fn write(root: &Node, prefix: &str) -> String {
 
 fn node(out: &mut String, n: &Node, prefix: &str, depth: usize) {
     let spec = n.kind.spec();
-    let mut arguments: Vec<String> = spec.props.iter().filter(|p| p.required).filter_map(|p| n.props.get(p.name)).map(value).collect();
+    let mut arguments: Vec<String> =
+        spec.props.iter().filter(|p| !spec.children || p.required).filter_map(|p| n.props.get(p.name)).map(value).collect();
     if spec.children {
         let options: Vec<String> =
             spec.props.iter().filter_map(|p| n.props.get(p.name).map(|v| format!("{}: {}", p.name, value(v)))).collect();
@@ -31,14 +32,15 @@ fn node(out: &mut String, n: &Node, prefix: &str, depth: usize) {
     }
     out.push(')');
     for (event, action) in &n.events {
-        out.push_str(&format!(" |> {prefix}.on_{event}({})", text(action)));
+        let with = action.value.as_ref().map(|v| format!(" {}", value(v))).unwrap_or_default();
+        out.push_str(&format!(" |> {prefix}.on_{event}({}{with})", text(&action.name)));
     }
     if let Some(id) = &n.id {
         out.push_str(&format!(" |> {prefix}.named({})", text(id)));
     }
 }
 
-fn value(v: &Value) -> String {
+pub(crate) fn value(v: &Value) -> String {
     match v {
         Value::Bool(b) => b.to_string(),
         Value::Int(i) => i.to_string(),

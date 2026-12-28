@@ -5,12 +5,14 @@
 #
 # BASE (/RYFLOW sans elle) est le dossier où GitHub Pages sert le site :
 # chaque adresse qui commence par `/` le reçoit devant elle. ORIGINE est le
-# domaine. Il faut `facile` et `curl`.
+# domaine. Il faut `facile`, `curl` et
+# `cargo build --release`, pour l'exemple (RYFLOW donne un autre chemin).
 
 base = unwrap_or(env("BASE") "/RYFLOW")
 origine = unwrap_or(env("ORIGINE") "https://maxlestage.github.io")
 port = unwrap_or(env("PORT") "3999")
 sortie = unwrap_or(env("SORTIE") "dist")
+ryflow = unwrap_or(env("RYFLOW") "target/release/ryflow")
 hote = "http://127.0.0.1:{port}"
 
 # Le serveur s'arrête quand ce fichier apparaît : `cancel` n'arrêterait pas le programme.
@@ -67,6 +69,28 @@ fn placer_script(js) = replace_all(js "([\"'`])/_facile/" "$1{base}/_facile/")
 fn placer_listes(texte) = replace_all(texte "\"/([^\"]*)\"" "\"{base}/$1\"")
 
 fn placer_worker(js) = js.lines.map(fn(l) = if l.starts_with("const PRECACHE") or l.starts_with("const OFFLINE") then placer_listes(l) else l).join("\n")
+
+# L'exemple : une application RYFLOW par langue, dans /exemple/. Elle se sert
+# du moteur de FACILE déjà chargé par le site.
+fn construire_exemple(code)
+  dossier = "build/exemple-{code}"
+  for fichier in exige(find_files("exemples/taches/src" "*") "exemples/taches/src") do
+    cible = "{dossier}/{fichier.remove_prefix("exemples/taches/")}"
+    preparer(cible)
+    exige(copy_file(fichier cible) cible)
+  end
+  exige(write_file("{dossier}/src/langue.ry" "code = \"{code}\"\n") code)
+  projet = exige(read_file("exemples/taches/project.ryflow") "project.ryflow")
+  exige(write_file("{dossier}/project.ryflow" replace(projet "language = \"fr\"" "language = \"{code}\"")) code)
+  exige(run([if ryflow.starts_with("/") then ryflow else join_path([exige(current_folder() "dossier") ryflow]) "build"] {folder: dossier}) "ryflow build ({code})")
+  vers = if code == "fr" then "exemple" else "{code}/exemple"
+  ecrire("{vers}/index.html" exige(read_file("{dossier}/build/web/index.html") code))
+  ecrire("{vers}/_ryflow/app.ry" exige(read_file("{dossier}/build/web/_ryflow/app.ry") code))
+  script = exige(read_file("{dossier}/build/web/_ryflow/facile.js") code)
+  ecrire("{vers}/_ryflow/facile.js" replace(script "new URL(\"facile.wasm\", import.meta.url)" "\"{base}/_facile/facile.wasm\""))
+end
+
+for code in ["fr" "en" "es"] do construire_exemple(code)
 
 # Un serveur oublié sur ce port donnerait un ancien site.
 match http_get("{hote}/robots.txt")

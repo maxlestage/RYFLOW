@@ -1,4 +1,4 @@
-use crate::web;
+use crate::{live, web};
 use ryflow_core::{Error, FACILE, MANIFEST_FILE, Project, Result};
 use std::collections::BTreeMap;
 use std::fs;
@@ -12,15 +12,17 @@ use std::time::{Duration, SystemTime};
 const SERVER: &str = "# Écrit par RYFLOW : sert build/web pendant le développement.
 fn _page(req) = unwrap(read_file(\"../web/index.html\")) |> with_header(\"content-type\" \"text/html; charset=utf-8\") |> with_header(\"cache-control\" \"no-store\")
 
-app(\"RYFLOW\") |> on_get(\"/\" _page) |> assets(\"/assets\" \"../web/assets\")
+app(\"RYFLOW\") |> on_get(\"/\" _page) |> assets(\"/assets\" \"../web/assets\") |> assets(\"/_ryflow\" \"../web/_ryflow\")
 ";
 
 /// Sert l'application par FACILE, et la refait à chaque changement.
 pub fn serve(project: &Project, port: u16) -> Result<()> {
     crate::needs(FACILE)?;
     web::build(project)?;
-    let assets = project.root().join(web::FOLDER).join("assets");
-    fs::create_dir_all(&assets).map_err(|e| Error::io(&assets, e))?;
+    for folder in ["assets", live::FOLDER] {
+        let folder = project.root().join(web::FOLDER).join(folder);
+        fs::create_dir_all(&folder).map_err(|e| Error::io(&folder, e))?;
+    }
     project.write("build/dev/app.ry", SERVER)?;
     // Ctrl-C, ou la fin demandée par le système, arrête aussi FACILE.
     let stop = Arc::new(AtomicBool::new(false));

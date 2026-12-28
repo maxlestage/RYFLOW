@@ -1,0 +1,58 @@
+# RYFLOW UI : les composants d'un écran, en RYTHME.
+#
+# Ce fichier est fourni par RYFLOW. Chaque fonction donne un simple
+# enregistrement : il se compare, se transforme et se teste comme les autres.
+#
+#   use ryflow/ui
+#   ui.column({gap: 16} [
+#     ui.heading("Bonjour")
+#     ui.button("Continuer") |> ui.on_press("continuer")
+#   ])
+
+fn _contenant(genre options enfants) = {kind: genre props: options children: enfants}
+fn _feuille(genre props) = {kind: genre props: props}
+fn _evenement(vue nom action valeur) = {..vue events: put(unwrap_or(get(vue "events") {}) nom (if valeur == () then action else [action valeur]))}
+
+## Des composants l'un sous l'autre. Options : gap, padding, align.
+fn column(options enfants) = _contenant("column" options enfants)
+
+## Des composants côte à côte. Options : gap, padding, align.
+fn row(options enfants) = _contenant("row" options enfants)
+
+## Un panneau de verre. Options : material, blur, opacity, radius, gap, padding.
+fn glass_card(options enfants) = _contenant("glass_card" options enfants)
+
+## Un titre.
+fn heading(texte) = _feuille("heading" {text: texte})
+
+## Un paragraphe.
+fn paragraph(texte) = _feuille("paragraph" {text: texte})
+
+## Un bouton ; `"quiet"` pour une action secondaire, plus discrète.
+fn button(etiquette look = ()) = _feuille("button" (if look == () then {label: etiquette} else {label: etiquette look: look}))
+
+## Un lien vers une page de l'application ou une adresse https.
+fn link(etiquette adresse) = _feuille("link" {label: etiquette to: adresse})
+
+## Une image et ce qu'elle montre ; `""` pour une image décorative.
+fn image(source description) = _feuille("image" {source: source description: description})
+
+## Un champ de saisie, et ce qu'il contient.
+fn field(etiquette valeur = ()) = _feuille("field" (if valeur == () then {label: etiquette} else {label: etiquette value: valeur}))
+
+## Un interrupteur, allumé ou non.
+fn toggle(etiquette allume) = _feuille("toggle" {label: etiquette on: allume})
+
+## Le même composant, qui lance `action` quand on le touche. `act` reçoit
+## `valeur` avec elle : ce que l'action concerne.
+fn on_press(vue action valeur = ()) = _evenement(vue "press" action valeur)
+
+## Le même composant, qui lance `action` quand on le change. `act` reçoit ce
+## qu'il contient maintenant ; `[valeur contenu]` si une valeur est donnée ici.
+fn on_change(vue action valeur = ()) = _evenement(vue "change" action valeur)
+
+## Le même champ, qui lance `action` quand on valide au clavier.
+fn on_submit(vue action valeur = ()) = _evenement(vue "submit" action valeur)
+
+## Le même composant, avec un nom unique dans l'écran.
+fn named(vue nom) = {..vue id: nom}

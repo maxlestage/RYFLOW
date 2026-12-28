@@ -1,0 +1,127 @@
+//! Une application qui réagit : son code RYTHME tourne dans le navigateur,
+//! dans un îlot de FACILE. RYFLOW n'a pas d'autre moteur à lui.
+
+use crate::web;
+use ryflow_core::{Error, FACILE, Project, Result};
+use std::collections::hash_map::DefaultHasher;
+use std::fs;
+use std::hash::{Hash, Hasher};
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::process::{Child, Stdio};
+use std::time::{Duration, Instant};
+
+/// Le dossier de ce qui rend la page vivante, dans la version Web.
+pub const FOLDER: &str = "_ryflow";
+
+/// Une petite application FACILE autour de l'îlot : elle le vérifie, et donne
+/// les fichiers du navigateur.
+const HOST: &str = "# Écrit par RYFLOW : vérifie l'îlot et donne les fichiers de FACILE.
+use client/app
+
+app(\"RYFLOW\") |> on_get(\"/\" fn(req) = page({title: \"RYFLOW\"} [island(app.component {})]))
+";
+const COMPONENT: &str = "
+fn init(props) = {etat: _app.init()}
+
+fn update(monde message) = match message
+  [action valeur] -> {etat: _app.act(monde.etat action valeur)}
+end
+
+fn view(monde) = _rendu.ecran(_app.view(monde.etat))
+
+component = {name: \"app\" init update view}
+";
+
+/// Écrit ce qui rend la page vivante, et donne les adresses du programme et
+/// du script ; rien pour une application qui ne réagit pas.
+pub fn build(project: &Project) -> Result<Option<(String, String)>> {
+    let folder = project.root().join(web::FOLDER).join(FOLDER);
+    if !ryflow_rythme::is_live(project)? {
+        if folder.exists() {
+            fs::remove_dir_all(&folder).map_err(|e| Error::io(&folder, e))?;
+        }
+        return Ok(None);
+    }
+    let program = format!(
+        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran}}\nend\n{COMPONENT}",
+        ryflow_rythme::bundle(project)?,
+        ryflow_render_web::LIVE
+    );
+    project.write("build/live/app.ry", HOST)?;
+    project.write("build/live/client/app.ry", &program)?;
+    let checked = FACILE.run(project.root(), &["check", "build/live"], Duration::from_secs(60))?;
+    if !checked.ok {
+        return Err(Error::Program(format!("{}{}", checked.stdout, checked.stderr).trim().to_string()));
+    }
+    let (script, wasm) = runtime(project)?;
+    // L'application marche dans n'importe quel dossier : le script cherche son moteur à côté de lui.
+    let script = String::from_utf8_lossy(&script).replace("\"/_facile/facile.wasm\"", "new URL(\"facile.wasm\", import.meta.url)");
+    if !script.contains("import.meta.url") {
+        return Err(Error::tool(FACILE.name, "cette version charge son moteur autrement : mettez RYFLOW à jour"));
+    }
+    fs::create_dir_all(&folder).map_err(|e| Error::io(&folder, e))?;
+    for (name, bytes) in [("app.ry", program.as_bytes()), ("facile.js", script.as_bytes()), ("facile.wasm", &wasm)] {
+        let path = folder.join(name);
+        fs::write(&path, bytes).map_err(|e| Error::io(&path, e))?;
+    }
+    Ok(Some((address("app.ry", program.as_bytes()), address("facile.js", script.as_bytes()))))
+}
+
+/// Une adresse qui change avec le contenu : le navigateur ne garde jamais un ancien fichier.
+fn address(name: &str, bytes: &[u8]) -> String {
+    let mut hasher = DefaultHasher::new();
+    bytes.hash(&mut hasher);
+    format!("{FOLDER}/{name}?v={:016x}", hasher.finish())
+}
+
+/// Le serveur, arrêté quoi qu'il arrive.
+struct Server(Child);
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// `facile.js` et `facile.wasm`, demandés à FACILE : ce sont toujours ceux de la version installée.
+fn runtime(project: &Project) -> Result<(Vec<u8>, Vec<u8>)> {
+    let broken = |e: std::io::Error| Error::tool(FACILE.name, e.to_string());
+    let port = TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).map_err(broken)?.port();
+    let mut command = FACILE.command();
+    command.args(["serve", "build/live"]).current_dir(project.root()).env("PORT", port.to_string());
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let _server = Server(FACILE.spawn(&mut command)?);
+    let end = Instant::now() + Duration::from_secs(20);
+    let script = loop {
+        match get(port, "/_facile/facile.js") {
+            Ok(script) => break script,
+            Err(e) if Instant::now() > end => return Err(broken(e)),
+            Err(_) => std::thread::sleep(Duration::from_millis(20)),
+        }
+    };
+    Ok((script, get(port, "/_facile/facile.wasm").map_err(broken)?))
+}
+
+/// Le contenu d'une adresse du serveur local.
+fn get(port: u16, path: &str) -> std::io::Result<Vec<u8>> {
+    let wrong = |what: &str| std::io::Error::other(format!("{path} : {what}"));
+    let mut stream = TcpStream::connect(("127.0.0.1", port))?;
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    write!(stream, "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")?;
+    let mut head = Vec::new();
+    let mut byte = [0];
+    while !head.ends_with(b"\r\n\r\n") {
+        stream.read_exact(&mut byte)?;
+        head.push(byte[0]);
+    }
+    let head = String::from_utf8_lossy(&head).to_ascii_lowercase();
+    if !head.starts_with("http/1.1 200") {
+        return Err(wrong("pas trouvé"));
+    }
+    let length = head.lines().find_map(|l| l.strip_prefix("content-length:")).and_then(|n| n.trim().parse().ok());
+    let mut body = vec![0; length.ok_or_else(|| wrong("longueur inconnue"))?];
+    stream.read_exact(&mut body)?;
+    Ok(body)
+}

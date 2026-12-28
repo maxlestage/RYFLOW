@@ -82,7 +82,8 @@ fn catalogue_coherent() {
         let spec = kind.spec();
         assert_eq!(serde_json::to_value(kind).ok(), Some(spec.name.into()));
         assert!(!(spec.children && spec.props.iter().any(|p| p.required)), "{}", spec.name);
-        assert!(spec.children || spec.props.iter().all(|p| p.required), "{}", spec.name);
+        // Des arguments au choix se donnent dans l'ordre : au plus un, le dernier.
+        assert!(spec.children || spec.props.iter().rev().skip(1).all(|p| p.required), "{}", spec.name);
     }
 }
 
@@ -93,4 +94,13 @@ fn conseils() {
         {"kind":"link","props":{"label":"Lire","to":"/a"}},{"kind":"link","props":{"label":"Lire","to":"/b"}}]}"#;
     assert_eq!(advice(bad), Ok(vec!["UI101", "UI104", "UI102", "UI103"]));
     assert_eq!(advice(r#"{"kind":"column","children":[{"kind":"heading","props":{"text":"a"}}]}"#), Ok(vec![]));
+}
+
+#[test]
+fn une_action_porte_sa_valeur() {
+    let json = r#"{"kind":"button","props":{"label":"a"},"events":{"press":["supprimer",3]}}"#;
+    let read = Document::from_json(json);
+    assert_eq!(read.as_ref().map(|d| d.to_rythme("ui")), Ok("ui.button(\"a\") |> ui.on_press(\"supprimer\" 3)".to_string()));
+    assert_eq!(read.map(|d| Document::from_json(&d.to_json()).as_ref() == Ok(&d)), Ok(true));
+    assert_eq!(codes(r#"{"kind":"button","props":{"label":"a"},"events":{"press":["a",[1]]}}"#), ["UI001"]);
 }

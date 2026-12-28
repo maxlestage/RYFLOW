@@ -13,4 +13,4 @@ mod rythme;
 
 pub use catalog::{EventSpec, Kind, KindSpec, PropSpec, Shape};
 pub use check::{MAX_DEPTH, MAX_NODES, Problem};
-pub use node::{Document, Node, Value};
+pub use node::{Action, Document, Node, Value};

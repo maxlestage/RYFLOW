@@ -23,12 +23,48 @@ pub struct Node {
     /// Ses propriétés.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub props: BTreeMap<String, Value>,
-    /// Ses événements, et le nom de l'action que chacun lance.
+    /// Ses événements, et l'action que chacun lance.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub events: BTreeMap<String, String>,
+    pub events: BTreeMap<String, Action>,
     /// Ce qu'il contient, dans l'ordre.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
+}
+
+/// Ce qu'un événement demande à l'application : `"ajouter"`, ou
+/// `["supprimer", 3]` avec la valeur qui va avec.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(from = "RawAction", into = "RawAction")]
+pub struct Action {
+    /// Son nom.
+    pub name: String,
+    /// Ce qu'elle concerne, s'il y a lieu.
+    pub value: Option<Value>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+enum RawAction {
+    Name(String),
+    With(String, Value),
+}
+
+impl From<RawAction> for Action {
+    fn from(raw: RawAction) -> Action {
+        match raw {
+            RawAction::Name(name) => Action { name, value: None },
+            RawAction::With(name, value) => Action { name, value: Some(value) },
+        }
+    }
+}
+
+impl From<Action> for RawAction {
+    fn from(action: Action) -> RawAction {
+        match action.value {
+            None => RawAction::Name(action.name),
+            Some(value) => RawAction::With(action.name, value),
+        }
+    }
 }
 
 /// La valeur d'une propriété.
@@ -88,6 +124,11 @@ impl Value {
         }
     }
 
+    /// La valeur, écrite en RYTHME.
+    pub fn to_rythme(&self) -> String {
+        rythme::value(self)
+    }
+
     /// Le texte.
     pub fn as_text(&self) -> Option<&str> {
         match self {
@@ -122,6 +163,17 @@ impl Node {
 }
 
 impl Document {
+    /// Les événements de l'écran, dans l'ordre, et le composant de chacun.
+    pub fn events(&self) -> Vec<(&Node, &str, &Action)> {
+        fn walk<'a>(n: &'a Node, found: &mut Vec<(&'a Node, &'a str, &'a Action)>) {
+            found.extend(n.events.iter().map(|(event, action)| (n, event.as_str(), action)));
+            n.children.iter().for_each(|c| walk(c, found));
+        }
+        let mut found = Vec::new();
+        walk(&self.root, &mut found);
+        found
+    }
+
     /// Vérifie un arbre : le document, ou tous ses problèmes.
     pub fn new(root: Node) -> Result<Document, Vec<Problem>> {
         let problems = check::check(&root);

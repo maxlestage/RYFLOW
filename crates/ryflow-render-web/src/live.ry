@@ -1,0 +1,91 @@
+# Le rendu Web de RYFLOW, en RYTHME : `ecran(vue)` donne la vue d'un îlot de
+# FACILE. La même page que celle de src/lib.rs : un test compare les deux.
+
+fn _trouve(texte motif) = find_all(texte motif) != []
+
+# Les mêmes adresses que la vérification de l'UI IR : l'état d'une application
+# peut contenir ce que n'importe qui a écrit.
+fn _sure(adresse) = if adresse == "" or _trouve(adresse "[\\s\\\\]") then false
+  else if starts_with(adresse "https://") then _trouve(adresse "^https://[^/?#:@.\\[]")
+  else not (starts_with(adresse "//") or _trouve(adresse "^[^/?#]*:") or contains(split(adresse "/") ".."))
+
+fn _adresse(adresse) = if _sure(adresse) then adresse else ()
+
+# Un texte, et rien d'autre : FACILE lirait \{raw: ...\} comme du HTML.
+fn _texte(valeur) = if type_of(valeur) == "Text" then valeur else "{valeur}"
+
+# Chaque message est [action valeur].
+fn _message(action) = match action
+  [nom valeur] -> [nom valeur]
+  nom -> [nom ()]
+end
+
+fn _change(action contenu) = match action
+  [nom valeur] -> [nom [valeur contenu]]
+  nom -> [nom contenu]
+end
+
+fn _quand(vue evenement faire) = match get(unwrap_or(get(vue "events") {}) evenement)
+  Some(action) -> faire(action)
+  None -> ()
+end
+
+fn _style(props) = do
+  reglages = ["gap" "padding" "radius" "blur" "opacity"]
+    |> filter(fn(nom) = contains(props nom))
+    |> map(fn(nom) = "--{nom}:{props[nom]}")
+  if reglages == [] then () else join(reglages ";")
+end
+
+fn _attributs(vue) = {
+  id: unwrap_or(get(vue "id") ())
+  "data-align": unwrap_or(get(vue.props "align") ())
+  "data-material": unwrap_or(get(vue.props "material") ())
+  "data-look": unwrap_or(get(vue.props "look") ())
+  style: _style(vue.props)
+}
+
+# Un composant, puis ce que les suivants doivent savoir : le premier titre
+# est le principal, et les champs sans nom sont numérotés.
+fn _composant(vue vu) = do
+  p = vue.props
+  match vue.kind
+    "column" -> _contenant("r-column" vue vu)
+    "row" -> _contenant("r-row" vue vu)
+    "glass_card" -> _contenant("r-glass" vue vu)
+    "heading" -> [h(if vu.titre then "h2" else "h1" _attributs(vue) [_texte(p.text)]) {..vu titre: true}]
+    "paragraph" -> [h("p" _attributs(vue) [_texte(p.text)]) vu]
+    "button" -> [h("button" {type: "button" .._attributs(vue) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
+    "link" -> [h("a" {href: _adresse(p.to) .._attributs(vue)} [_texte(p.label)]) vu]
+    "image" -> [h("img" {src: _adresse(p.source) alt: _texte(p.description) .._attributs(vue)} []) vu]
+    "field" -> _champ(vue {..vu champs: vu.champs + 1})
+    _ -> [h("label" {class: "r-toggle"} [
+      _texte(p.label)
+      h("input" {type: "checkbox" role: "switch" checked: p.on .._attributs(vue) on_change: _quand(vue "change" fn(action) = fn(v) = _change(action v == "true"))} [])
+    ]) vu]
+  end
+end
+
+fn _champ(vue vu) = do
+  champ = h("label" {} [
+    _texte(vue.props.label)
+    h("input" {
+      name: unwrap_or(get(vue "id") "champ_{vu.champs}")
+      value: unwrap_or(get(vue.props "value") ())
+      .._attributs(vue)
+      on_input: _quand(vue "change" fn(action) = fn(v) = _change(action v))
+    } [])
+  ])
+  formulaire = _quand(vue "submit" fn(action) = h("form" {on_submit: _message(action)} [champ]))
+  [(if formulaire == () then champ else formulaire) vu]
+end
+
+fn _contenant(classe vue vu) = do
+  [enfants apres] = fold(vue.children [[] vu] fn([faits su] enfant) = do
+    [fait ensuite] = _composant(enfant su)
+    [faits + [fait] ensuite]
+  end)
+  [h("div" {class: classe .._attributs(vue)} enfants) apres]
+end
+
+fn ecran(vue) = _composant(vue {titre: false champs: 0})[0]

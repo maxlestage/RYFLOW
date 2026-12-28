@@ -1,5 +1,6 @@
+use crate::live;
 use ryflow_core::{Error, Project, Result, Theme};
-use ryflow_render_web::Page;
+use ryflow_render_web::{Live, Page};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -18,7 +19,9 @@ pub fn build(project: &Project) -> Result<PathBuf> {
         Theme::Light => Some("light"),
         Theme::Dark => Some("dark"),
     };
-    let html = ryflow_render_web::page(&document, &Page { title: &app.name, language: &app.language, theme });
+    let addresses = live::build(project)?;
+    let live = addresses.as_ref().map(|(program, script)| Live { program, script });
+    let html = ryflow_render_web::page(&document, &Page { title: &app.name, language: &app.language, theme, live });
     let assets = project.root().join(FOLDER).join("assets");
     if assets.exists() {
         fs::remove_dir_all(&assets).map_err(|e| Error::io(&assets, e))?;

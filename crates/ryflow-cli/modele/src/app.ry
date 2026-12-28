@@ -1,16 +1,28 @@
-# L'interface de l'application : `view()` donne l'écran.
+# L'application.
+#   init()                      son premier état
+#   act(etat action valeur)     l'état qui suit une action
+#   view(etat)                  l'écran de cet état
+#
 #   ryflow dev      la voir, et la modifier en direct
 #   ryflow check    la vérifier
 
 use ryflow/ui
 
-fn view() = ui.column({gap: 20} [
-  ui.heading("Bonjour")
+fn init() = {prenom: "" touches: 0 notifications: true}
+
+fn act(etat action valeur) = match action
+  "ecrire" -> {..etat prenom: valeur}
+  "toucher" -> {..etat touches: etat.touches + 1}
+  "notifier" -> {..etat notifications: valeur}
+  _ -> fail("action inconnue : {action}")
+end
+
+fn view(etat) = ui.column({gap: 20} [
+  ui.heading(if etat.prenom == "" then "Bonjour" else "Bonjour, {etat.prenom}")
   ui.paragraph("Votre première application RYFLOW, écrite en RYTHME.")
   ui.glass_card({material: "liquid" blur: 20 radius: 28 gap: 12} [
-    ui.heading("Une carte de verre")
-    ui.paragraph("Changez ce texte dans src/app.ry, puis rechargez la page.")
-    ui.toggle("Notifications" true) |> ui.on_change("notifier")
-    ui.button("Continuer") |> ui.on_press("continuer") |> ui.named("continuer")
+    ui.field("Votre prénom" etat.prenom) |> ui.on_change("ecrire")
+    ui.toggle("Notifications" etat.notifications) |> ui.on_change("notifier")
+    ui.button("Touché {etat.touches} fois") |> ui.on_press("toucher") |> ui.named("compteur")
   ])
 ])

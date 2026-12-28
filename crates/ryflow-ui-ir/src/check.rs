@@ -107,8 +107,8 @@ impl Checker {
                 let known = list(spec.events.iter().copied());
                 self.add("UI005", &place, format!("pas d'événement `{event}` ici ; ceux de {} : {known}", spec.name));
             }
-            if !is_name(action) {
-                self.add("UI006", &place, format!("« {action} » ne peut pas nommer une action : écrivez-la comme ouvrir_profil"));
+            if !is_name(&action.name) {
+                self.add("UI006", &place, format!("« {} » ne peut pas nommer une action : écrivez-la comme ouvrir_profil", action.name));
             }
         }
         if let Some(id) = &node.id {
