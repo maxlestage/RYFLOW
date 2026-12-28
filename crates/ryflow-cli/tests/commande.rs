@@ -271,6 +271,7 @@ fn view(etat) = ui.column({} [
   ui.badge("Neuf <b>") ui.badge("{etat.n}" "warning")
   ui.slider("Volume" 5.0 0 10) |> ui.on_change("volume") ui.slider("Zoom" 1.5 -1 2) |> ui.step(0.5) |> ui.disabled() ui.progress("Fini" 1.0)
   ui.chart("Semaine <1>" [["Lun" 3] ["Mar" 16.0] ["Mer" 0] ["Jeu" 5.5]]) ui.chart("Rien" [["a" 0]])
+  ui.table("Notes <1>" [["Nom" "Point" "&"] ["Léa <b>" 12.0 "x"] ["Tom" -0.5 "\"y\""] [3 1000000 ""]]) ui.table("Vide" [["Seule"]]) |> ui.named("vide")
   ui.menu("Plus <1>" ["Copier" ["non" "Jeter \"tout\""]] "quiet") |> ui.on_change("plus") ui.menu("Rien" ["a"]) |> ui.named("rien") |> ui.disabled()
   ui.grid({min: 120 gap: 8} [ui.glass_card({padding: 8} [ui.heading("Un")]) ui.paragraph("Deux")])
   ui.scroll("Photos \"d'été\"" [ui.image("https://exemple.fr/a.png" "La mer") |> ui.ratio("3:4") ui.button("Suite") |> ui.on_press("suite") |> ui.named("suite")])

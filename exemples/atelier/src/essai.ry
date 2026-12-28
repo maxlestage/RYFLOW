@@ -52,7 +52,7 @@ end
 # Ce que chaque composant doit avoir pour se dessiner.
 _besoins = {
   column: [] row: [] grid: [] scroll: ["label"] glass_card: [] list: [] tab_bar: [] dialog: ["title"] heading: ["text"] paragraph: ["text"] badge: ["text"] button: ["label"]
-  link: ["label" "to"] image: ["source" "description"] field: ["label"] toggle: ["label" "on"] choice: ["label" "options" "value"] slider: ["label" "value" "low" "high"] progress: ["label"] chart: ["label" "points"] menu: ["label" "options"]
+  link: ["label" "to"] image: ["source" "description"] field: ["label"] toggle: ["label" "on"] choice: ["label" "options" "value"] slider: ["label" "value" "low" "high"] progress: ["label"] chart: ["label" "points"] table: ["label" "rows"] menu: ["label" "options"]
 }
 
 fn _enfants(vue) = unwrap_or(get(vue "children") [])

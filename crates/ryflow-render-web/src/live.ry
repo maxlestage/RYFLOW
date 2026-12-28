@@ -111,6 +111,7 @@ fn _composant(vue vu) = do
     "slider" -> _reglage(vue {..vu champs: vu.champs + 1})
     "menu" -> _menu(vue {..vu champs: vu.champs + 1})
     "chart" -> [_barres(vue) vu]
+    "table" -> [_tableau(vue) vu]
     "progress" -> [_progres(vue) vu]
     "list" -> do
       [enfants apres] = _enfants(vue vu)
@@ -204,6 +205,17 @@ fn _barres(vue) = do
   h("figure" {class: "r-chart" .._attributs(vue)} [
     h("figcaption" {} [_texte(vue.props.label)])
     h("ul" {role: "list"} points |> map(fn([nom n]) = h("li" {style: "--part:{part(n)}"} [h("span" {} [_texte(nom)]) h("i" {} []) h("b" {} ["{_chiffre(n)}"])])))
+  ])
+end
+
+fn _tableau(vue) = do
+  [noms ..lignes] = vue.props.rows
+  case = fn(balise portee valeur droite) = h(balise {scope: portee class: if droite then "r-nombre" else ()} [if type_of(valeur) == "Text" then valeur else "{_chiffre(valeur)}"])
+  nombre = fn(valeur) = type_of(valeur) != "Text"
+  tete = h("thead" {} [h("tr" {} noms.enumerate |> map(fn([i nom]) = case("th" "col" nom (lignes != [] and nombre(lignes[0][i])))))])
+  corps = lignes |> map(fn([nom ..cases]) = h("tr" {} [case("th" "row" nom nombre(nom))] + (cases |> map(fn(x) = case("td" () x nombre(x))))))
+  h("div" {class: "r-table" role: "group" "aria-label": _texte(vue.props.label) tabindex: "0" .._attributs(vue)} [
+    h("table" {} [h("caption" {} [_texte(vue.props.label)]) tete ..(if corps == [] then [] else [h("tbody" {} corps)])])
   ])
 end
 

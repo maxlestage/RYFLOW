@@ -118,6 +118,34 @@ fn points(all: &[Value]) -> Result<(), String> {
     Ok(())
 }
 
+/// Un tableau : des lignes de même longueur, sous des colonnes qui ont un nom.
+fn rows(all: &[Value]) -> Result<(), String> {
+    let Some(Value::List(names)) = all.first().filter(|_| all.len() <= 501) else {
+        return Err("une première ligne qui nomme les colonnes, puis au plus 500 lignes".to_string());
+    };
+    if names.is_empty() || names.len() > 20 || !names.iter().all(|n| n.as_text().is_some_and(|t| !t.trim().is_empty())) {
+        return Err("de 1 à 20 colonnes, chacune avec un nom".to_string());
+    }
+    for row in all {
+        let Value::List(cells) = row else {
+            return Err(format!("des lignes, comme [\"Rouge\" 12], et non {}", row.to_rythme()));
+        };
+        if cells.len() != names.len() {
+            return Err(format!("autant de cases que de colonnes, {}, et non {}", names.len(), row.to_rythme()));
+        }
+        for cell in cells {
+            let good = match cell.as_text() {
+                Some(text) => text.chars().count() <= 1000,
+                None => cell.as_number().is_some_and(|n| n.abs() <= 1e12),
+            };
+            if !good {
+                return Err(format!("des textes et des nombres, et non {}", cell.to_rythme()));
+            }
+        }
+    }
+    Ok(())
+}
+
 impl Checker {
     fn add(&mut self, code: &'static str, place: &str, message: String) {
         self.problems.push(Problem { code, place: place.to_string(), message });
@@ -208,6 +236,8 @@ impl Checker {
             (Shape::Answers, _) => Some("une liste de réponses, comme [[\"fr\" \"Français\"] [\"en\" \"English\"]]".to_string()),
             (Shape::Points, Value::List(all)) => points(all).err(),
             (Shape::Points, _) => Some("une liste de nombres, comme [[\"Lundi\" 12] [\"Mardi\" 8]]".to_string()),
+            (Shape::Rows, Value::List(all)) => rows(all).err(),
+            (Shape::Rows, _) => Some("une liste de lignes, comme [[\"Équipe\" \"Points\"] [\"Rouge\" 12]]".to_string()),
             (Shape::Choice(words), Value::Text(t)) if words.contains(&t.as_str()) => None,
             (Shape::Choice(words), _) => Some(format!("un de ces mots : {}", list(words.iter().copied()))),
         };

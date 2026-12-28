@@ -104,6 +104,10 @@ fn progress(etiquette valeur = ()) = _feuille("progress" (if valeur == () then {
 ## Des nombres à comparer, en barres : `[["Lundi" 12] ["Mardi" 8]]`, sans nombre négatif.
 fn chart(etiquette valeurs) = _feuille("chart" {label: etiquette points: valeurs})
 
+## Des textes et des nombres en lignes : `[["Équipe" "Points"] ["Rouge" 12]]`.
+## La première ligne nomme les colonnes, et la première colonne nomme les lignes.
+fn table(etiquette lignes) = _feuille("table" {label: etiquette rows: lignes})
+
 ## Des composants l'un sous l'autre, séparés par un trait.
 fn list(enfants) = _contenant("list" {} enfants)
 

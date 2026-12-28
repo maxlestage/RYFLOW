@@ -99,7 +99,7 @@ textes = {
   }
 
   ui_titre: "Componentes que se mueven bien."
-  ui_texte: "Veintiún componentes, escritos en RYTHME. Cada uno respeta el teclado, los lectores de pantalla, el modo oscuro y los ajustes del dispositivo."
+  ui_texte: "Veintidós componentes, escritos en RYTHME. Cada uno respeta el teclado, los lectores de pantalla, el modo oscuro y los ajustes del dispositivo."
   ui_voir: "Ver cada uno, con su código"
   ui_groupes: ["Disposición" "Texto e imágenes" "Formularios" "Acciones y navegación" "Datos" "Sobre la pantalla"]
 

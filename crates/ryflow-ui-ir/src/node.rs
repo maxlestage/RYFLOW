@@ -183,6 +183,12 @@ impl Node {
         all.iter().filter_map(Value::as_point).collect()
     }
 
+    /// Les lignes d'un tableau, celle des colonnes d'abord.
+    pub fn rows(&self) -> Vec<&[Value]> {
+        let Some(Value::List(all)) = self.props.get("rows") else { return Vec::new() };
+        all.iter().filter_map(|row| if let Value::List(cells) = row { Some(&cells[..]) } else { None }).collect()
+    }
+
     /// La fenêtre ouverte par-dessus cet écran, si ce composant en est le premier.
     pub fn dialog(&self) -> Option<&Node> {
         self.children.iter().find(|c| c.kind == Kind::Dialog)

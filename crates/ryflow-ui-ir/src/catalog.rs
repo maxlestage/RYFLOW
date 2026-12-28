@@ -40,6 +40,8 @@ pub enum Kind {
     Progress,
     /// Des nombres à comparer, en barres.
     Chart,
+    /// Des textes et des nombres en lignes et en colonnes.
+    Table,
     /// Un bouton qui ouvre des actions.
     Menu,
     /// Des composants séparés par un trait.
@@ -71,6 +73,8 @@ pub enum Shape {
     Answers,
     /// Des nombres et leur nom : `[["Lundi", 12], …]`.
     Points,
+    /// Des lignes de même longueur, de textes et de nombres ; la première nomme les colonnes.
+    Rows,
 }
 
 /// Une propriété d'un composant.
@@ -138,7 +142,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 21] = [
+    pub const ALL: [Kind; 22] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
@@ -157,6 +161,7 @@ impl Kind {
         Kind::Slider,
         Kind::Progress,
         Kind::Chart,
+        Kind::Table,
         Kind::Menu,
         Kind::List,
         Kind::Dialog,
@@ -259,6 +264,7 @@ impl Kind {
             // Sans `value`, on ne sait pas quand le travail finira.
             Kind::Progress => leaf("progress", const { &[needed("label", LABEL), optional("value", Shape::Number(0.0, 1.0))] }, &[]),
             Kind::Chart => leaf("chart", const { &[needed("label", LABEL), needed("points", Shape::Points)] }, &[]),
+            Kind::Table => leaf("table", const { &[needed("label", LABEL), needed("rows", Shape::Rows)] }, &[]),
             Kind::Menu => leaf("menu", const { &[needed("label", LABEL), needed("options", Shape::Answers), LOOK, DISABLED] }, &["change"]),
             Kind::List => KindSpec { name: "list", props: &[], events: &[], children: true },
             Kind::Dialog => KindSpec { name: "dialog", props: const { &[needed("title", LABEL)] }, events: &["close"], children: true },

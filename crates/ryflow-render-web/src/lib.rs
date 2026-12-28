@@ -260,6 +260,7 @@ impl Writer<'_> {
                 }
                 self.put("</ul></figure>");
             }
+            Kind::Table => self.table(n, &more),
             Kind::Menu => {
                 let name = self.name(n);
                 self.put(&format!(
@@ -338,6 +339,31 @@ impl Writer<'_> {
             }
             self.put("</div></fieldset>");
         }
+    }
+
+    /// Un tableau, qui glisse sur le côté quand il est plus large que l'écran.
+    fn table(&mut self, n: &Node, more: &str) {
+        let (label, rows) = (escape(n.text("label")), n.rows());
+        self.put(&format!(
+            "<div class=\"r-table\" role=\"group\" aria-label=\"{label}\" tabindex=\"0\"{more}><table><caption>{label}</caption><thead>"
+        ));
+        let is_text = |v: &Value| matches!(v, Value::Text(_));
+        for (i, row) in rows.iter().enumerate() {
+            self.put(if i == 1 { "</thead><tbody><tr>" } else { "<tr>" });
+            for (j, cell) in row.iter().enumerate() {
+                // Une colonne de nombres s'aligne à droite, son nom aussi.
+                let right = if i == 0 { rows.get(1).is_some_and(|r| !is_text(&r[j])) } else { !is_text(cell) };
+                let class = if right { " class=\"r-nombre\"" } else { "" };
+                let text = cell.as_text().map_or_else(|| cell.as_number().unwrap_or_default().to_string(), escape);
+                self.put(&match (i, j) {
+                    (0, _) => format!("<th scope=\"col\"{class}>{text}</th>"),
+                    (_, 0) => format!("<th scope=\"row\"{class}>{text}</th>"),
+                    _ => format!("<td{class}>{text}</td>"),
+                });
+            }
+            self.put("</tr>");
+        }
+        self.put(if rows.len() > 1 { "</tbody></table></div>" } else { "</thead></table></div>" });
     }
 
     /// Un premier composant sous une fenêtre : tout ce qui n'est pas elle est `inert`.
