@@ -1,0 +1,23 @@
+# RYFLOW Device : ce que l'appareil sait faire, en RYTHME.
+#
+# Ce fichier est fourni par RYFLOW. Une demande part avec l'état, comme pour un
+# serveur, et la réponse revient à `act` :
+#
+#   use ryflow/net
+#   use ryflow/device
+#   "partager" -> net.with(etat [device.share({title: "Ma liste" text: "Du pain"} "partage")])
+#   "partage" -> match valeur
+#     Ok(_) -> etat
+#     Err(raison) -> {..etat raison: raison}
+#   end
+#
+# `raison` est "cancelled" quand la personne referme le menu, ou "unavailable"
+# quand l'appareil ne sait pas faire ou refuse. Un navigateur n'accepte qu'à la
+# suite d'un geste, comme toucher un bouton.
+
+## Ouvre le menu Partager de l'appareil. `quoi` a un `text`, une adresse `url`,
+## ou les deux, et un `title` au choix. `"#/tache/3"` est un écran de l'application.
+fn share(quoi action valeur = ()) = {method: "share" to: "" body: quoi action: action value: valeur}
+
+## Copie `texte`, à coller ailleurs.
+fn copy(texte action valeur = ()) = {method: "copy" to: "" body: {text: texte} action: action value: valeur}

@@ -137,6 +137,22 @@ use ryflow/time
 
 `act` reçoit l'heure qu'il est, en secondes, ou `[valeur heure]` si une valeur est donnée. Un téléphone ralentit les applications qu'on ne regarde pas : le temps passé est la différence de deux heures, pas un nombre d'appels. Rien ne s'arrête tout seul : `act` décide de redemander ou non.
 
+## Partager et copier
+
+```rythme
+use ryflow/device
+
+"partager" -> net.with(etat [device.share({title: "Ma tâche" url: "#/tache/3"} "partage")])
+"partage" -> match valeur
+  Ok(_) -> etat
+  Err(raison) -> {..etat raison: raison}
+end
+```
+
+- `device.share` ouvre le menu Partager de l'appareil, avec un `text`, une adresse `url`, ou les deux. `device.copy(texte "copie")` copie.
+- `raison` est `"cancelled"` quand la personne referme le menu, `"unavailable"` quand l'appareil ne sait pas faire : tous les ordinateurs n'ont pas ce menu, prévoyez la copie.
+- Un navigateur n'accepte qu'à la suite d'un geste, et en https. Demandez-le depuis un bouton.
+
 ## Plusieurs écrans
 
 L'état porte l'adresse de l'écran, dans son champ `screen` :

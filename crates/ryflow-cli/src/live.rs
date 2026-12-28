@@ -80,7 +80,7 @@ fn _executer(programme) = do
   if r.ok then Ok(r.output) else _erreur(r.errors len(lines(avant)))
 end
 
-fn _envoi(d) = if d.method == \"wait\" then [after(round(d.body * 1000) [:reponse d.n ()])] else if d.method == \"run\" then [after(0 [:reponse d.n _executer(d.body)])] else if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
+fn _envoi(d) = if d.method == \"wait\" then [after(round(d.body * 1000) [:reponse d.n ()])] else if contains([\"share\" \"copy\"] d.method) then [send_json(\"post\" \"ryflow:{d.method}\" d.body fn(r) = [:reponse d.n r])] else if d.method == \"run\" then [after(0 [:reponse d.n _executer(d.body)])] else if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
   if d.method == \"get\" then fetch_json(d.to fn(r) = [:reponse d.n r]) else send_json(d.method d.to d.body fn(r) = [:reponse d.n r])
   after(20000 [:reponse d.n Err(\"timeout\")])
 ]
@@ -198,6 +198,10 @@ pub struct Files {
     pub screens: bool,
 }
 
+/// Où le script de FACILE envoie toutes ses requêtes, et ce que RYFLOW y ajoute.
+const REQUEST: &str = "const r = await fetch(url, init);";
+const DEVICE: &str = include_str!("appareil.js");
+
 /// Écrit ce qui rend la page vivante, et ce que la page doit en
 /// savoir ; rien pour une application qui ne réagit pas.
 /// `themes` : l'état de l'application choisit-il ses couleurs ?
@@ -248,8 +252,14 @@ pub fn build(project: &Project, themes: bool, profile: Profile) -> Result<Option
     let engine = address("facile.wasm", &wasm);
     let beside = format!("new URL(\"{}\", import.meta.url)", engine.trim_start_matches(FOLDER).trim_start_matches('/'));
     // L'application marche dans n'importe quel dossier : le script cherche son moteur à côté de lui.
-    let script = String::from_utf8_lossy(&script).replace("\"/_facile/facile.wasm\"", &beside);
-    if !script.contains("import.meta.url") {
+    let mut script = String::from_utf8_lossy(&script).replace("\"/_facile/facile.wasm\"", &beside);
+    let shares = ["share", "copy"].iter().any(|m| program.contains(&format!("method: \"{m}\"")));
+    if shares {
+        script = script
+            .replace(REQUEST, &REQUEST.replace("fetch(url, init)", "(url.startsWith(\"ryflow:\") ? ryflowAppareil : fetch)(url, init)"));
+        script.push_str(DEVICE);
+    }
+    if !script.contains("import.meta.url") || (shares && !script.contains("? ryflowAppareil")) {
         return Err(Error::tool(FACILE.name, "cette version charge son moteur autrement : mettez RYFLOW à jour"));
     }
     fs::create_dir_all(&folder).map_err(|e| Error::io(&folder, e))?;

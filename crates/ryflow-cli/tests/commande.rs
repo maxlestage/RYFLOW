@@ -737,3 +737,35 @@ fn une_attente_se_verifie() -> Outcome {
     }
     Ok(())
 }
+
+#[test]
+fn partager_et_copier_se_verifient() -> Outcome {
+    let project = project("partage")?;
+    let path = project.join("src/app.ry");
+    let write = |ask: &str| {
+        fs::write(
+            &path,
+            format!(
+                "use ryflow/ui\nuse ryflow/net\nuse ryflow/device\nfn init() = {{dit: \"rien\"}}\nfn act(etat action valeur) = match action\n  \"partager\" -> net.with(etat [{ask}])\n  \"fait\" -> match valeur\n    Ok(_) -> {{dit: \"oui\"}}\n    Err(raison) -> {{dit: raison}}\n  end\nend\nfn view(etat) = ui.column({{}} [ui.heading(etat.dit) ui.button(\"Partager\") |> ui.on_press(\"partager\")])\n"
+            ),
+        )
+    };
+    for ask in ["device.share({url: \"#/tache/3\" title: \"a\"} \"fait\")", "device.copy(\"a\" \"fait\")"] {
+        write(ask)?;
+        let (ok, said) = ryflow(&project, &["build"])?;
+        assert!(ok, "{said}");
+        let script = fs::read_to_string(project.join("build/web/_ryflow/facile.js"))?;
+        assert!(script.contains("? ryflowAppareil : fetch") && script.contains("async function ryflowAppareil"));
+        assert!(ryflow(&project, &["check"])?.0);
+    }
+    for (ask, wanted) in [
+        ("device.share({title: \"a\"} \"fait\")", "au moins `text` ou `url`"),
+        ("device.share({url: \"javascript:a\"} \"fait\")", "n'est pas une adresse"),
+        ("device.copy(3 \"fait\")", "attend un texte"),
+    ] {
+        write(ask)?;
+        let (ok, said) = ryflow(&project, &["check"])?;
+        assert!(!ok && said.contains(wanted), "{ask} : {said}");
+    }
+    Ok(())
+}

@@ -97,6 +97,15 @@ test "les gestes de l'essai reviennent à l'atelier"
   assert_eq(essai.geste([["change" ["nom" 3]] "Léa"]) ["geste" "nom" [3 "Léa"]])
 end
 
+test "partager ouvre le menu de l'appareil, ou copie le lien"
+  demande = net.asked(app.act(_cree "partager" 1))[0]
+  assert_eq([demande.method demande.body.title] ["share" _cree.projets[0].nom])
+  assert_eq(net.asked(app.act(_cree "partagee" [1 Err("cancelled")])) [])
+  copie = net.asked(app.act(_cree "partagee" [1 Err("unavailable")]))[0]
+  assert_eq([copie.method copie.body.text] ["copy" demande.body.url])
+  assert(app.act(_cree "copiee" Ok(true)).dit != app.act(_cree "copiee" Err("unavailable")).dit)
+end
+
 test "dupliquer donne une copie sans données, et une application passe en premier"
   deux = _faire(_cree [["dupliquer" 1]])
   assert_eq(deux.projets |> map(fn(x) = x.id) [2 1])

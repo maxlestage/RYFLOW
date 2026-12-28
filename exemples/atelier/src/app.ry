@@ -5,6 +5,7 @@ use ryflow/ui
 use ryflow/net
 use ryflow/code
 use ryflow/time
+use ryflow/device
 use dessin
 use essai
 use modeles
@@ -12,7 +13,7 @@ use textes
 
 t = textes.t
 
-fn init() = {screen: [] theme: "system" projets: [] suivant: 1 efface: () marche: () tour: 0 choisi: -1 passe: [] geste: "" aide: []}
+fn init() = {screen: [] theme: "system" projets: [] suivant: 1 efface: () marche: () tour: 0 choisi: -1 passe: [] geste: "" aide: [] dit: ""}
 
 fn keep(etat) = {theme: etat.theme projets: etat.projets suivant: etat.suivant}
 
@@ -48,7 +49,7 @@ fn enter(etat) = match etat.screen
     end
   end
   ["aide"] if etat.aide == [] -> net.with(etat [code.execute(essai.exemples(t.morceaux |> map(fn(x) = x[1])) "aide")])
-  _ -> {..etat marche: () choisi: -1 passe: [] geste: ""}
+  _ -> {..etat marche: () choisi: -1 passe: [] geste: "" dit: ""}
 end
 
 fn _fautive(etat message ligne) = {..etat marche: {..etat.marche faute: {message: message ligne: ligne} occupe: false file: []}}
@@ -59,8 +60,8 @@ fn _pas(etat resultat) = match resultat
   Ok(sortie) -> match essai.lire(sortie)
     Err(_) -> _fautive(etat t.pas_un_ecran 0)
     Ok(pas) -> do
-      # Un essai attend, mais ne parle à aucun serveur : il s'essaie sans réseau.
-      [attentes autres] = partition(pas.demandes fn(d) = d.method == "wait")
+      # Un essai attend, partage et copie, mais ne parle à aucun serveur.
+      [attentes autres] = partition(pas.demandes fn(d) = contains(["wait" "share" "copy"] d.method))
       m = {
         ..etat.marche
         etat: pas.etat
@@ -69,7 +70,7 @@ fn _pas(etat resultat) = match resultat
       }
       # Ce que son `keep` rend revient à l'essai suivant.
       tenu = if pas.garde == () or pas.garde == _garde(unwrap_or(_projet(etat m.id) {})) then etat else _changer(etat m.id fn(x) = {..x garde: pas.garde})
-      plus_tard = attentes |> map(fn(d) = time.later(d.body "tic" [m.essai d.action d.value]))
+      plus_tard = attentes |> map(fn(d) = {..d action: "tic" value: [m.essai d.action d.value]})
       suite = match m.file
         [geste ..file] -> _avancer({..tenu marche: {..m file: file}} geste)
         [] -> do
@@ -181,7 +182,21 @@ fn act(etat action valeur) = match action
     [tour resultat] = valeur
     if etat.marche == () or tour != etat.tour then etat else _pas(etat resultat)
   end
-  # Le temps demandé par l'application essayée est passé.
+  # Le menu Partager de l'appareil ; s'il n'en a pas, le lien est copié.
+  "partager" -> match _projet(etat valeur)
+    Some(projet) -> net.with({..etat dit: ""} [device.share({title: _nom(projet) url: _lien(projet)} "partagee" valeur)])
+    None -> etat
+  end
+  "partagee" -> match [valeur _projet(etat valeur[0])]
+    [[_ Err("unavailable")] Some(projet)] -> net.with(etat [device.copy(_lien(projet) "copiee")])
+    _ -> etat
+  end
+  "copier" -> match _projet(etat valeur)
+    Some(projet) -> net.with(etat [device.copy(_lien(projet) "copiee")])
+    None -> etat
+  end
+  "copiee" -> {..etat dit: if is_ok(valeur) then t.copiee else t.pas_copiee}
+  # Le temps demandé par l'application essayée est passé, ou l'appareil a répondu.
   "tic" -> do
     [[numero nom liee] heure] = valeur
     if etat.marche == () or etat.marche.faute != () or numero != etat.marche.essai then etat else _avancer(etat essai.reponse(nom liee heure))
@@ -301,12 +316,17 @@ fn _essai(etat projet) = do
   else essai.ecran(m.vue "/essai/{projet.id}" tete)
 end
 
-fn _partage(projet) = ui.column({gap: 16} [
+fn _lien(projet) = "{t.adresse}atelier/#/recevoir/{essai.emballer(projet.nom projet.code)}"
+
+fn _partage(etat projet) = ui.column({gap: 16} [
   ui.heading(replace(t.partager_nom "\{nom\}" _nom(projet)))
   ui.paragraph(t.partager_texte)
-  ui.field(t.lien "{t.adresse}atelier/#/recevoir/{essai.emballer(projet.nom projet.code)}") |> ui.kind("long") |> ui.hint(t.lien_aide) |> ui.named("lien")
+  ui.button(t.envoyer) |> ui.on_press("partager" projet.id) |> ui.named("envoyer")
+  ui.button(t.copier "quiet") |> ui.on_press("copier" projet.id) |> ui.named("copier")
+  ..(if etat.dit == "" then [] else [ui.badge(etat.dit "accent")])
+  ui.field(t.lien _lien(projet)) |> ui.kind("long") |> ui.hint(t.lien_aide) |> ui.named("lien")
   ui.link(t.voir "/recevoir/{essai.emballer(projet.nom projet.code)}" "quiet")
-  ui.link(t.modifier "/code/{projet.id}" "main")
+  ui.link(t.modifier "/code/{projet.id}" "quiet")
 ])
 
 fn _recue(nom ecrit) = ui.column({gap: 16} [
@@ -340,7 +360,7 @@ fn view(etat) = match etat.screen
   end
   ["aide"] -> _aide(etat)
   ["partager" id] -> match _projet(etat id)
-    Some(projet) -> _partage(projet)
+    Some(projet) -> _partage(etat projet)
     None -> _perdu()
   end
   ["recevoir" paquet] -> match essai.deballer(paquet)

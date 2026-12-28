@@ -26,11 +26,12 @@ use std::path::Path;
 use std::time::Duration;
 
 /// Les bibliothèques, telles que RYFLOW les écrit dans un projet, et leur place.
-pub const LIBRARIES: [(&str, &str); 4] = [
+pub const LIBRARIES: [(&str, &str); 5] = [
     ("src/ryflow/ui.ry", include_str!("../ryflow/ui.ry")),
     ("src/ryflow/net.ry", include_str!("../ryflow/net.ry")),
     ("src/ryflow/code.ry", include_str!("../ryflow/code.ry")),
     ("src/ryflow/time.ry", include_str!("../ryflow/time.ry")),
+    ("src/ryflow/device.ry", include_str!("../ryflow/device.ry")),
 ];
 /// Le fichier qui définit l'interface.
 pub const APP_PATH: &str = "src/app.ry";
@@ -323,7 +324,7 @@ pub fn embedded() -> Vec<(&'static str, String)> {
         let names = source.lines().filter_map(|l| l.strip_prefix("fn ")?.split('(').next()).filter(|n| !n.starts_with('_'));
         names.map(|n| format!("{n}: {n}")).collect::<Vec<_>>().join(" ")
     };
-    [("ui", LIBRARIES[0].1), ("net", LIBRARIES[1].1), ("time", LIBRARIES[3].1)]
+    [("ui", LIBRARIES[0].1), ("net", LIBRARIES[1].1), ("time", LIBRARIES[3].1), ("device", LIBRARIES[4].1)]
         .map(|(name, source)| {
             let code: Vec<&str> = source.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
             (name, format!("{name} = do\n{}\n{{{}}}\nend\n", code.join("\n"), names(source)))
@@ -342,6 +343,25 @@ fn ran(project: &Project, program: &str) -> Result<String> {
     let line = first.and_then(|d| d.range.as_ref()).map_or(0, |r| r.start.line);
     let message = first.map_or("", |d| d.message.as_str());
     Ok(format!("Err({{message: {} line: {line}}})", Value::from(message).to_rythme()))
+}
+
+/// Ce qui se partage ou se copie : des textes, et une adresse que l'on peut ouvrir.
+fn shareable(ask: &Ask) -> std::result::Result<(), String> {
+    let field = |name: &str| ask.body.get(name).map(|v| v.as_str());
+    let known =
+        ask.body.as_object().is_some_and(|b| b.iter().all(|(k, v)| ["title", "text", "url"].contains(&k.as_str()) && v.is_string()));
+    if ask.method == "copy" {
+        return if known { Ok(()) } else { Err("device.copy attend un texte".to_string()) };
+    }
+    if !known || (field("text").is_none() && field("url").is_none()) {
+        return Err("device.share attend {title text url}, des textes, avec au moins `text` ou `url`".to_string());
+    }
+    match field("url").flatten() {
+        Some(url) if !url.starts_with("#/") && !ryflow_ui_ir::is_address(url) => {
+            Err(format!("« {url} » n'est pas une adresse à partager : #/tache/3, un fichier du projet ou https://"))
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Vérifie les demandes, et donne les écrans qui suivent leurs réponses : un
@@ -371,6 +391,13 @@ fn answers(project: &Project, asks: &[(String, String, String)], screens: bool) 
                     return Err(wrong(format!("time.later attend de 0 à 86400 secondes, et non {}", ask.body)));
                 }
                 pages.push(after(raw, before, place, &ask, "plus tard", "1800000000.5"));
+                continue;
+            }
+            if ["share", "copy"].contains(&ask.method.as_str()) {
+                shareable(&ask).map_err(&wrong)?;
+                for (when, result) in [("quand l'appareil refuse", "Err(\"unavailable\")"), ("quand c'est fait", "Ok(true)")] {
+                    pages.push(after(raw, before, place, &ask, when, result));
+                }
                 continue;
             }
             if ask.method == "run" {
