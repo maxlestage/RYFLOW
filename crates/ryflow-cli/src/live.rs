@@ -2,7 +2,7 @@
 //! dans un îlot de FACILE. RYFLOW n'a pas d'autre moteur à lui.
 
 use crate::web;
-use ryflow_core::{Error, FACILE, Project, Result};
+use ryflow_core::{Error, FACILE, Profile, Project, Result};
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
@@ -21,8 +21,9 @@ use client/app
 
 app(\"RYFLOW\") |> on_get(\"/\" fn(req) = page({title: \"RYFLOW\"} [island(app.component {})]))
 ";
-/// L'îlot autour de l'application, après `_cle`, `_garder`, `_ecrans`,
-/// `_themes` et `_serveurs`.
+/// L'îlot autour de l'application, après `_cle`, `_retient`, `_garder`, `_ecrans`,
+/// `_themes`,
+/// `_journal` et `_serveurs`.
 ///
 /// Au retour des données gardées, un champ inconnu de `init`, ou d'une autre
 /// sorte, est laissé : il vient d'une autre version de l'application.
@@ -36,12 +37,12 @@ end)
 fn _net(etat) = if _ecrans then {..etat screen: etat.screen |> map(fn(x) = \"{x}\")} else etat
 
 fn _etat(rendu) = match rendu
-  {ryflow_ask state} -> state
+  {ryflow_ask: _liste state} -> state
   _ -> rendu
 end
 
 fn _demandes(rendu) = match rendu
-  {ryflow_ask state} -> ryflow_ask
+  {ryflow_ask state: _reste} -> ryflow_ask
   _ -> []
 end
 
@@ -83,12 +84,20 @@ end
 fn init(props) = do
   rendu = _app.init()
   _suite({etat: _etat(rendu) lien: false neuf: false numero: 0 attente: []} rendu [
-    ..(if _cle == () then [] else [load(_cle fn(garde) = [:garde garde])])
+    ..(if not _retient then [] else [load(_cle fn(garde) = [:garde garde])])
     ..(if _ecrans then [location(fn(lieu) = [:lieu lieu.hash])] else [])
   ])
 end
 
-fn update(monde message) = match message
+# Avec le profil debug, chaque message et l'état qui suit vont dans la console.
+fn _note(titre valeur) = if _journal then print(\"{titre} : {inspect(valeur)}\") else ()
+
+fn update(monde message) = do
+  _note(\"message\" message)
+  _apres(monde message)
+end
+
+fn _apres(monde message) = match message
   [:garde Some(garde)] -> if type_of(garde) == \"Record\" then {..monde etat: _revenu(monde.etat garde)} else monde
   [:garde None] -> monde
   [:lien _] -> {..monde lien: true}
@@ -114,6 +123,7 @@ end
 
 # Chaque écran a sa clé : rien n'y reste de l'écran d'avant.
 fn view(monde) = do
+  _note(\"état\" monde.etat)
   vue = _rendu.ecran(_app.view(monde.etat) (if _ecrans then monde.etat.screen else ()))
   mode = if _themes and monde.etat.theme != \"system\" then {\"data-mode\": \"{monde.etat.theme}\"} else {}
   neuf = if monde.neuf then {key: _rendu.ecrire(monde.etat.screen) \"data-neuf\": \"\"} else {}
@@ -129,6 +139,8 @@ pub struct Files {
     pub program: String,
     /// L'adresse du script.
     pub script: String,
+    /// L'adresse de son moteur.
+    pub engine: String,
     /// L'application a-t-elle plusieurs écrans ?
     pub screens: bool,
 }
@@ -136,7 +148,7 @@ pub struct Files {
 /// Écrit ce qui rend la page vivante, et ce que la page doit en
 /// savoir ; rien pour une application qui ne réagit pas.
 /// `themes` : l'état de l'application choisit-il ses couleurs ?
-pub fn build(project: &Project, themes: bool) -> Result<Option<Files>> {
+pub fn build(project: &Project, themes: bool, profile: Profile) -> Result<Option<Files>> {
     let folder = project.root().join(web::FOLDER).join(FOLDER);
     if !ryflow_rythme::is_live(project)? {
         if folder.exists() {
@@ -149,16 +161,19 @@ pub fn build(project: &Project, themes: bool) -> Result<Option<Files>> {
         // L'identifiant ne contient que des lettres, des chiffres et des points.
         (format!("\"{}\"", project.manifest.app.id), "_app.keep(etat)")
     } else {
-        ("()".to_string(), "()")
+        ("\"\"".to_string(), "()")
     };
     // Des noms vérifiés : des lettres, des chiffres, des tirets et des points.
     let servers: Vec<String> = project.manifest.network.servers.iter().map(|s| format!("\"{s}\"")).collect();
     let servers = servers.join(" ");
+    let kept = key != "\"\"";
+    let log = profile == Profile::Debug;
     let program = format!(
-        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure}}\nend\n\n_cle = {key}\n_ecrans = {screens}\n_themes = {themes}\n_serveurs = [{servers}]\nfn _garder(etat) = {keep}\n{COMPONENT}",
+        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_journal = {log}\n_serveurs = [{servers}]\nfn _garder(etat) = {keep}\n{COMPONENT}",
         ryflow_rythme::bundle(project)?,
         ryflow_render_web::LIVE
     );
+    let program = if profile.is_release() { ryflow_rythme::without_comments(&program) } else { program };
     project.write("build/live/app.ry", HOST)?;
     project.write("build/live/client/app.ry", &program)?;
     let checked = FACILE.run(project.root(), &["check", "build/live"], Duration::from_secs(60))?;
@@ -166,8 +181,10 @@ pub fn build(project: &Project, themes: bool) -> Result<Option<Files>> {
         return Err(Error::Program(format!("{}{}", checked.stdout, checked.stderr).trim().to_string()));
     }
     let (script, wasm) = runtime(project)?;
+    let engine = address("facile.wasm", &wasm);
+    let beside = format!("new URL(\"{}\", import.meta.url)", engine.trim_start_matches(FOLDER).trim_start_matches('/'));
     // L'application marche dans n'importe quel dossier : le script cherche son moteur à côté de lui.
-    let script = String::from_utf8_lossy(&script).replace("\"/_facile/facile.wasm\"", "new URL(\"facile.wasm\", import.meta.url)");
+    let script = String::from_utf8_lossy(&script).replace("\"/_facile/facile.wasm\"", &beside);
     if !script.contains("import.meta.url") {
         return Err(Error::tool(FACILE.name, "cette version charge son moteur autrement : mettez RYFLOW à jour"));
     }
@@ -176,11 +193,12 @@ pub fn build(project: &Project, themes: bool) -> Result<Option<Files>> {
         let path = folder.join(name);
         fs::write(&path, bytes).map_err(|e| Error::io(&path, e))?;
     }
-    Ok(Some(Files { program: address("app.ry", program.as_bytes()), script: address("facile.js", script.as_bytes()), screens }))
+    let (program, script) = (address("app.ry", program.as_bytes()), address("facile.js", script.as_bytes()));
+    Ok(Some(Files { program, script, engine, screens }))
 }
 
 /// Une adresse qui change avec le contenu : le navigateur ne garde jamais un ancien fichier.
-fn address(name: &str, bytes: &[u8]) -> String {
+pub fn address(name: &str, bytes: &[u8]) -> String {
     let mut hasher = DefaultHasher::new();
     bytes.hash(&mut hasher);
     format!("{FOLDER}/{name}?v={:016x}", hasher.finish())

@@ -162,6 +162,13 @@ impl Node {
     }
 }
 
+impl Value {
+    /// Cette valeur en JSON, sur une ligne.
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(self).unwrap_or_default()
+    }
+}
+
 impl Document {
     /// Les événements de l'écran, dans l'ordre, et le composant de chacun.
     pub fn events(&self) -> Vec<(&Node, &str, &Action)> {

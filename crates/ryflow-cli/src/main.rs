@@ -2,10 +2,11 @@
 
 mod dev;
 mod live;
+mod offline;
 mod server;
 mod web;
 
-use ryflow_core::{Error, FACILE, Project, RYTHME, Result, Tool, VERSION};
+use ryflow_core::{Error, FACILE, Profile, Project, RYTHME, Result, Tool, VERSION};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -17,7 +18,8 @@ const HELP: &str = "RYFLOW — Build Beyond Limits.
   ryflow check                vérifie le projet et son interface
   ryflow lint                 vérifie, et donne des conseils
   ryflow test                 lance les tests du projet
-  ryflow build [--target web] écrit l'application dans build/web/
+  ryflow build                écrit l'application dans build/web/, prête à publier ;
+                              --profile development, debug, release, release-small, release-performance
   ryflow ir [--rythme]        montre l'UI IR, en JSON ou en code RYTHME
   ryflow install              télécharge les paquets de [dependencies]
   ryflow clean                efface build/
@@ -60,16 +62,19 @@ fn command(words: &[&str]) -> Result<()> {
         ["install"] => println!("{}", ryflow_rythme::install(&Project::open(Path::new("."))?)?),
         ["clean"] => println!("{}", if Project::open(Path::new("."))?.clean()? { "✓ build/ est effacé" } else { "✓ rien à effacer" }),
         ["test"] => return test(),
-        ["build"] | ["build", "--target", "web"] => {
+        ["build", "--target", target @ ("ios" | "android"), ..] => {
+            return Err(Error::Invalid(format!("la cible {target} est prévue en phase 5 ; aujourd'hui, seule web existe")));
+        }
+        ["build", options @ ..]
+            if options.len() % 2 == 0 && options.chunks(2).all(|o| matches!(o, ["--target", "web"] | ["--profile", _])) =>
+        {
             let project = open()?;
-            println!("✓ {}", web::build(&project)?.display());
+            let chosen = options.chunks(2).rev().find(|o| o[0] == "--profile").map(|o| Profile::named(o[1])).transpose()?;
+            println!("✓ {}", web::build(&project, chosen.unwrap_or(project.manifest.build.profile))?.display());
             if server::exists(&project) {
                 server::build(&project, false)?;
                 println!("✓ {0} : l'application et son serveur ; `facile serve {0}` les lance", server::FOLDER);
             }
-        }
-        ["build", "--target", target @ ("ios" | "android")] => {
-            return Err(Error::Invalid(format!("la cible {target} est prévue en phase 5 ; aujourd'hui, seule web existe")));
         }
         ["ir"] => println!("{}", ryflow_rythme::interface(&open()?)?.to_json()),
         ["ir", "--rythme"] => println!("{}", ryflow_rythme::interface(&open()?)?.to_rythme("ui")),
@@ -154,7 +159,7 @@ fn test() -> Result<()> {
 /// Construit et vérifie le serveur du projet, s'il en a un.
 fn check_server(project: &Project) -> Result<()> {
     if server::exists(project) {
-        web::build(project)?;
+        web::build(project, project.manifest.build.profile)?;
         server::build(project, false)?;
     }
     Ok(())

@@ -150,6 +150,51 @@ impl Bundle<'_> {
     }
 }
 
+/// Le même code sans ses commentaires ni ses lignes vides : ce qu'on écrit
+/// pour soi ne part pas chez tout le monde. Un texte peut contenir du code,
+/// entre accolades, et ce code d'autres textes.
+pub fn without_comments(code: &str) -> String {
+    #[derive(PartialEq)]
+    enum Inside {
+        Text,
+        Braces,
+    }
+    let mut out = String::with_capacity(code.len());
+    let mut inside: Vec<Inside> = Vec::new();
+    let mut chars = code.chars().peekable();
+    while let Some(c) = chars.next() {
+        if inside.last() == Some(&Inside::Text) {
+            out.push(c);
+            match c {
+                '\\' => out.extend(chars.next()),
+                '"' => drop(inside.pop()),
+                '{' => inside.push(Inside::Braces),
+                _ => {}
+            }
+            continue;
+        }
+        match c {
+            '#' => {
+                while chars.next_if(|c| *c != '\n').is_some() {}
+                out.truncate(out.trim_end_matches([' ', '\t']).len());
+                continue;
+            }
+            '\n' => {
+                out.truncate(out.trim_end_matches([' ', '\t']).len());
+                if out.is_empty() || out.ends_with('\n') {
+                    continue;
+                }
+            }
+            '"' => inside.push(Inside::Text),
+            '{' => inside.push(Inside::Braces),
+            '}' => drop(inside.pop()),
+            _ => {}
+        }
+        out.push(c);
+    }
+    out
+}
+
 /// `dossier/fichier as nom` : le chemin et le nom.
 fn parse_use(what: &str) -> Option<(&str, &str)> {
     let mut words = what.split_whitespace();
@@ -176,6 +221,19 @@ mod tests {
         assert_eq!(start("use a/b  # note"), Some(Start::Use("a/b")));
         for other in ["  fn x() = 1", "])", "a == b", "|> f", "end", "", "# x = 1", "types.f(1)"] {
             assert_eq!(start(other), None, "{other}");
+        }
+    }
+
+    #[test]
+    fn les_commentaires_s_en_vont() {
+        for (code, expected) in [
+            ("# a\n\nx = 1  # b\n\n  # c\ny = 2\n", "x = 1\ny = 2\n"),
+            ("x = \"# non\"  # oui \"\n", "x = \"# non\"\n"),
+            ("x = \"a\\\"# {f(\"#\" \"}\")} #\"#fin\n", "x = \"a\\\"# {f(\"#\" \"}\")} #\"\n"),
+            ("x = \"\\{# a\"\ny = {a: 1} # b\n", "x = \"\\{# a\"\ny = {a: 1}\n"),
+            ("x = \"deux\n\n  # lignes\"\n", "x = \"deux\n\n  # lignes\"\n"),
+        ] {
+            assert_eq!(without_comments(code), expected, "{code}");
         }
     }
 

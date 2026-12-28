@@ -525,3 +525,54 @@ fn un_paquet_de_git_se_telecharge() -> Outcome {
     assert!(ok && fs::read_to_string(project.join("build/web/index.html"))?.contains(">UN</h1>"), "{said}");
     Ok(())
 }
+
+/// Chaque profil fait ce qu'il dit, et rien ne reste de celui d'avant.
+#[test]
+fn chaque_profil_a_son_effet() -> Outcome {
+    let project = project("profils")?;
+    let app = project.join("src/app.ry");
+    fs::write(&app, format!("# note pour moi\n{}", fs::read_to_string(&app)?))?;
+    fs::create_dir_all(project.join("assets"))?;
+    fs::write(project.join("assets/été 1.txt"), "a")?;
+    let web = project.join("build/web");
+    let read = |name: &str| fs::read_to_string(web.join(name)).unwrap_or_default();
+    let mut versions = Vec::new();
+    for (profile, comments, log, kept, first) in [
+        ("release", false, false, true, false),
+        ("development", true, false, false, false),
+        ("release-performance", false, false, true, true),
+        ("debug", true, true, false, false),
+        ("release-optimized", false, false, true, false),
+        ("release-small", false, false, false, false),
+    ] {
+        let (ok, said) = ryflow(&project, &["build", "--profile", profile])?;
+        assert!(ok, "{profile} : {said}");
+        let (page, program, worker) = (read("index.html"), read("_ryflow/app.ry"), read("sw.js"));
+        assert_eq!(program.contains("# note pour moi"), comments, "{profile}");
+        assert_eq!(program.contains("_journal = true"), log, "{profile}");
+        assert_eq!(page.contains("rel=\"manifest\"") && page.contains("rel=\"preload\""), kept, "{profile}");
+        assert_eq!(web.join("_ryflow/garde.js").exists() && web.join("_ryflow/app.webmanifest").exists(), kept, "{profile}");
+        assert_eq!(worker.contains("D_ABORD = true"), first, "{profile}");
+        assert_eq!(worker.contains("unregister"), !kept, "{profile}");
+        assert_eq!(worker.contains("\"assets/%C3%A9t%C3%A9%201.txt\""), kept, "{profile}");
+        versions.push(worker);
+    }
+    // La même application donne la même version : rien à retélécharger.
+    assert_eq!(versions[0], versions[4]);
+    // Sans rien dire, on publie ; un autre contenu est une autre version.
+    fs::write(project.join("assets/été 1.txt"), "b")?;
+    assert!(ryflow(&project, &["build"])?.0);
+    assert!(read("sw.js").contains("PROGRAMME") && read("sw.js") != versions[0]);
+    for (words, expected) in [
+        (&["build", "--profile", "vite"][..], "n'est pas un profil"),
+        (&["build", "--target", "ios"], "phase 5"),
+        (&["build", "--profile"], "je ne connais pas"),
+    ] {
+        let (ok, said) = ryflow(&project, words)?;
+        assert!(!ok && said.contains(expected), "{said}");
+    }
+    fs::write(project.join("assets/icone.png"), "pas une image")?;
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(!ok && said.contains("PNG carrée"), "{said}");
+    Ok(())
+}

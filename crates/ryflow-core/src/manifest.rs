@@ -162,11 +162,11 @@ pub struct Build {
 #[serde(rename_all = "kebab-case")]
 pub enum Profile {
     /// Pour travailler : tout de suite, avec les aides.
-    #[default]
     Development,
     /// Pour chercher une erreur.
     Debug,
     /// Pour publier.
+    #[default]
     Release,
     /// Pour publier, optimisé.
     ReleaseOptimized,
@@ -174,6 +174,37 @@ pub enum Profile {
     ReleaseSmall,
     /// Pour publier, le plus rapide possible.
     ReleasePerformance,
+}
+
+impl Profile {
+    /// Tous, par leur nom.
+    pub const ALL: [(&'static str, Profile); 6] = [
+        ("development", Profile::Development),
+        ("debug", Profile::Debug),
+        ("release", Profile::Release),
+        ("release-optimized", Profile::ReleaseOptimized),
+        ("release-small", Profile::ReleaseSmall),
+        ("release-performance", Profile::ReleasePerformance),
+    ];
+
+    /// Celui qui porte ce nom.
+    pub fn named(name: &str) -> Result<Profile> {
+        let found = Profile::ALL.into_iter().find(|(n, _)| *n == name).map(|(_, p)| p);
+        found.ok_or_else(|| {
+            let names: Vec<&str> = Profile::ALL.iter().map(|(n, _)| *n).collect();
+            Error::Invalid(format!("« {name} » n'est pas un profil : {}", names.join(", ")))
+        })
+    }
+
+    /// Pour publier : sans les commentaires du code.
+    pub fn is_release(self) -> bool {
+        !matches!(self, Profile::Development | Profile::Debug)
+    }
+
+    /// L'application se garde-t-elle sur l'appareil ?
+    pub fn is_offline(self) -> bool {
+        self.is_release() && self != Profile::ReleaseSmall
+    }
 }
 
 impl Manifest {

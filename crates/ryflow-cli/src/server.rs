@@ -67,7 +67,7 @@ pub fn build(project: &Project, dev: bool) -> Result<()> {
         ("", "")
     };
     app.push_str(&format!(
-        "\nfn _page(req) = unwrap(read_file(\"web/index.html\")){script}\n  |> with_header(\"content-type\" \"text/html; charset=utf-8\")\n  |> with_header(\"cache-control\" \"no-cache\")\n  |> with_header(\"permissions-policy\" \"{}\")\n\napp({})\n  |> on_get(\"/\" _page)\n  |> assets(\"/assets\" \"web/assets\")\n  |> assets(\"/_ryflow\" \"web/_ryflow\"){routes}\n",
+        "\nfn _page(req) = unwrap(read_file(\"web/index.html\")){script}\n  |> with_header(\"content-type\" \"text/html; charset=utf-8\")\n  |> with_header(\"cache-control\" \"no-cache\")\n  |> with_header(\"permissions-policy\" \"{}\")\n\nfn _garde(req) = unwrap(read_file(\"web/sw.js\")) |> with_header(\"content-type\" \"text/javascript; charset=utf-8\") |> with_header(\"cache-control\" \"no-cache\")\n\napp({})\n  |> on_get(\"/\" _page)\n  |> on_get(\"/sw.js\" _garde)\n  |> assets(\"/assets\" \"web/assets\")\n  |> assets(\"/_ryflow\" \"web/_ryflow\"){routes}\n",
         permissions(project),
         Value::from(project.manifest.app.name.as_str()).to_rythme()
     ));

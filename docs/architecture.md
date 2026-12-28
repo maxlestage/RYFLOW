@@ -59,6 +59,25 @@ accent = "#ffab85"
 - Un champ `theme` dans l'état (`"system"`, `"light"` ou `"dark"`) laisse la personne choisir ; rendu par `keep`, son choix reste.
 - Quand l'appareil demande plus de contraste, les contours prennent la couleur du texte.
 
+## Publier
+
+`ryflow build` prépare l'application pour ses visiteurs. `--profile`, ou `profile` sous `[build]`, change ce qu'il fait ; `ryflow dev` travaille toujours en `development`.
+
+| Profil | Sur le Web |
+| --- | --- |
+| `development` | le code tel quel, rien de gardé sur l'appareil |
+| `debug` | la même chose ; chaque message et l'état qui suit s'écrivent dans la console |
+| `release` | le profil de départ : le code sans ses commentaires, le moteur demandé tout de suite, l'application gardée sur l'appareil et installable |
+| `release-optimized` | comme `release` ; il servira aux applications iOS et Android |
+| `release-small` | sans les commentaires, et rien de gardé : l'appareil ne donne aucune place, mais il faut du réseau |
+| `release-performance` | comme `release`, et la page s'ouvre toujours depuis l'appareil, sans attendre le réseau ; une nouvelle version se voit à l'ouverture suivante |
+
+- Gardée, l'application s'ouvre hors connexion. Les adresses `/api/...` passent toujours par le réseau.
+- Une version se garde entière ou pas du tout, et le moteur ne se retélécharge que s'il a changé.
+- Les fichiers de `assets/` de plus de 2 Mo restent sur le serveur.
+- `assets/icone.png`, carrée, 512 pixels de préférence, est l'icône de l'application installée.
+- Repasser à un profil qui ne garde rien efface ce que les appareils avaient gardé.
+
 ## Paquets
 
 ```toml
@@ -205,5 +224,5 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 
 - Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `init`, `dev`, `check`, `lint`, `test`, `build`, `install`, `ir`, `clean` et `doctor`, cette page.
 - Fait aussi : les thèmes, les paquets, et `[permissions]` pour le Web.
-- Reste : l'effet des profils de `[build]`, lus et vérifiés seulement.
+- Fait enfin : les profils de `[build]`. La phase 1 est complète.
 - Phase 2 : les actions des boutons, l'état et la navigation. Tout cela marche, avec les données gardées et les serveurs.

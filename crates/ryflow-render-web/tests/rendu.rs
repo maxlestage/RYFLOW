@@ -7,7 +7,16 @@ use ryflow_ui_ir::{Document, Kind, Node, Problem};
 fn html(root: Node) -> Result<String, Vec<Problem>> {
     Ok(page(
         &Document::new(root)?,
-        &Page { title: "A & <b>", language: "fr", theme: Some("dark"), mode: None, style: Style::default(), servers: &[], live: None },
+        &Page {
+            title: "A & <b>",
+            language: "fr",
+            theme: Some("dark"),
+            mode: None,
+            style: Style::default(),
+            servers: &[],
+            live: None,
+            kept: None,
+        },
     ))
 }
 

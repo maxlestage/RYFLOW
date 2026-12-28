@@ -21,9 +21,22 @@ pub struct Live<'a> {
     pub program: &'a str,
     /// L'adresse du script de FACILE.
     pub script: &'a str,
+    /// L'adresse de son moteur, pour le demander tout de suite ; rien pour attendre.
+    pub engine: Option<&'a str>,
     /// A-t-elle plusieurs écrans ? Leur adresse suit alors un `#`, que tout
     /// hébergement laisse au navigateur.
     pub screens: bool,
+}
+
+/// Ce qui garde l'application sur l'appareil, et l'installe.
+#[derive(Debug, Clone, Copy)]
+pub struct Kept<'a> {
+    /// L'adresse du manifeste Web.
+    pub manifest: &'a str,
+    /// L'adresse du script qui la garde.
+    pub script: &'a str,
+    /// L'adresse de son icône.
+    pub icon: Option<&'a str>,
 }
 
 /// Ce qui entoure l'écran.
@@ -43,6 +56,8 @@ pub struct Page<'a> {
     pub servers: &'a [String],
     /// Rien pour une application qui ne réagit pas : elle n'a aucun script.
     pub live: Option<Live<'a>>,
+    /// Rien pour une application qui a besoin du réseau.
+    pub kept: Option<Kept<'a>>,
 }
 
 /// Une page HTML entière.
@@ -56,13 +71,25 @@ pub fn page(document: &Document, page: &Page<'_>) -> String {
                 "<facile-island data-component=\"app\" data-src=\"{}\" data-props=\"{{}}\">{body}</facile-island>",
                 escape(live.program)
             );
-            format!("\n<script type=\"module\" src=\"{}\"></script>", escape(live.script))
+            let early: String = live.engine.map_or(String::new(), |engine| {
+                [live.program, engine].map(|a| format!("\n<link rel=\"preload\" as=\"fetch\" crossorigin href=\"{}\">", escape(a))).concat()
+            });
+            format!("\n<script type=\"module\" src=\"{}\"></script>{early}", escape(live.script))
         }
         None => String::new(),
     };
+    let kept = page.kept.map_or(String::new(), |k| {
+        let icon = k.icon.map(|i| format!("\n<link rel=\"icon\" href=\"{0}\">\n<link rel=\"apple-touch-icon\" href=\"{0}\">", escape(i)));
+        format!(
+            "\n<link rel=\"manifest\" href=\"{}\">{}\n<script type=\"module\" src=\"{}\"></script>",
+            escape(k.manifest),
+            icon.unwrap_or_default(),
+            escape(k.script)
+        )
+    });
     let theme = page.theme.map(|t| format!(" data-theme=\"{}\"", escape(t))).unwrap_or_default();
     format!(
-        "<!doctype html>\n<html lang=\"{}\"{theme}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta http-equiv=\"content-security-policy\" content=\"{}\">\n<title>{}</title>\n<style>\n{}{STYLE}</style>{script}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"{}\"{theme}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta http-equiv=\"content-security-policy\" content=\"{}\">\n<title>{}</title>\n<style>\n{}{STYLE}</style>{script}{kept}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
         escape(page.language),
         policy(page.servers),
         escape(page.title),
@@ -75,7 +102,7 @@ pub fn page(document: &Document, page: &Page<'_>) -> String {
 fn policy(servers: &[String]) -> String {
     let servers: String = servers.iter().map(|s| format!(" https://{}", escape(s))).collect();
     format!(
-        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'{servers}; manifest-src 'self'; base-uri 'none'; form-action 'none'"
+        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'{servers}; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
     )
 }
 

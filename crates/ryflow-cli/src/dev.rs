@@ -1,6 +1,6 @@
 use crate::live::Server;
 use crate::{server, web};
-use ryflow_core::{Dependency, Error, FACILE, MANIFEST_FILE, Project, Result};
+use ryflow_core::{Dependency, Error, FACILE, MANIFEST_FILE, Profile, Project, Result};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -49,7 +49,7 @@ pub fn serve(project: &Project, port: u16) -> Result<()> {
 
 fn make(project: &Project) -> Result<()> {
     ryflow_rythme::sync(project)?;
-    web::build(project)?;
+    web::build(project, Profile::Development)?;
     server::build(project, true)
 }
 

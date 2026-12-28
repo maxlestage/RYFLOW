@@ -15,6 +15,7 @@
 mod bundle;
 mod packages;
 
+pub use bundle::without_comments;
 pub use packages::{Package, install, packages, sync, test};
 
 use ryflow_core::{Error, Project, RYTHME, Result};
@@ -34,11 +35,11 @@ const READER_PATH: &str = "build/ir/lecture.ry";
 const MARK: &str = "@ryflow-ui-ir ";
 /// L'état à une adresse, lue comme le fait le navigateur.
 const HELPERS: &str = "fn _etat(rendu) = match rendu
-  {ryflow_ask state} -> state
+  {ryflow_ask: _liste state} -> state
   _ -> rendu
 end
 fn _demandes(rendu) = match rendu
-  {ryflow_ask state} -> ryflow_ask
+  {ryflow_ask state: _reste} -> ryflow_ask
   _ -> []
 end
 _init = _etat(app.init())
