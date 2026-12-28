@@ -140,7 +140,7 @@ regles = {
     "& b": {position: "relative" width: ".8rem" height: ".8rem" border_radius: ".25rem" background: "var(--encre)"}
   }
   ".tuile .d-barres": {display: "flex" align_items: "flex-end" gap: ".4rem" height: "4.200rem" "& i": {width: ".9rem" height: "100%" border_radius: ".35rem" background: "var(--android-v)" transform_origin: "0 100%" animation: "d-barre 2.600s ease-in-out calc(var(--i) * -.55s) infinite alternate"}}
-  ".tuile .d-avatars": {display: "flex" "& i": {width: "2.900rem" height: "2.900rem" border_radius: "50%" border: "3px solid var(--surface)" margin_left: "-.6rem" background: "var(--web-v)" animation: "d-avatar 3.400s var(--ressort) calc(var(--i) * .12s) infinite"} "& i:nth-child(1)": {margin_left: 0} "& i:nth-child(2)": {background: "var(--ios-v)"} "& i:nth-child(3)": {background: "var(--android-v)"}}
+  ".tuile .d-reglage": {position: "relative" width: "6.500rem" height: "2rem" display: "grid" align_items: "center" "& i": {height: "4px" border_radius: "2px" background: "var(--trait)"} "& b": {position: "absolute" left: "0" width: "1.800rem" height: "1.800rem" border_radius: "50%" background: "var(--web-v)" border: "3px solid var(--surface)" animation: "reglage 3.2s ease-in-out infinite alternate"}}
   ".d-feuille": {
     width: "4.200rem" height: "5.200rem" border_radius: "1rem" background: "var(--creux)" overflow: "hidden"
     "& i": {position: "absolute" inset: "auto 0 0" height: "62%" border_radius: "1rem 1rem 0 0" background: "var(--ios-v)" animation: "d-feuille 3.600s var(--sortie) infinite"}
@@ -239,6 +239,7 @@ regles = {
 
   # --- L'exemple ---
   ".exemple .actions": {margin_block: "0 2.250rem"}
+  ".ui .actions": {margin_top: "2rem"}
   ".extrait": {
     padding: "1.500rem 1.250rem" border_radius: "1.600rem" background: "#031a20" color: "#e9f5f2" box_shadow: "0 24px 60px rgb(2 20 26 / .3)"
     "& .code": {font_family: "var(--mono)" font_stretch: "75%"}
@@ -303,6 +304,7 @@ regles = {
   "@keyframes roule": {to: {rotate: "360deg"}}
   "@keyframes jauge": {from: {scale: ".3 1"} to: {scale: ".92 1"}}
   "@keyframes ecarte": {from: {"--ecart": "7px"} to: {"--ecart": "52px"}}
+  "@keyframes reglage": {to: {left: "calc(100% - 1.800rem)"}}
   "@keyframes tuile": {from: {opacity: 0 scale: ".7" translate: "0 2rem"}}
   "@keyframes puce": {from: {opacity: 0 scale: ".6"}}
   "@keyframes d-fond": {"0%, 40%, 100%": {background: "var(--trait)"} "50%, 90%": {background: "var(--android-v)"}}
@@ -311,7 +313,6 @@ regles = {
   "@keyframes d-onde": {"0%, 38%": {scale: 0 opacity: 1} "80%, 100%": {scale: 1.500 opacity: 0}}
   "@keyframes d-onglet": {"0%, 25%, 100%": {translate: "0 0"} "33%, 58%": {translate: "100% 0"} "66%, 92%": {translate: "200% 0"}}
   "@keyframes d-barre": {from: {scale: "1 .22"} to: {scale: "1 1"}}
-  "@keyframes d-avatar": {"0%, 100%": {translate: "0 0"} "20%, 40%": {translate: "0 -.7rem"} "60%": {translate: "0 0"}}
   "@keyframes d-feuille": {"0%, 100%": {translate: "0 4rem"} "30%, 75%": {translate: "0 0"}}
   "@keyframes descend": {from: {scale: "1 0"} to: {scale: "1 1"}}
   "@keyframes goutte": {from: {top: "-1.200rem"} to: {top: "calc(100% - 14.200rem)"}}

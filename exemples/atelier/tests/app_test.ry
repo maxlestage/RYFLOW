@@ -97,6 +97,14 @@ test "les gestes de l'essai reviennent à l'atelier"
   assert_eq(essai.geste([["change" ["nom" 3]] "Léa"]) ["geste" "nom" [3 "Léa"]])
 end
 
+test "dupliquer donne une copie sans données, et une application passe en premier"
+  deux = _faire(_cree [["dupliquer" 1]])
+  assert_eq(deux.projets |> map(fn(x) = x.id) [2 1])
+  assert_eq([deux.projets[0].code deux.screen] [_cree.projets[0].code ["code" "2"]])
+  assert_eq(_faire(deux [["devant" 1]]).projets |> map(fn(x) = x.id) [1 2])
+  assert_eq(_faire(deux [["dupliquer" 9]]) deux)
+end
+
 test "l'écran se change sans écrire, et s'annule"
   avant = _cree.projets[0].code
   de = 13

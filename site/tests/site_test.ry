@@ -71,6 +71,13 @@ test "le plan du site a chaque page"
   assert_eq(len(captures_all(plan "(<loc>)")) len(pages))
 end
 
+test "les composants annoncés sont ceux de la bibliothèque, tous et eux seuls"
+  vrais = captures_all(accueil.biblio "_(?:contenant|feuille)\\(\"([a-z_]+)\"") |> map(fn(c) = c[1])
+  assert_eq(sort(flatten(accueil.composants)) sort(vrais))
+  assert_eq(len(vrais) 20)
+  for code in langues.codes do assert_eq(len(langues.textes(code).ui_groupes) len(accueil.composants))
+end
+
 test "le code du Studio est celui de RYFLOW, et revient au même écran"
   for code in langues.codes do
     noeuds = studio.init({t: langues.textes(code).studio biblio: accueil.biblio}).noeuds

@@ -77,21 +77,33 @@ fn _verre(t) = section({class: "verre" id: "verre"} [
   ])
 ])
 
-fn _demo("Switch") = span({class: "d-bascule"} h("i"))
-fn _demo("Button") = span({class: "d-bouton"} [h("i") h("b" "OK")])
-fn _demo("TabBar") = span({class: "d-onglets"} [h("i") h("b") h("b") h("b")])
-fn _demo("Chart") = span({class: "d-barres"} (0..4).map(fn(i) = h("i" {style: {"--i": i}})))
-fn _demo("Avatar") = span({class: "d-avatars"} (0..2).map(fn(i) = h("i" {style: {"--i": i}})))
+fn _demo("toggle") = span({class: "d-bascule"} h("i"))
+fn _demo("button") = span({class: "d-bouton"} [h("i") h("b" "OK")])
+fn _demo("tab_bar") = span({class: "d-onglets"} [h("i") h("b") h("b") h("b")])
+fn _demo("chart") = span({class: "d-barres"} (0..4).map(fn(i) = h("i" {style: {"--i": i}})))
+fn _demo("slider") = span({class: "d-reglage"} [h("i") h("b")])
 fn _demo(_) = span({class: "d-feuille"} [h("i") h("b")])
+
+## Les composants de RYFLOW, par groupe, dans l'ordre de `ui_groupes`. Un test
+## vérifie que ce sont ceux de la bibliothèque, tous et eux seuls.
+composants = [
+  ["column" "row" "grid" "scroll" "glass_card"]
+  ["heading" "paragraph" "badge" "image"]
+  ["field" "toggle" "choice" "slider"]
+  ["button" "link" "tab_bar"]
+  ["list" "chart" "progress"]
+  ["dialog"]
+]
 
 fn _ui(t) = section({class: "ui" id: "ui"} [
   div({class: "large"} [
     cadre.intro(t.ui_titre t.ui_texte)
-    div({class: "mur" "aria-hidden": "true"} t.ui_demos.enumerate.map(fn([i nom]) = div({class: "tuile" style: {"--i": i}} [_demo(nom) small(nom)])))
-    div({class: "groupes"} t.ui_groupes.enumerate.map(fn([i [nom liste]]) = details({name: "groupes" class: "monte" open: i == 0} [
+    div({class: "mur" "aria-hidden": "true"} ["toggle" "button" "tab_bar" "chart" "slider" "dialog"].enumerate.map(fn([i nom]) = div({class: "tuile" style: {"--i": i}} [_demo(nom) small(nom)])))
+    div({class: "groupes"} zip(t.ui_groupes composants).enumerate.map(fn([i [nom liste]]) = details({name: "groupes" class: "monte" open: i == 0} [
       summary([span(nom) small(len(liste))])
-      ul(liste.enumerate.map(fn([j c]) = li({style: {"--i": j}} code(c))))
+      ul(liste.enumerate.map(fn([j c]) = li({style: {"--i": j}} code("ui." + c))))
     ])))
+    div({class: "actions monte"} [a({class: "bouton discret" href: langues.lien(t.code "/atelier/") + "#/aide"} t.ui_voir)])
   ])
 ])
 

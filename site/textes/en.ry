@@ -98,21 +98,9 @@ textes = {
   }
 
   ui_titre: "Components that move just right."
-  ui_texte: "A declarative API, typed properties, accessibility rules and tests for every one of them."
-  ui_demos: ["Switch" "Button" "TabBar" "Chart" "Avatar" "Sheet"]
-  ui_groupes: [
-    ["Structure" ["App" "Window" "View" "Container" "Stack"]]
-    ["Layout" ["Row" "Column" "Grid" "Flex" "Scroll"]]
-    ["Text" ["Text" "RichText" "Label" "Heading"]]
-    ["Forms" ["Input" "TextArea" "Checkbox" "Switch"]]
-    ["Navigation" ["NavigationBar" "TabBar" "Sidebar"]]
-    ["Actions" ["Button" "IconButton" "Menu"]]
-    ["Display" ["Image" "Video" "Avatar" "Badge"]]
-    ["Data" ["List" "Table" "Collection" "Chart"]]
-    ["Overlay" ["Dialog" "Modal" "Popover" "Sheet"]]
-    ["Graphics" ["Canvas" "Shape" "Path" "Gradient"]]
-    ["Media" ["AudioPlayer" "VideoPlayer" "Camera"]]
-  ]
+  ui_texte: "Twenty components, written in RYTHME. Each one follows the keyboard, screen readers, dark mode and the settings of the device."
+  ui_voir: "See each one, with its code"
+  ui_groupes: ["Layout" "Text and images" "Forms" "Actions and navigation" "Data" "Over the screen"]
 
   build_titre: "From source to store in seven steps."
   build_texte: "Code and canvas produce the same intermediate representation, the UI IR. That is what gets optimized, then packaged for each target."

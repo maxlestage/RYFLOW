@@ -105,21 +105,9 @@ textes = {
 
   # Composants
   ui_titre: "Des composants qui bougent juste."
-  ui_texte: "Une API déclarative, des propriétés typées, des règles d'accessibilité et des tests pour chacun."
-  ui_demos: ["Switch" "Button" "TabBar" "Chart" "Avatar" "Sheet"]
-  ui_groupes: [
-    ["Structure" ["App" "Window" "View" "Container" "Stack"]]
-    ["Disposition" ["Row" "Column" "Grid" "Flex" "Scroll"]]
-    ["Texte" ["Text" "RichText" "Label" "Heading"]]
-    ["Formulaires" ["Input" "TextArea" "Checkbox" "Switch"]]
-    ["Navigation" ["NavigationBar" "TabBar" "Sidebar"]]
-    ["Actions" ["Button" "IconButton" "Menu"]]
-    ["Affichage" ["Image" "Video" "Avatar" "Badge"]]
-    ["Données" ["List" "Table" "Collection" "Chart"]]
-    ["Superposition" ["Dialog" "Modal" "Popover" "Sheet"]]
-    ["Graphiques" ["Canvas" "Shape" "Path" "Gradient"]]
-    ["Multimédia" ["AudioPlayer" "VideoPlayer" "Camera"]]
-  ]
+  ui_texte: "Vingt composants, écrits en RYTHME. Chacun suit le clavier, les lecteurs d'écran, le mode sombre et les réglages de l'appareil."
+  ui_voir: "Voir chacun, avec son code"
+  ui_groupes: ["Disposition" "Texte et image" "Formulaires" "Actions et navigation" "Données" "Par-dessus l'écran"]
 
   # Compilation
   build_titre: "De la source au store, sept étapes."

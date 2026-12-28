@@ -121,6 +121,19 @@ fn act(etat action valeur) = match action
       screen: ["code" "{etat.suivant}"]
     }
   end
+  "dupliquer" -> match _projet(etat valeur)
+    None -> etat
+    Some(projet) -> {
+      ..etat
+      projets: [{id: etat.suivant nom: replace(t.copie "\{nom\}" projet.nom) code: projet.code}] + etat.projets
+      suivant: etat.suivant + 1
+      screen: ["code" "{etat.suivant}"]
+    }
+  end
+  "devant" -> do
+    [siens autres] = partition(etat.projets fn(x) = x.id == valeur)
+    {..etat screen: [] projets: siens + autres}
+  end
   "nommer" -> do
     [id nom] = valeur
     _changer(etat id fn(x) = {..x nom: take(nom 60)})
@@ -261,6 +274,8 @@ fn _editeur(etat projet) = ui.column({gap: 16} [
   ui.field(t.nom projet.nom) |> ui.on_change("nommer" projet.id) |> ui.named("nom")
   ui.link(t.aide "/aide" "quiet")
   ui.link(t.partager "/partager/{projet.id}" "quiet")
+  ui.button(t.dupliquer "quiet") |> ui.on_press("dupliquer" projet.id) |> ui.named("dupliquer")
+  ..(if etat.projets[0].id == projet.id then [] else [ui.button(t.devant "quiet") |> ui.on_press("devant" projet.id) |> ui.named("devant")])
   ui.link(t.liste "/" "quiet")
   ..(if _garde(projet) == "\{\}" then [] else [ui.button(t.oublier "quiet") |> ui.on_press("oublier" projet.id) |> ui.named("oublier")])
   ui.button(t.supprimer "quiet") |> ui.on_press("effacer" projet.id) |> ui.named("supprimer")

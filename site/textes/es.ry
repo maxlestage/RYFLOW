@@ -98,21 +98,9 @@ textes = {
   }
 
   ui_titre: "Componentes que se mueven bien."
-  ui_texte: "Una API declarativa, propiedades tipadas, reglas de accesibilidad y pruebas para cada uno."
-  ui_demos: ["Switch" "Button" "TabBar" "Chart" "Avatar" "Sheet"]
-  ui_groupes: [
-    ["Estructura" ["App" "Window" "View" "Container" "Stack"]]
-    ["Disposición" ["Row" "Column" "Grid" "Flex" "Scroll"]]
-    ["Texto" ["Text" "RichText" "Label" "Heading"]]
-    ["Formularios" ["Input" "TextArea" "Checkbox" "Switch"]]
-    ["Navegación" ["NavigationBar" "TabBar" "Sidebar"]]
-    ["Acciones" ["Button" "IconButton" "Menu"]]
-    ["Visualización" ["Image" "Video" "Avatar" "Badge"]]
-    ["Datos" ["List" "Table" "Collection" "Chart"]]
-    ["Superposición" ["Dialog" "Modal" "Popover" "Sheet"]]
-    ["Gráficos" ["Canvas" "Shape" "Path" "Gradient"]]
-    ["Multimedia" ["AudioPlayer" "VideoPlayer" "Camera"]]
-  ]
+  ui_texte: "Veinte componentes, escritos en RYTHME. Cada uno respeta el teclado, los lectores de pantalla, el modo oscuro y los ajustes del dispositivo."
+  ui_voir: "Ver cada uno, con su código"
+  ui_groupes: ["Disposición" "Texto e imágenes" "Formularios" "Acciones y navegación" "Datos" "Sobre la pantalla"]
 
   build_titre: "Del código a la tienda en siete pasos."
   build_texte: "El código y el lienzo dan la misma representación intermedia, la UI IR. Es ella la que se optimiza y luego se empaqueta para cada destino."
