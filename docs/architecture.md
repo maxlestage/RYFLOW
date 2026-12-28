@@ -126,6 +126,17 @@ fn routes(serveur) = serveur |> on_get("/api/taches" fn(req) = json(["Lire"]))
 
 `ryflow dev` lance l'application et son serveur ensemble. `ryflow build` écrit les deux dans `build/server/`, que `facile serve` lance ; `ryflow test` lance aussi `server/tests/`. Les écritures envoyées par un autre site sont refusées. Un hébergement de fichiers seuls, comme GitHub Pages, ne lance pas de serveur. Exemple entier : `exemples/messages`.
 
+## Revenir plus tard
+
+```rythme
+use ryflow/time
+
+"partir" -> net.with(etat [time.later(1 "tic")])
+"tic" -> net.with({..etat heure: valeur} [time.later(1 "tic")])
+```
+
+`act` reçoit l'heure qu'il est, en secondes, ou `[valeur heure]` si une valeur est donnée. Un téléphone ralentit les applications qu'on ne regarde pas : le temps passé est la différence de deux heures, pas un nombre d'appels. Rien ne s'arrête tout seul : `act` décide de redemander ou non.
+
 ## Plusieurs écrans
 
 L'état porte l'adresse de l'écran, dans son champ `screen` :

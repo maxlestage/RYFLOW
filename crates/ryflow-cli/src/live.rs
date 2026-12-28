@@ -80,7 +80,7 @@ fn _executer(programme) = do
   if r.ok then Ok(r.output) else _erreur(r.errors len(lines(avant)))
 end
 
-fn _envoi(d) = if d.method == \"run\" then [after(0 [:reponse d.n _executer(d.body)])] else if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
+fn _envoi(d) = if d.method == \"wait\" then [after(round(d.body * 1000) [:reponse d.n ()])] else if d.method == \"run\" then [after(0 [:reponse d.n _executer(d.body)])] else if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
   if d.method == \"get\" then fetch_json(d.to fn(r) = [:reponse d.n r]) else send_json(d.method d.to d.body fn(r) = [:reponse d.n r])
   after(20000 [:reponse d.n Err(\"timeout\")])
 ]
@@ -163,7 +163,7 @@ fn _apres(monde message) = match message
   [:reponse n resultat] -> match find(monde.attente fn(d) = d.n == n)
     None -> monde
     Some(d) -> do
-      recu = _raison(resultat)
+      recu = if d.method == \"wait\" then time() else _raison(resultat)
       reste = {..monde attente: monde.attente |> filter(fn(x) = x.n != n)}
       _suite(reste _app.act(monde.etat d.action (if d.value == () then recu else [d.value recu])) [])
     end

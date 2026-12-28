@@ -709,3 +709,30 @@ fn les_fichiers_partages_s_assemblent() -> Outcome {
     assert!(page.contains("a-fr") && page.contains("b-fr1\ny = &quot;fin&quot;"), "{page}");
     Ok(())
 }
+
+#[test]
+fn une_attente_se_verifie() -> Outcome {
+    let project = project("attente")?;
+    let path = project.join("src/app.ry");
+    let write = |ask: &str| {
+        fs::write(
+            &path,
+            format!(
+                "use ryflow/ui\nuse ryflow/net\nuse ryflow/time\nfn init() = {{heure: 0}}\nfn act(etat action valeur) = match action\n  \"partir\" -> net.with(etat [{ask}])\n  \"tic\" -> {{heure: valeur + 1}}\nend\nfn view(etat) = ui.column({{}} [ui.heading(\"{{etat.heure}}\") ui.button(\"Partir\") |> ui.on_press(\"partir\")])\n"
+            ),
+        )
+    };
+    write("time.later(1.5 \"tic\")")?;
+    let (ok, said) = ryflow(&project, &["check"])?;
+    assert!(ok, "{said}");
+    for (ask, wanted) in [
+        ("time.later(-1 \"tic\")", "de 0 à 86400 secondes"),
+        ("time.later(1 \"tic\" 3)", "après la réponse `tic`, plus tard"),
+        ("time.later(1 \"tac\")", "tac"),
+    ] {
+        write(ask)?;
+        let (ok, said) = ryflow(&project, &["check"])?;
+        assert!(!ok && said.contains(wanted), "{ask} : {said}");
+    }
+    Ok(())
+}

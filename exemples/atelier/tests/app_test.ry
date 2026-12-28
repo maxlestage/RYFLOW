@@ -10,7 +10,7 @@ _cree = _faire(app.init() [["creer" "compteur"]])
 
 fn _ecran(props = {}) = {kind: "column" props: props events: {} children: []}
 
-fn _sortie(etat ecran vue) = "bonjour\n@atelier {to_json({etat: etat ecran: ecran vue: vue})}\n"
+fn _sortie(etat ecran vue demandes = []) = "bonjour\n@atelier {to_json({etat: etat ecran: ecran vue: vue demandes: demandes})}\n"
 
 test "un modèle devient une application, et s'ouvre"
   assert_eq(_cree.projets |> map(fn(x) = x.nom) [modeles.tous[0].nom])
@@ -41,6 +41,17 @@ test "un geste fait pendant un pas attend son tour"
   assert_eq(attend.marche.file [["geste" "zero" ()]])
   suite = app.act(attend "pas" [etat.tour Ok(_sortie("\{total: 0\}" () _ecran()))])
   assert_eq(len(net.asked(suite)) 1)
+end
+
+test "l'essai peut attendre, mais pas parler à un serveur"
+  etat = net.state(app.enter({.._cree screen: ["essai" "1"]}))
+  demandes = [{method: "wait" to: "" body: 2 action: "tic" value: 7} {method: "get" to: "/api" body: () action: "lu" value: ()}]
+  suite = app.act(etat "pas" [etat.tour Ok(_sortie("\{n: 1\}" () _ecran() demandes))])
+  assert_eq(net.asked(suite) |> map(fn(d) = [d.method d.action]) [["run" "pas"] ["wait" "tic"]])
+  attente = net.asked(suite)[1]
+  libre = {..net.state(suite) marche: {..net.state(suite).marche occupe: true}}
+  assert_eq(net.state(app.act(libre "tic" [attente.value 50.5])).marche.file [["geste" "tic" [7 50.5]]])
+  assert_eq(app.act(libre "tic" [[-1 "tic" ()] 50.5]) libre)
 end
 
 test "une erreur se montre avec sa ligne, et le code corrigé repart"

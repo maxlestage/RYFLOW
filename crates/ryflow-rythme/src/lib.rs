@@ -26,10 +26,11 @@ use std::path::Path;
 use std::time::Duration;
 
 /// Les bibliothèques, telles que RYFLOW les écrit dans un projet, et leur place.
-pub const LIBRARIES: [(&str, &str); 3] = [
+pub const LIBRARIES: [(&str, &str); 4] = [
     ("src/ryflow/ui.ry", include_str!("../ryflow/ui.ry")),
     ("src/ryflow/net.ry", include_str!("../ryflow/net.ry")),
     ("src/ryflow/code.ry", include_str!("../ryflow/code.ry")),
+    ("src/ryflow/time.ry", include_str!("../ryflow/time.ry")),
 ];
 /// Le fichier qui définit l'interface.
 pub const APP_PATH: &str = "src/app.ry";
@@ -322,7 +323,7 @@ pub fn embedded() -> Vec<(&'static str, String)> {
         let names = source.lines().filter_map(|l| l.strip_prefix("fn ")?.split('(').next()).filter(|n| !n.starts_with('_'));
         names.map(|n| format!("{n}: {n}")).collect::<Vec<_>>().join(" ")
     };
-    [("ui", LIBRARIES[0].1), ("net", LIBRARIES[1].1)]
+    [("ui", LIBRARIES[0].1), ("net", LIBRARIES[1].1), ("time", LIBRARIES[3].1)]
         .map(|(name, source)| {
             let code: Vec<&str> = source.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
             (name, format!("{name} = do\n{}\n{{{}}}\nend\n", code.join("\n"), names(source)))
@@ -362,6 +363,16 @@ fn answers(project: &Project, asks: &[(String, String, String)], screens: bool) 
         let demands: Vec<Ask> = serde_json::from_str(json)
             .map_err(|e| wrong(format!("une demande illisible : écrivez-la avec net.load ou net.submit ({e})")))?;
         for ask in demands {
+            if !ryflow_ui_ir::is_name(&ask.action) {
+                return Err(wrong(format!("« {} » ne peut pas nommer une action", ask.action)));
+            }
+            if ask.method == "wait" {
+                if !ask.body.as_f64().is_some_and(|s| (0.0..=86_400.0).contains(&s)) {
+                    return Err(wrong(format!("time.later attend de 0 à 86400 secondes, et non {}", ask.body)));
+                }
+                pages.push(after(raw, before, place, &ask, "plus tard", "1800000000.5"));
+                continue;
+            }
             if ask.method == "run" {
                 let Some(program) = ask.body.as_str() else {
                     return Err(wrong("code.execute attend un programme, en texte".to_string()));
@@ -385,9 +396,6 @@ fn answers(project: &Project, asks: &[(String, String, String)], screens: bool) 
                 if !project.manifest.network.servers.iter().any(|s| s == server) {
                     return Err(wrong(format!("{server} n'est pas déclaré : ajoutez-le à `servers`, sous [network], dans project.ryflow")));
                 }
-            }
-            if !ryflow_ui_ir::is_name(&ask.action) {
-                return Err(wrong(format!("« {} » ne peut pas nommer une action", ask.action)));
             }
             let mut results = vec![("sans réponse du serveur", "Err(\"network\")".to_string())];
             let path = ask.to.split(['?', '#']).next().unwrap_or_default();

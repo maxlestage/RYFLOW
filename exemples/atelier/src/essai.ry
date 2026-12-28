@@ -5,30 +5,43 @@ _marque = "@atelier "
 
 fn _definit(code nom) = any(lines(code) fn(l) = starts_with(l "fn {nom}("))
 
-fn _entrer(code etat) = if _definit(code "enter") then "_rendu(enter({etat}))" else etat
-
-# Le pas à faire, en RYTHME.
-fn _pas(code avant geste) = match geste
-  ["debut" reste] -> _entrer(code (if reste == [] then "_rendu(init())" else "\{.._rendu(init()) screen: {inspect(reste)}\}"))
-  ["ecran" reste] -> _entrer(code "\{..{avant} screen: {inspect(reste)}\}")
-  [_ nom valeur] -> "_rendu(act({avant} {inspect(nom)} {inspect(valeur)}))"
+# Le pas à faire, en RYTHME : ce que rend l'application, puis l'écran où aller.
+fn _pas(avant geste) = match geste
+  ["debut" []] -> ["init()" "_rendu(_un)"]
+  ["debut" reste] -> ["init()" "\{.._rendu(_un) screen: {inspect(reste)}\}"]
+  ["ecran" reste] -> [avant "\{.._un screen: {inspect(reste)}\}"]
+  [_ nom valeur] -> ["act({avant} {inspect(nom)} {inspect(valeur)})" "_rendu(_un)"]
 end
 
 ## Le code, suivi de ce qui le fait avancer d'un pas. `avant` est son état, en
 ## RYTHME. Le code vient d'abord : les lignes de ses erreurs sont les siennes.
-fn programme(code avant geste) = if not _definit(code "init") then "{code}\n\nprint(\"{_marque}\" + to_json(\{etat: \"()\" ecran: () vue: view()\}))\n" else "{code}
+fn programme(code avant geste) = if not _definit(code "init") then "{code}
+
+print(\"{_marque}\" + to_json(\{etat: \"()\" ecran: () vue: view() demandes: []\}))
+" else do
+  [un milieu] = _pas(avant geste)
+  arrive = if geste[0] == "geste" then "_ecran(_milieu) != _ecran({avant})" else "true"
+  "{code}
 
 fn _rendu(r) = match r
   \{ryflow_ask: _liste state\} -> state
   _ -> r
 end
-_apres = {_pas(code avant geste)}
-_ecran = match _apres
+fn _demandes(r) = match r
+  \{ryflow_ask\} -> ryflow_ask
+  _ -> []
+end
+fn _ecran(e) = match e
   \{screen\} -> screen
   _ -> ()
 end
-print(\"{_marque}\" + to_json(\{etat: inspect(_apres) ecran: _ecran vue: view(_apres)\}))
+_un = {un}
+_milieu = {milieu}
+_deux = {if _definit(code "enter") then "if {arrive} then enter(_milieu) else _milieu" else "_milieu"}
+_apres = _rendu(_deux)
+print(\"{_marque}\" + to_json(\{etat: inspect(_apres) ecran: _ecran(_apres) vue: view(_apres) demandes: _demandes(_un) + _demandes(_deux)\}))
 "
+end
 
 # Ce que chaque composant doit avoir pour se dessiner.
 _besoins = {
@@ -55,7 +68,7 @@ fn _nu(valeur) = match type_of(valeur)
   _ -> valeur
 end
 
-## Ce que le programme a écrit : `Ok({etat ecran vue})`, ou `Err(())`.
+## Ce que le programme a écrit : `Ok({etat ecran vue demandes})`, ou `Err(())`.
 fn lire(sortie) = match find(reverse(lines(sortie)) fn(l) = starts_with(l _marque))
   Some(ligne) -> match parse_json(drop(ligne len(_marque)))
     Ok(lu) -> do
@@ -93,6 +106,9 @@ fn geste(valeur) = match valeur
     nom -> ["geste" nom ()]
   end
 end
+
+## Ce qu'une demande de l'application devient quand sa réponse arrive.
+fn reponse(action liee contenu) = ["geste" action (if liee == () then contenu else [liee contenu])]
 
 ## Le même écran, où le champ que l'on touche a déjà son nouveau contenu : la
 ## réponse du programme arrive un peu après, et rien ne doit s'effacer entre deux.

@@ -4,6 +4,7 @@
 use ryflow/ui
 use ryflow/net
 use ryflow/code
+use ryflow/time
 use essai
 use modeles
 use textes
@@ -31,7 +32,7 @@ fn _avancer(etat geste) = if etat.marche.occupe then {..etat marche: {..etat.mar
   ])
 end
 
-fn _commencer(etat projet reste) = _avancer({..etat marche: {id: projet.id code: projet.code etat: "()" vue: () ecran: reste faute: () occupe: false file: []}} ["debut" reste])
+fn _commencer(etat projet reste) = _avancer({..etat marche: {essai: etat.tour id: projet.id code: projet.code etat: "()" vue: () ecran: reste faute: () occupe: false file: []}} ["debut" reste])
 
 fn enter(etat) = match etat.screen
   ["essai" id ..reste] -> match _projet(etat id)
@@ -53,14 +54,23 @@ fn _pas(etat resultat) = match resultat
   Ok(sortie) -> match essai.lire(sortie)
     Err(_) -> _fautive(etat t.pas_un_ecran 0)
     Ok(pas) -> do
-      m = {..etat.marche etat: pas.etat occupe: false}
-      match m.file
+      # Un essai attend, mais ne parle à aucun serveur : il s'essaie sans réseau.
+      [attentes autres] = partition(pas.demandes fn(d) = d.method == "wait")
+      m = {
+        ..etat.marche
+        etat: pas.etat
+        occupe: false
+        file: etat.marche.file + (autres |> map(fn(d) = essai.reponse(d.action d.value Err("forbidden"))))
+      }
+      plus_tard = attentes |> map(fn(d) = time.later(d.body "tic" [m.essai d.action d.value]))
+      suite = match m.file
         [geste ..file] -> _avancer({..etat marche: {..m file: file}} geste)
         [] -> do
           ecran = if pas.ecran == () then m.ecran else pas.ecran |> map(fn(x) = "{x}")
           {..etat marche: {..m vue: pas.vue ecran: ecran} screen: ["essai" "{m.id}"] + ecran}
         end
       end
+      net.with(net.state(suite) net.asked(suite) + plus_tard)
     end
   end
 end
@@ -108,6 +118,11 @@ fn act(etat action valeur) = match action
   "pas" -> do
     [tour resultat] = valeur
     if etat.marche == () or tour != etat.tour then etat else _pas(etat resultat)
+  end
+  # Le temps demandé par l'application essayée est passé.
+  "tic" -> do
+    [[numero nom liee] heure] = valeur
+    if etat.marche == () or etat.marche.faute != () or numero != etat.marche.essai then etat else _avancer(etat essai.reponse(nom liee heure))
   end
   _ -> fail("action inconnue : {action}")
 end
