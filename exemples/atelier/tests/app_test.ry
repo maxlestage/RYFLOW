@@ -106,6 +106,15 @@ test "partager ouvre le menu de l'appareil, ou copie le lien"
   assert(app.act(_cree "copiee" Ok(true)).dit != app.act(_cree "copiee" Err("unavailable")).dit)
 end
 
+test "une application essayée montre ses couleurs, puis l'atelier reprend les siennes"
+  clair = app.act(_cree "couleurs" "light")
+  part = net.state(app.enter({..clair screen: ["essai" "1"]}))
+  pas = fn(theme) = net.state(app.act(part "pas" [part.tour Ok(replace(_sortie("()" () _ecran()) "\"vue\"" "\"theme\": \"{theme}\", \"vue\""))]))
+  assert_eq([pas("dark").theme app.keep(pas("dark")).theme] ["dark" "light"])
+  assert_eq(pas("rose").theme "light")
+  assert_eq(app.enter({..pas("dark") screen: []}).theme "light")
+end
+
 test "dupliquer donne une copie sans données, et une application passe en premier"
   deux = _faire(_cree [["dupliquer" 1]])
   assert_eq(deux.projets |> map(fn(x) = x.id) [2 1])

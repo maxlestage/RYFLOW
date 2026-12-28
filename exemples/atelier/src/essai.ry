@@ -18,7 +18,7 @@ end
 ## code vient d'abord : les lignes de ses erreurs sont les siennes.
 fn programme(code avant geste garde = "\{\}") = if not _definit(code "init") then "{code}
 
-print(\"{_marque}\" + to_json(\{etat: \"()\" ecran: () vue: view() demandes: [] garde: ()\}))
+print(\"{_marque}\" + to_json(\{etat: \"()\" ecran: () vue: view() demandes: [] garde: () theme: ()\}))
 " else do
   [un milieu] = _pas(avant geste garde)
   arrive = if geste[0] == "geste" then "_ecran(_milieu) != _ecran({avant})" else "true"
@@ -36,12 +36,16 @@ fn _ecran(e) = match e
   \{screen\} -> screen
   _ -> ()
 end
+fn _theme(e) = match e
+  \{theme\} -> theme
+  _ -> ()
+end
 fn _revenu(e garde) = fold(entries(garde) e fn(x [nom v]) = if nom != \"screen\" and contains(x nom) and type_of(x[nom]) == type_of(v) then put(x nom v) else x)
 _un = {un}
 _milieu = {milieu}
 _deux = {if _definit(code "enter") then "if {arrive} then enter(_milieu) else _milieu" else "_milieu"}
 _apres = _rendu(_deux)
-print(\"{_marque}\" + to_json(\{etat: inspect(_apres) ecran: _ecran(_apres) vue: view(_apres) demandes: _demandes(_un) + _demandes(_deux) garde: {if _definit(code "keep") then "inspect(keep(_apres))" else "()"}\}))
+print(\"{_marque}\" + to_json(\{etat: inspect(_apres) ecran: _ecran(_apres) vue: view(_apres) demandes: _demandes(_un) + _demandes(_deux) garde: {if _definit(code "keep") then "inspect(keep(_apres))" else "()"} theme: _theme(_apres)\}))
 "
 end
 
@@ -70,7 +74,13 @@ fn _nu(valeur) = match type_of(valeur)
   _ -> valeur
 end
 
-## Ce que le programme a écrit : `Ok({etat ecran vue demandes garde})`, ou `Err(())`.
+## Les couleurs que l'application essayée demande, ou `sinon`.
+fn couleurs(pas sinon) = do
+  siennes = unwrap_or(get(pas "theme") ())
+  if contains(["system" "light" "dark"] siennes) then siennes else sinon
+end
+
+## Ce que le programme a écrit : `Ok({etat ecran vue demandes garde theme})`, ou `Err(())`.
 fn lire(sortie) = match find(reverse(lines(sortie)) fn(l) = starts_with(l _marque))
   Some(ligne) -> match parse_json(drop(ligne len(_marque)))
     Ok(lu) -> do
