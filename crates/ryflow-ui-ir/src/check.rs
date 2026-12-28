@@ -246,9 +246,11 @@ impl Checker {
         if (depth == 1 && bar(node)) || node.children.iter().skip(usize::from(depth == 1)).any(bar) {
             self.add("UI015", &place, "une nav_bar est le premier composant de l'écran, dans son ui.column".to_string());
         }
-        if bar(node) && (node.children.len() > 4 || node.children.iter().any(|c| !matches!(c.kind, Kind::Button | Kind::Link | Kind::Menu)))
+        if bar(node)
+            && (node.children.len() > 4
+                || node.children.iter().any(|c| !matches!(c.kind, Kind::Button | Kind::Link | Kind::Menu | Kind::Popover)))
         {
-            self.add("UI015", &place, "une nav_bar contient au plus 4 boutons, liens ou menus".to_string());
+            self.add("UI015", &place, "une nav_bar contient au plus 4 boutons, liens, menus ou bulles".to_string());
         }
         if node.kind == Kind::Dialog && (depth != 2 || std::mem::replace(&mut self.dialogs, true)) {
             self.add("UI012", &place, "une seule fenêtre dialog à la fois, directement dans le premier composant de l'écran".to_string());

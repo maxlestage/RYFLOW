@@ -37,6 +37,9 @@ impl<'a> Advisor<'a> {
             Kind::Menu if n.events.is_empty() => {
                 self.add("UI102", &place, "ce menu ne lance rien : ajoutez |> ui.on_change(\"action\")".to_string());
             }
+            Kind::Popover if n.children.is_empty() => {
+                self.add("UI102", &place, "cette bulle est vide : donnez-lui des composants, comme ui.paragraph(\"…\")".to_string());
+            }
             Kind::Link => {
                 let (label, to) = (n.text("label"), n.text("to"));
                 if *self.links.entry(label).or_insert(to) != to {

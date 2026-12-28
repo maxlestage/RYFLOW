@@ -155,6 +155,7 @@ fn _composant(vue vu) = do
     "field" -> _champ(vue {..vu champs: vu.champs + 1})
     "choice" -> _choix(vue {..vu champs: vu.champs + 1})
     "slider" -> _reglage(vue {..vu champs: vu.champs + 1})
+    "popover" -> _bulle(vue {..vu champs: vu.champs + 1})
     "menu" -> _menu(vue {..vu champs: vu.champs + 1})
     "chart" -> [_barres(vue) vu]
     "table" -> [_tableau(vue) vu]
@@ -229,6 +230,19 @@ fn _reglage(vue vu) = do
 end
 
 # Le navigateur ouvre et ferme ce menu ; seule l'action touchée vient jusqu'ici.
+fn _bulle(vue vu) = do
+  nom = unwrap_or(get(vue "id") "champ_{vu.champs}") + "_bulle"
+  dit = _texte(vue.props.label)
+  [enfants apres] = _enfants(vue vu)
+  [h("div" {class: "r-menu r-bulle"} [
+    h("button" {type: "button" popovertarget: nom .._attributs(vue) disabled: _eteint(vue)} [dit])
+    h("div" {id: nom popover: "auto" role: "group" "aria-label": dit} [
+      h("button" {type: "button" class: "r-dehors" popovertarget: nom popovertargetaction: "hide" "aria-label": dit tabindex: "-1"} [])
+      h("div" {} [h("div" {class: "r-column"} enfants)])
+    ])
+  ]) apres]
+end
+
 fn _menu(vue vu) = do
   p = vue.props
   nom = unwrap_or(get(vue "id") "champ_{vu.champs}") + "_menu"

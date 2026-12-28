@@ -245,6 +245,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `drawing` | description, largeur, hauteur, des formes : `ui.disc`, `ui.box`, `ui.stroke`, `ui.polygon` | |
 | `table` | étiquette, `[["Équipe" "Points"] ["Rouge" 12]]` : la première ligne nomme les colonnes ; plus large que l'écran, il glisse seul sur le côté | |
 | `menu` | étiquette, des actions (`"Copier"` ou `["copier" "Copier"]`) ; `"quiet"`, `disabled` ; `act` reçoit celle que l'on a touchée | `on_change` |
+| `popover` | étiquette, des composants : un bouton discret les montre par-dessus l'écran ; toucher à côté les referme | |
 | `list` | des composants, séparés par un trait | |
 | `dialog` | titre, des composants ; une à la fois, dans le premier composant | `on_close` |
 
@@ -365,7 +366,7 @@ Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de tra
 | UI012 | `dialog` mal placée, ou une deuxième |
 | UI013 | la valeur d'un `slider` hors de ses bornes |
 | UI014 | un `rich_text` qui contient autre chose que des morceaux et des liens, ou un morceau hors d'un `rich_text` |
-| UI015 | `nav_bar` ailleurs qu'en premier, ou qui contient autre chose que des liens, des boutons et des menus |
+| UI015 | `nav_bar` ailleurs qu'en premier, ou qui contient autre chose que des liens, des boutons, des menus et des bulles |
 
 `ryflow lint` ajoute des conseils, qui n'arrêtent rien :
 

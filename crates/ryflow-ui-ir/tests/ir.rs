@@ -106,12 +106,20 @@ fn json_aller_retour_et_nombres_ronds() {
 }
 
 #[test]
+fn un_contenant_garde_ses_reglages_en_rythme() {
+    let json =
+        r#"{"kind":"popover","props":{"label":"a","icon":"info","compact":true},"children":[{"kind":"badge","props":{"text":"b"}}]}"#;
+    let written = Document::from_json(json).map(|d| d.to_rythme("ui"));
+    assert_eq!(written.as_deref(), Ok("ui.popover(\"a\" [\n  ui.badge(\"b\")\n]) |> ui.icon(\"info\") |> ui.compact(true)"));
+}
+
+#[test]
 fn catalogue_coherent() {
     for kind in Kind::ALL {
         let spec = kind.spec();
         assert_eq!(serde_json::to_value(kind).ok(), Some(spec.name.into()));
         // Un composant qui en contient d'autres a des arguments, ou des options, pas les deux.
-        assert!(!spec.children || spec.props.iter().all(|p| p.required == spec.props[0].required), "{}", spec.name);
+        assert!(!spec.children || spec.props.iter().all(|p| p.after || p.required == spec.props[0].required), "{}", spec.name);
         // Des arguments au choix se donnent dans l'ordre : au plus un, le dernier.
         assert!(spec.children || spec.props.iter().filter(|p| !p.after).rev().skip(1).all(|p| p.required), "{}", spec.name);
     }

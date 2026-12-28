@@ -58,6 +58,8 @@ pub enum Kind {
     Table,
     /// Un bouton qui ouvre des actions.
     Menu,
+    /// Un bouton qui montre d'autres composants.
+    Popover,
     /// Des composants séparés par un trait.
     List,
     /// Une fenêtre par-dessus l'écran, qui attend une réponse.
@@ -168,7 +170,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 29] = [
+    pub const ALL: [Kind; 30] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
@@ -196,6 +198,7 @@ impl Kind {
         Kind::Chart,
         Kind::Table,
         Kind::Menu,
+        Kind::Popover,
         Kind::List,
         Kind::Dialog,
     ];
@@ -336,6 +339,12 @@ impl Kind {
                 const { &[needed("label", LABEL), needed("options", Shape::Answers), LOOK, ICON, COMPACT, DISABLED] },
                 &["change"],
             ),
+            Kind::Popover => KindSpec {
+                name: "popover",
+                props: const { &[needed("label", LABEL), ICON, COMPACT, DISABLED] },
+                events: &[],
+                children: true,
+            },
             Kind::List => KindSpec { name: "list", props: &[], events: &[], children: true },
             Kind::Dialog => KindSpec { name: "dialog", props: const { &[needed("title", LABEL)] }, events: &["close"], children: true },
         }

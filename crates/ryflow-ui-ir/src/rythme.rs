@@ -11,11 +11,11 @@ fn node(out: &mut String, n: &Node, prefix: &str, depth: usize) {
     let spec = n.kind.spec();
     let mut arguments: Vec<String> =
         spec.props.iter().filter(|p| !p.after && (!spec.children || p.required)).filter_map(|p| n.props.get(p.name)).map(value).collect();
-    if spec.children && spec.props.iter().any(|p| !p.required) {
+    if spec.children && spec.props.iter().any(|p| !p.required && !p.after) {
         let options: Vec<String> = spec
             .props
             .iter()
-            .filter(|p| !p.required)
+            .filter(|p| !p.required && !p.after)
             .filter_map(|p| n.props.get(p.name).map(|v| format!("{}: {}", p.name, value(v))))
             .collect();
         arguments.push(format!("{{{}}}", options.join(" ")));

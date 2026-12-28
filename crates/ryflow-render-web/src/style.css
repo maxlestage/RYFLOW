@@ -207,3 +207,6 @@ a[data-look][data-icon]:not([data-compact]){display:flex;align-items:center;just
 @media (forced-colors:active){.r-avatar{border:1px solid}}
 .r-row>.r-avatar+:is(p,.r-column){flex:1 1 8rem}
 @media (min-width:64rem){.r-tabs{inset:auto auto auto max(1rem,calc(50% - 32rem));top:50%;flex-direction:column;width:auto;max-width:10rem;margin:0;translate:0 -50%}.r-tabs a{padding:.5rem 1rem}main:has(.r-tabs){padding-bottom:1.25rem}}
+.r-bulle>button{background:none;color:var(--accent);box-shadow:inset 0 0 0 1px var(--trait)}.r-bulle>button::after{content:none}
+.r-bulle>[popover]>div{padding:1.25rem}.r-nav>.r-bulle>button{box-shadow:none}
+.r-row>.r-bulle{width:auto}:root:has(.r-voile) .r-bulle>:popover-open{display:none}
