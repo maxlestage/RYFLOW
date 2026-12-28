@@ -230,6 +230,27 @@ fn une_action_oubliee_se_voit_au_controle() -> Outcome {
     Ok(())
 }
 
+#[test]
+fn keep_se_verifie() -> Outcome {
+    let project = project("garder")?;
+    let path = project.join("src/app.ry");
+    let app = fs::read_to_string(&path)?;
+    for (kept, expected) in [
+        ("{prenon: 1}", "le champ `prenon`"),
+        ("etat.prenom", "rend les champs à garder"),
+        ("{prenom: :lu}", "ne revient pas telle quelle"),
+    ] {
+        let wrong = app.replace("{prenom: etat.prenom notifications: etat.notifications}", kept);
+        assert_ne!(wrong, app);
+        fs::write(&path, wrong)?;
+        let (ok, said) = ryflow(&project, &["check"])?;
+        assert!(!ok && said.contains(expected), "{kept} : {said}");
+    }
+    fs::write(&path, "use ryflow/ui\nfn keep(etat) = {}\nfn view() = ui.heading(\"a\")\n")?;
+    assert!(ryflow(&project, &["check"])?.1.contains("sans état à garder"));
+    Ok(())
+}
+
 /// Les exemples du dépôt gardent la bibliothèque de cette version.
 #[test]
 fn les_exemples_sont_a_jour() -> Outcome {

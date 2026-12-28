@@ -10,7 +10,7 @@ _textes = {
     vide: "Rien à faire. Profitez-en."
     reste: ["Tout est fait." "Encore 1 tâche." "Encore \{n\} tâches."]
     debut: ["Écrire une interface en RYTHME" "La voir réagir dans Safari"]
-    pied: "Une vraie application RYFLOW : son code RYTHME tourne dans votre navigateur. Rien n'est envoyé ni gardé."
+    pied: "Une vraie application RYFLOW : son code RYTHME tourne dans votre navigateur. Vos tâches restent sur cet appareil, rien n'est envoyé."
     retour: "Revenir au site"
     adresse: "https://maxlestage.github.io/RYFLOW/"
   }
@@ -23,7 +23,7 @@ _textes = {
     vide: "Nothing to do. Enjoy it."
     reste: ["All done." "1 task left." "\{n\} tasks left."]
     debut: ["Write an interface in RYTHME" "See it react in Safari"]
-    pied: "A real RYFLOW application: its RYTHME code runs in your browser. Nothing is sent or kept."
+    pied: "A real RYFLOW application: its RYTHME code runs in your browser. Your tasks stay on this device, nothing is sent."
     retour: "Back to the site"
     adresse: "https://maxlestage.github.io/RYFLOW/en/"
   }
@@ -36,7 +36,7 @@ _textes = {
     vide: "Nada que hacer. Disfruta."
     reste: ["Todo está hecho." "Queda 1 tarea." "Quedan \{n\} tareas."]
     debut: ["Escribir una interfaz en RYTHME" "Verla reaccionar en Safari"]
-    pied: "Una aplicación RYFLOW de verdad: su código RYTHME funciona en tu navegador. No se envía ni se guarda nada."
+    pied: "Una aplicación RYFLOW de verdad: su código RYTHME funciona en tu navegador. Tus tareas se quedan en este dispositivo, no se envía nada."
     retour: "Volver al sitio"
     adresse: "https://maxlestage.github.io/RYFLOW/es/"
   }

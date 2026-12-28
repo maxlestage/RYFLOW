@@ -7,7 +7,8 @@
 //!
 //! Une application qui réagit définit aussi `init()`, son premier état, et
 //! `act(etat action valeur)`, l'état qui suit une action ; `view` reçoit
-//! alors l'état. Rien ne change sur place : on peut tout tester sans écran.
+//! alors l'état. `keep(etat)`, au choix, donne les champs de l'état à garder
+//! sur l'appareil. Rien ne change sur place : on peut tout tester sans écran.
 
 mod bundle;
 
@@ -96,6 +97,39 @@ pub fn is_live(project: &Project) -> Result<bool> {
     }
 }
 
+/// L'application garde-t-elle une part de son état ? Oui si elle définit `keep`.
+pub fn keeps(project: &Project) -> Result<bool> {
+    let live = is_live(project)?;
+    let path = project.root().join(APP_PATH);
+    let source = std::fs::read_to_string(&path).map_err(|e| Error::io(&path, e))?;
+    let keeps = bundle::defines(&source, "keep");
+    if keeps && !live {
+        return Err(Error::Program(format!("{APP_PATH} définit `keep` sans état à garder : ajoutez `init` et `act`")));
+    }
+    Ok(keeps)
+}
+
+/// Vérifie que ce qui est gardé pourra revenir : des champs de l'état, et des
+/// valeurs que le JSON rend telles quelles.
+fn check_kept(project: &Project) -> Result<()> {
+    let expressions = ["app.keep(app.init())", "app.init()", "parse_json(to_json(app.keep(app.init()))) == Ok(app.keep(app.init()))"];
+    let answers = evaluate(project, &expressions.map(str::to_string))?;
+    let value = |i: usize| answers.get(i).and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok());
+    let wrong = |what: String| Err(Error::Program(format!("{APP_PATH} `keep` {what}")));
+    let (Some(serde_json::Value::Object(kept)), Some(serde_json::Value::Object(state))) = (value(0), value(1)) else {
+        return wrong(
+            "attend un état en enregistrement, et rend les champs à garder : `fn keep(etat) = {taches: etat.taches}`".to_string(),
+        );
+    };
+    if let Some(field) = kept.keys().find(|k| !state.contains_key(*k)) {
+        return wrong(format!("rend le champ `{field}`, que l'état de `init` n'a pas : il ne reviendrait pas"));
+    }
+    if value(2) != Some(serde_json::Value::Bool(true)) {
+        return wrong("rend une valeur qui ne revient pas telle quelle : gardez des textes, des nombres, true ou false, des listes et des enregistrements".to_string());
+    }
+    Ok(())
+}
+
 /// Exécute le code du projet et donne son premier écran, vérifié.
 pub fn interface(project: &Project) -> Result<Document> {
     let view = if is_live(project)? { "app.view(app.init())" } else { "app.view()" };
@@ -107,8 +141,12 @@ pub fn interface(project: &Project) -> Result<Document> {
 /// suit : une action oubliée dans `act` se voit ici, pas chez l'utilisateur.
 /// Rend le nombre d'actions essayées.
 pub fn try_actions(project: &Project, first: &Document) -> Result<usize> {
+    let keeps = keeps(project)?;
     if !is_live(project)? {
         return Ok(0);
+    }
+    if keeps {
+        check_kept(project)?;
     }
     let events = first.events();
     let screens: Vec<String> = events

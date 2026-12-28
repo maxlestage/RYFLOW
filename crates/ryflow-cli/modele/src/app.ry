@@ -2,6 +2,7 @@
 #   init()                      son premier état
 #   act(etat action valeur)     l'état qui suit une action
 #   view(etat)                  l'écran de cet état
+#   keep(etat)                  ce que l'appareil garde, au choix
 #
 #   ryflow dev      la voir, et la modifier en direct
 #   ryflow check    la vérifier
@@ -16,6 +17,8 @@ fn act(etat action valeur) = match action
   "notifier" -> {..etat notifications: valeur}
   _ -> fail("action inconnue : {action}")
 end
+
+fn keep(etat) = {prenom: etat.prenom notifications: etat.notifications}
 
 fn view(etat) = ui.column({gap: 20} [
   ui.heading(if etat.prenom == "" then "Bonjour" else "Bonjour, {etat.prenom}")

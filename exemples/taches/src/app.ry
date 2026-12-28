@@ -21,6 +21,8 @@ fn act(etat action valeur) = match action
   _ -> fail("action inconnue : {action}")
 end
 
+fn keep(etat) = {taches: etat.taches suivant: etat.suivant masquer: etat.masquer}
+
 fn _reste(n) = replace(t.reste[min(n 2)] "\{n\}" "{n}")
 
 fn _tache(x) = ui.glass_card({gap: 8 padding: 14 radius: 24} [

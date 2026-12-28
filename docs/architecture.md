@@ -29,6 +29,7 @@ Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du
 | `init()` | le premier état |
 | `act(etat action valeur)` | l'état qui suit une action |
 | `view(etat)` | l'écran de cet état |
+| `keep(etat)`, au choix | les champs de l'état que l'appareil garde |
 
 - Sans `init` ni `act`, `view()` donne un écran qui ne réagit pas, et sa page n'a aucun script.
 - `valeur` est ce que l'événement donne : `()` pour un bouton, le texte d'un champ, `true` ou `false` pour un interrupteur. `ui.on_press("supprimer" 3)` donne `3` ; `ui.on_change("cocher" 3)` donne `[3 true]`.
@@ -36,6 +37,7 @@ Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du
 - RYFLOW exécute le code avec `rythme run --sandbox` : sans fichiers, réseau, variables d'environnement ni autres programmes, et 30 secondes au plus.
 - Le code réécrit depuis l'UI IR redonne exactement la même UI IR : un test le vérifie. L'éditeur visuel reposera dessus.
 
+- Ce que `keep` rend est écrit dans le navigateur (`localStorage`, sous l'identifiant de l'application) dès qu'il change, et revient dans l'état à l'ouverture. Un champ que `init` n'a plus, ou d'une autre sorte, est laissé. `ryflow check` vérifie que tout pourra revenir.
 - `ryflow check` lance une fois chaque action du premier écran et vérifie l'écran qui suit.
 
 ## Une application dans le navigateur
@@ -49,7 +51,7 @@ RYFLOW n'a pas de moteur à lui : une application qui réagit est un îlot de FA
 
 Le moteur pèse environ 2,6 Mo compressé, une seule fois : le navigateur le garde.
 
-Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le définit ; `use` s'écrit `use dossier/fichier` ou `use dossier/fichier as nom` ; une application ne garde rien et n'appelle aucun serveur.
+Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le définit ; `use` s'écrit `use dossier/fichier` ou `use dossier/fichier as nom` ; une application n'appelle aucun serveur.
 
 ## Le contrat avec FACILE
 
@@ -111,4 +113,4 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 
 - Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `init`, `dev`, `check`, `lint`, `test`, `build`, `ir`, `clean` et `doctor`, cette page.
 - Reste : les dépendances et les thèmes dans `project.ryflow`, l'usage des permissions et des profils (lus et vérifiés, sans effet pour l'instant).
-- Phase 2 : les actions des boutons, l'état et la navigation. Les actions et l'état marchent ; restent la navigation, garder des données et appeler un serveur.
+- Phase 2 : les actions des boutons, l'état et la navigation. Les actions et l'état marchent ; les données gardées aussi ; restent la navigation et appeler un serveur.

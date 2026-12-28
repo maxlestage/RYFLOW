@@ -33,6 +33,31 @@ fn view(monde) = _rendu.ecran(_app.view(monde.etat))
 component = {name: \"app\" init update view}
 ";
 
+/// La même, qui garde sur l'appareil les champs que donne `keep`. Au retour,
+/// un champ inconnu de `init`, ou d'une autre sorte, est laissé : il vient
+/// d'une autre version de l'application.
+const KEEPING: &str = "
+fn _revenu(etat garde) = fold(entries(garde) etat fn(e [nom valeur]) = match get(e nom)
+  Some(avant) if type_of(avant) == type_of(valeur) -> put(e nom valeur)
+  _ -> e
+end)
+
+fn init(props) = with_effects({etat: _app.init()} [load(_cle fn(garde) = [:garde garde])])
+
+fn update(monde message) = match message
+  [:garde Some(garde)] -> if type_of(garde) == \"Record\" then {etat: _revenu(monde.etat garde)} else monde
+  [:garde None] -> monde
+  [action valeur] -> do
+    etat = _app.act(monde.etat action valeur)
+    if _app.keep(etat) == _app.keep(monde.etat) then {etat: etat} else with_effects({etat: etat} [save(_cle _app.keep(etat))])
+  end
+end
+
+fn view(monde) = _rendu.ecran(_app.view(monde.etat))
+
+component = {name: \"app\" init update view}
+";
+
 /// Écrit ce qui rend la page vivante, et donne les adresses du programme et
 /// du script ; rien pour une application qui ne réagit pas.
 pub fn build(project: &Project) -> Result<Option<(String, String)>> {
@@ -43,8 +68,14 @@ pub fn build(project: &Project) -> Result<Option<(String, String)>> {
         }
         return Ok(None);
     }
+    let component = if ryflow_rythme::keeps(project)? {
+        // L'identifiant ne contient que des lettres, des chiffres et des points.
+        format!("\n_cle = \"{}\"\n{KEEPING}", project.manifest.app.id)
+    } else {
+        COMPONENT.to_string()
+    };
     let program = format!(
-        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran}}\nend\n{COMPONENT}",
+        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran}}\nend\n{component}",
         ryflow_rythme::bundle(project)?,
         ryflow_render_web::LIVE
     );
