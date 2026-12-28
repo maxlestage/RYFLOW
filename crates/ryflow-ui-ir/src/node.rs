@@ -1,5 +1,5 @@
 use crate::check::{self, Problem};
-use crate::{Kind, rythme};
+use crate::{Kind, advice, rythme};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -144,6 +144,11 @@ impl Document {
     /// même document. `prefix` est le nom du module, comme `ui`.
     pub fn to_rythme(&self, prefix: &str) -> String {
         rythme::write(&self.root, prefix)
+    }
+
+    /// Des conseils : l'interface marche, mais pourrait mieux servir.
+    pub fn advice(&self) -> Vec<Problem> {
+        advice::advice(&self.root)
     }
 
     /// Le premier composant.

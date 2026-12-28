@@ -62,6 +62,12 @@ struct Position {
     column: u32,
 }
 
+impl Report {
+    fn shown(&self, severity: &str) -> Vec<String> {
+        self.diagnostics.iter().filter(|d| d.severity == severity).map(Diagnostic::show).collect()
+    }
+}
+
 impl Diagnostic {
     fn show(&self) -> String {
         let place = match (&self.file, &self.range) {
@@ -88,15 +94,30 @@ pub fn interface(project: &Project) -> Result<Document> {
     })
 }
 
-/// Exécute un programme qui écrit une interface, et rend son JSON.
-fn evaluate(folder: &Path, program: &str) -> Result<String> {
-    let output = RYTHME.run(folder, &["run", "--sandbox", "--format", "json", "--lang", "fr", program], LIMIT)?;
-    let report: Report = serde_json::from_str(&output.stdout).map_err(|e| {
+/// Vérifie tout le code du projet sans l'exécuter. Rend les avertissements ;
+/// des erreurs arrêtent tout.
+pub fn check(project: &Project) -> Result<Vec<String>> {
+    let folders: Vec<&str> = ["src", "tests"].into_iter().filter(|f| project.root().join(f).is_dir()).collect();
+    let mut words = vec!["check", "--format", "json", "--lang", "fr"];
+    words.extend(folders);
+    let report = report(project.root(), &words)?;
+    if report.ok { Ok(report.shown("warning")) } else { Err(Error::Program(report.shown("error").join("\n"))) }
+}
+
+/// Lance `rythme` et lit son rapport.
+fn report(folder: &Path, words: &[&str]) -> Result<Report> {
+    let output = RYTHME.run(folder, words, LIMIT)?;
+    serde_json::from_str(&output.stdout).map_err(|e| {
         let said = output.stderr.trim();
         Error::tool(RYTHME.name, if said.is_empty() { format!("réponse illisible ({e}) ; mettez RYTHME à jour") } else { said.to_string() })
-    })?;
+    })
+}
+
+/// Exécute un programme qui écrit une interface, et rend son JSON.
+fn evaluate(folder: &Path, program: &str) -> Result<String> {
+    let report = report(folder, &["run", "--sandbox", "--format", "json", "--lang", "fr", program])?;
     if !report.ok {
-        let errors: Vec<String> = report.diagnostics.iter().filter(|d| d.severity == "error").map(Diagnostic::show).collect();
+        let errors = report.shown("error");
         return Err(Error::Program(if errors.is_empty() {
             "le programme s'est arrêté sans dire pourquoi".to_string()
         } else {

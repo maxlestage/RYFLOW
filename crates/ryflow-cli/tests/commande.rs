@@ -118,3 +118,36 @@ fn ask(port: u16) -> std::io::Result<String> {
     }
     Ok(String::from_utf8_lossy(&page).into_owned())
 }
+
+#[test]
+fn init_complete_sans_ecraser_et_clean_n_efface_que_build() -> Outcome {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("Complet");
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(folder.join("src"))?;
+    write_view(&folder, "ui.heading(\"À moi\")")?;
+    let mine = fs::read_to_string(folder.join("src/app.ry"))?;
+    let (ok, said) = ryflow(&folder, &["init"])?;
+    assert!(ok && said.contains("+ project.ryflow") && !said.contains("+ src/app.ry"), "{said}");
+    assert_eq!(fs::read_to_string(folder.join("src/app.ry"))?, mine);
+    let (ok, said) = ryflow(&folder, &["init"])?;
+    assert!(ok && !said.contains('+'), "{said}");
+    assert!(ryflow(&folder, &["build"])?.0 && folder.join("build/web/index.html").is_file());
+    assert!(ryflow(&folder, &["clean"])?.0 && !folder.join("build").exists());
+    assert_eq!(fs::read_to_string(folder.join("src/app.ry"))?, mine);
+    Ok(())
+}
+
+#[test]
+fn lint_conseille() -> Outcome {
+    let project = project("lint")?;
+    let (ok, said) = ryflow(&project, &["lint"])?;
+    assert!(ok && said.contains("0 conseil"), "{said}");
+    write_view(&project, "ui.column({} [ui.button(\"Aller\")])")?;
+    fs::write(project.join("src/ryflow/ui.ry"), format!("{}\n", fs::read_to_string(project.join("src/ryflow/ui.ry"))?))?;
+    let (ok, said) = ryflow(&project, &["lint"])?;
+    assert!(ok && said.contains("UI101") && said.contains("UI102") && said.contains("3 conseil"), "{said}");
+    fs::write(project.join("src/autre.ry"), "fn x( = 1\n")?;
+    let (ok, said) = ryflow(&project, &["lint"])?;
+    assert!(!ok && said.contains("src/autre.ry:1"), "{said}");
+    Ok(())
+}

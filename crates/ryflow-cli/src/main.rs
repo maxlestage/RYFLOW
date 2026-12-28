@@ -11,11 +11,14 @@ use std::time::Duration;
 const HELP: &str = "RYFLOW — Build Beyond Limits.
 
   ryflow new NOM              crée un projet
+  ryflow init                 complète le dossier où vous êtes, sans rien écraser
   ryflow dev [--port N]       ouvre l'application en local, et la refait à chaque changement
   ryflow check                vérifie le projet et son interface
+  ryflow lint                 vérifie, et donne des conseils
   ryflow test                 lance les tests du projet
   ryflow build [--target web] écrit l'application dans build/web/
   ryflow ir [--rythme]        montre l'UI IR, en JSON ou en code RYTHME
+  ryflow clean                efface build/
   ryflow doctor               dit quels outils sont là
 
   --help, --version
@@ -45,6 +48,9 @@ fn command(words: &[&str]) -> Result<()> {
             let document = ryflow_rythme::interface(&project)?;
             println!("✓ {} : {} composants, aucun problème", project.manifest.app.name, document.len());
         }
+        ["init"] => return init(),
+        ["lint"] => return lint(),
+        ["clean"] => println!("{}", if open()?.clean()? { "✓ build/ est effacé" } else { "✓ rien à effacer" }),
         ["test"] => return test(),
         ["build"] | ["build", "--target", "web"] => {
             let page = web::build(&open()?)?;
@@ -75,15 +81,44 @@ fn open() -> Result<Project> {
     Project::open(Path::new("."))
 }
 
+/// Les fichiers de départ d'un projet.
+const FILES: [(&str, &str); 4] = [
+    (ryflow_rythme::APP_PATH, include_str!("../modele/src/app.ry")),
+    (ryflow_rythme::UI_LIBRARY_PATH, ryflow_rythme::UI_LIBRARY),
+    ("tests/app_test.ry", include_str!("../modele/tests/app_test.ry")),
+    (".gitignore", "/build/\n"),
+];
+
 fn new(name: &str) -> Result<()> {
-    let files = [
-        (ryflow_rythme::APP_PATH, include_str!("../modele/src/app.ry")),
-        (ryflow_rythme::UI_LIBRARY_PATH, ryflow_rythme::UI_LIBRARY),
-        ("tests/app_test.ry", include_str!("../modele/tests/app_test.ry")),
-        (".gitignore", "/build/\n"),
-    ];
-    Project::create(Path::new("."), name, &files)?;
+    Project::create(Path::new("."), name, &FILES)?;
     println!("✓ {name} est créé\n\n  cd {name}\n  ryflow dev");
+    Ok(())
+}
+
+fn init() -> Result<()> {
+    let (project, written) = Project::init(Path::new("."), &FILES)?;
+    for path in &written {
+        println!("+ {path}");
+    }
+    println!("✓ {} est complet", project.manifest.app.name);
+    Ok(())
+}
+
+fn lint() -> Result<()> {
+    let project = open()?;
+    let mut advice = ryflow_rythme::check(&project)?;
+    let library = std::fs::read_to_string(project.root().join(ryflow_rythme::UI_LIBRARY_PATH)).unwrap_or_default();
+    if library != ryflow_rythme::UI_LIBRARY {
+        advice.push(format!(
+            "{0} n'est pas celui de RYFLOW {VERSION} : effacez-le, puis lancez `ryflow init`",
+            ryflow_rythme::UI_LIBRARY_PATH
+        ));
+    }
+    advice.extend(ryflow_rythme::interface(&project)?.advice().iter().map(|a| format!("{} {a}", ryflow_rythme::APP_PATH)));
+    for line in &advice {
+        println!("conseil : {line}");
+    }
+    println!("✓ aucune erreur, {} conseil(s)", advice.len());
     Ok(())
 }
 

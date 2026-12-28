@@ -25,6 +25,7 @@ ryflow new MonApplication
 cd MonApplication
 ryflow dev                  # http://localhost:3000, refaite à chaque changement
 ryflow check                # vérifie le projet et son interface
+ryflow lint                 # donne des conseils
 ryflow test                 # lance ses tests
 ryflow build                # écrit build/web/
 ```

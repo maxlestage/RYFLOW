@@ -5,6 +5,7 @@
 //! vérifie contre le catalogue ([`Kind::spec`]) ; [`Document::to_rythme`] en
 //! réécrit le code RYTHME, qui redonne le même arbre.
 
+mod advice;
 mod catalog;
 mod check;
 mod node;

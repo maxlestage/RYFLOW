@@ -61,6 +61,15 @@ Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du
 | UI009 | plus de 10 000 composants |
 | UI010 | ce composant ne contient rien |
 
+`ryflow lint` ajoute des conseils, qui n'arrêtent rien :
+
+| Code | Conseil |
+| --- | --- |
+| UI101 | aucun titre dans l'écran |
+| UI102 | un bouton sans action |
+| UI103 | deux liens du même nom vers deux endroits |
+| UI104 | du verre dans du verre |
+
 ## `project.ryflow`
 
 Un fichier TOML, au format 1. Un champ inconnu est refusé.
@@ -76,6 +85,6 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 
 ## Où en est la phase 1
 
-- Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `dev`, `check`, `test`, `build`, `ir` et `doctor`, cette page.
-- Reste : `ryflow init`, `lint` et `clean`, les dépendances et les thèmes dans `project.ryflow`, l'usage des permissions et des profils (lus et vérifiés, sans effet pour l'instant).
+- Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `init`, `dev`, `check`, `lint`, `test`, `build`, `ir`, `clean` et `doctor`, cette page.
+- Reste : les dépendances et les thèmes dans `project.ryflow`, l'usage des permissions et des profils (lus et vérifiés, sans effet pour l'instant).
 - Phase 2 : les actions des boutons, l'état et la navigation. Aujourd'hui, une action est écrite dans la page mais ne lance rien.

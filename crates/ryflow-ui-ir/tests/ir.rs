@@ -85,3 +85,12 @@ fn catalogue_coherent() {
         assert!(spec.children || spec.props.iter().all(|p| p.required), "{}", spec.name);
     }
 }
+
+#[test]
+fn conseils() {
+    let advice = |json: &str| Document::from_json(json).map(|d| d.advice().iter().map(|a| a.code).collect::<Vec<_>>());
+    let bad = r#"{"kind":"glass_card","children":[{"kind":"glass_card"},{"kind":"button","props":{"label":"a"}},
+        {"kind":"link","props":{"label":"Lire","to":"/a"}},{"kind":"link","props":{"label":"Lire","to":"/b"}}]}"#;
+    assert_eq!(advice(bad), Ok(vec!["UI101", "UI104", "UI102", "UI103"]));
+    assert_eq!(advice(r#"{"kind":"column","children":[{"kind":"heading","props":{"text":"a"}}]}"#), Ok(vec![]));
+}

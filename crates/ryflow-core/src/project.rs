@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 
 /// Le nom du fichier qui fait d'un dossier un projet.
 pub const MANIFEST_FILE: &str = "project.ryflow";
+/// Le dossier de tout ce que RYFLOW produit.
+pub const BUILD_FOLDER: &str = "build";
 
 /// Un projet ouvert : son dossier et son manifeste.
 #[derive(Debug, Clone)]
@@ -30,8 +32,7 @@ impl Project {
     /// dossier qui existe déjà n'est jamais touché.
     pub fn create(parent: &Path, name: &str, files: &[(&str, &str)]) -> Result<Project> {
         let name = folder_name(name)?;
-        let id: String = name.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_lowercase();
-        let manifest = Manifest::new(AppId::new(format!("app.{id}"))?, name)?;
+        let manifest = Project::fresh(name)?;
         let root = parent.join(name);
         fs::create_dir(&root).map_err(|e| match e.kind() {
             std::io::ErrorKind::AlreadyExists => Error::Invalid(format!("{} existe déjà : choisissez un autre nom", root.display())),
@@ -43,6 +44,47 @@ impl Project {
             project.write(path, text)?;
         }
         Ok(project)
+    }
+
+    /// Fait un projet d'un dossier qui existe, ou complète celui qui en est
+    /// un : seuls les fichiers absents sont écrits. Rend ceux qui l'ont été.
+    pub fn init(folder: &Path, files: &[(&str, &str)]) -> Result<(Project, Vec<String>)> {
+        let root = fs::canonicalize(folder).map_err(|e| Error::io(folder, e))?;
+        let mut written = Vec::new();
+        let project = if root.join(MANIFEST_FILE).exists() {
+            Project::open(&root)?
+        } else {
+            let manifest = Project::fresh(root.file_name().and_then(|n| n.to_str()).unwrap_or_default())?;
+            let project = Project { root, manifest };
+            project.write(MANIFEST_FILE, &project.manifest.to_toml()?)?;
+            written.push(MANIFEST_FILE.to_string());
+            project
+        };
+        for (path, text) in files {
+            // Un lien symbolique, même cassé, est à l'utilisateur.
+            if fs::symlink_metadata(project.root.join(path)).is_err() {
+                project.write(path, text)?;
+                written.push((*path).to_string());
+            }
+        }
+        Ok((project, written))
+    }
+
+    /// Efface ce que RYFLOW a produit : le dossier `build`. Rend s'il existait.
+    pub fn clean(&self) -> Result<bool> {
+        let build = self.root.join(BUILD_FOLDER);
+        match fs::symlink_metadata(&build) {
+            Ok(about) if about.is_dir() => fs::remove_dir_all(&build).map(|()| true).map_err(|e| Error::io(&build, e)),
+            Ok(_) => Err(Error::Invalid(format!("{} n'est pas un dossier de RYFLOW : je n'y touche pas", build.display()))),
+            Err(_) => Ok(false),
+        }
+    }
+
+    /// Le manifeste d'un projet neuf de ce nom.
+    fn fresh(name: &str) -> Result<Manifest> {
+        let name = folder_name(name)?;
+        let id: String = name.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_lowercase();
+        Manifest::new(AppId::new(format!("app.{id}"))?, name)
     }
 
     /// Le dossier du projet.
