@@ -41,6 +41,10 @@ test "les liens du site mènent à une page"
   for adresse in unique(adresses) do assert_eq([adresse client.get(adresse).status] [adresse 200])
 end
 
+test "aucune page ne mène à GitHub"
+  for page in pages do assert(not client.get(page.adresse).body.contains("github.com") "{page.adresse} : un lien vers GitHub")
+end
+
 test "l'application s'installe dans les trois langues"
   for m in ["/manifest.webmanifest" "/en/manifest.webmanifest" "/es/manifest.webmanifest"] do
     reponse = client.get(m)

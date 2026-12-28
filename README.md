@@ -37,4 +37,6 @@ facile test site            # les tests
 rythme site/exporter.ry     # les fichiers du site, dans dist/
 ```
 
-Les polices sont sous licence SIL OFL : voir `site/public/fonts/LICENCES.txt`.
+## Licence
+
+RYFLOW est sous licence privée : voir `LICENSE`. © 2026 Maxime Nathan Lestage, tous droits réservés. Les polices du site gardent la leur, SIL OFL : voir `site/public/fonts/LICENCES.txt`.

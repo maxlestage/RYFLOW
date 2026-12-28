@@ -49,7 +49,7 @@ regles = {
   ".meta-fixe": {display: "grid" align_content: "center" justify_items: "center" gap: "1.4rem" padding: "1rem var(--marge) 6rem"}
   ".mue": {
     container: "mue / size" position: "relative" overflow: "hidden"
-    width: "min(56vw, 25svh)" height: "min(115vw, 51.250svh)" border_radius: "2.300rem"
+    width: "min(56vw, 27svh)" height: "min(114vw, 55svh)" border_radius: "2.300rem"
     background: "var(--surface)" border: "6px solid var(--encre)" box_shadow: "0 30px 60px rgb(2 20 26 / .28)"
   }
   ".mue-barre": {
@@ -58,16 +58,20 @@ regles = {
     "& i": {width: ".55rem" height: ".55rem" border_radius: "50%" background: "var(--ios-v)" "&:nth-child(2)": {background: "#f2b632"} "&:nth-child(3)": {background: "var(--android-v)"}}
     "& span": {margin_inline: "auto" padding: ".1rem .9rem" border_radius: "1rem" background: "var(--surface)" font_size: ".75rem" color: "var(--doux)"}
   }
-  ".mue-ilot, .mue-oeil": {position: "absolute" z_index: 2 top: ".55rem" left: "50%" translate: "-50% 0" background: "#02151a"}
-  ".mue-ilot": {width: "34%" height: "1.15rem" border_radius: "1rem"}
+  # Centrés par leurs marges : pendant que le cadre change de largeur, Safari
+  # garde le `translate` en pour cent de l'ancienne.
+  ".mue-ilot, .mue-oeil, .mue-geste": {position: "absolute" z_index: 2 inset_inline: 0 margin_inline: "auto"}
+  ".mue-ilot, .mue-oeil": {top: ".55rem" background: "#02151a"}
+  ".mue-ilot": {width: "3.200rem" height: "1.15rem" border_radius: "1rem"}
   ".mue-oeil": {width: ".85rem" height: ".85rem" border_radius: "50%" opacity: 0}
-  ".mue-geste": {position: "absolute" z_index: 2 bottom: ".4rem" left: "50%" translate: "-50% 0" width: "36%" height: ".25rem" border_radius: "1rem" background: "var(--encre)"}
+  ".mue-geste": {bottom: ".4rem" width: "36%" height: ".25rem" border_radius: "1rem" background: "var(--encre)"}
   ".mue-ecran": {
     height: "100%" display: "grid" gap: ".6rem" padding: "2.300rem .9rem 1.200rem" grid_template_rows: "auto minmax(0, 1fr) auto auto"
-    "& > strong": {font: "780 clamp(1rem, 11cqw, 1.5rem)/1.05 var(--titre)"}
+    "& > strong": {font: "780 min(10cqw, 1.5rem)/1.05 var(--titre)" white_space: "nowrap"}
     "@container mue (min-aspect-ratio: 1)": {
       grid_template_columns: "1.1fr 1fr" grid_template_rows: "auto minmax(0, 1fr) auto" padding: "2.700rem 1.100rem 1rem"
       "& .mue-vague": {grid_area: "1 / 2 / 4 / 3"}
+      "& > strong": {font_size: "min(5.500cqw, 1.5rem)"}
     }
   }
   ".mue-vague, .vague": {
@@ -77,10 +81,10 @@ regles = {
     "& i:nth-child(3)": {left: "55%" top: "50%" background: "var(--android-v)" animation_duration: "11s"}
   }
   ".mue-carte": {
-    position: "relative" display: "grid" gap: ".1rem" padding: ".6rem .75rem" border_radius: ".9rem" margin_top: "-1.900rem" margin_inline: ".4rem" font_size: ".75rem" line_height: 1.3
+    position: "relative" display: "grid" gap: ".1rem" padding: ".6rem .65rem" border_radius: ".9rem" margin_top: "-1.900rem" margin_inline: ".2rem" white_space: "nowrap" font_size: "min(7.400cqw, .8125rem)" line_height: 1.3
     background: "var(--verre)" border: "1px solid var(--arete)"
     "-webkit-backdrop-filter": "blur(8px) saturate(1.6)" backdrop_filter: "blur(8px) saturate(1.6)"
-    "@container mue (min-aspect-ratio: 1)": {margin: 0 align_self: "end"}
+    "@container mue (min-aspect-ratio: 1)": {margin: 0 align_self: "end" padding_block: ".45rem"}
   }
   ".mue-jauge": {height: ".3rem" margin_top: ".3rem" border_radius: "1rem" background: "var(--trait)" "& i": {display: "block" height: "100%" border_radius: "inherit" background: "var(--android-v)" transform_origin: "0 0" animation: "jauge 4s ease-in-out infinite alternate"}}
   ".mue-bouton": {display: "grid" place_items: "center" min_height: "2.100rem" border_radius: "2rem" background: "var(--encre)" color: "var(--fond)" font_size: ".8125rem" font_weight: 650}
@@ -276,8 +280,8 @@ regles = {
   "@keyframes coule": {from: {stroke_dashoffset: 600} to: {stroke_dashoffset: 0}}
   "@keyframes mue": {
     "0%, 22%": {width: "min(86vw, 34rem)" height: "min(60vw, 23rem)" border_radius: "1rem"}
-    "42%, 60%": {width: "min(56vw, 25svh)" height: "min(115vw, 51.250svh)" border_radius: "2.300rem"}
-    "80%, 100%": {width: "min(58vw, 25.500svh)" height: "min(122vw, 53.500svh)" border_radius: "1.500rem"}
+    "42%, 60%": {width: "min(56vw, 27svh)" height: "min(114vw, 55svh)" border_radius: "2.300rem"}
+    "80%, 100%": {width: "min(57vw, 27.500svh)" height: "min(118vw, 56svh)" border_radius: "1.500rem"}
   }
   "@keyframes vu-web": {"0%, 24%": {opacity: 1} "34%, 100%": {opacity: 0}}
   "@keyframes vu-ios": {"0%, 28%": {opacity: 0 scale: ".2 1"} "42%, 60%": {opacity: 1 scale: 1} "72%, 100%": {opacity: 0 scale: ".2 1"}}

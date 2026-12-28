@@ -4,8 +4,6 @@ use langues
 use icones
 use style
 
-depot = "https://github.com/maxlestage/RYFLOW"
-
 ## Un titre découpé en mots, pour qu'ils arrivent l'un après l'autre.
 fn mots(titre) = split(titre " ").enumerate.map(fn([i mot]) = [span({class: "m" style: {"--i": i}} mot) " "])
 
@@ -43,7 +41,6 @@ fn _pied(t actuel) = do
           a({class: "logo" href: langues.lien(t.code "/") "aria-label": "RYFLOW, {t.accueil}"} [icones.marque span("RYFLOW")])
           p(t.pied_texte)
           p({class: "etat"} [h("i") t.etat])
-          a({class: "bouton discret" href: depot rel: "noopener"} [icones.github "GitHub"])
         ])
         section({class: "pied-installer monte" id: "installer"} [
           h2(t.installer)
@@ -73,15 +70,10 @@ fn _pied(t actuel) = do
         _colonne(t.pied_ecosysteme [
           [t.pied_langage "https://maxlestage.github.io/Rythme/"]
           [t.pied_framework "https://maxlestage.github.io/Facile/"]
-          ["RYTHME, GitHub" "https://github.com/maxlestage/Rythme"]
-          ["FACILE, GitHub" "https://github.com/maxlestage/Facile"]
-          [t.pied_auteur "https://github.com/maxlestage"]
         ])
         _colonne(t.pied_projet [
-          [t.pied_code depot]
-          [t.pied_code_site "{depot}/tree/master/site"]
-          [t.pied_questions "{depot}/issues"]
-          [t.pied_flux "{depot}/commits/master.atom"]
+          [t.installer "#installer"]
+          [t.pied_licence[0] langues.lien(t.code "/mentions") + "#" + t.pied_licence[1]]
           [t.mentions langues.lien(t.code "/mentions")]
           [t.confidentialite langues.lien(t.code "/confidentialite")]
           [t.pied_plan "/sitemap.xml"]
@@ -135,7 +127,7 @@ fn page_du_site(langue r contenu) = do
       operatingSystem: "Web, iOS, Android"
       inLanguage: langue
       url: langues.absolu(langues.lien(langue "/"))
-      author: {"@type": "Person" name: "Maxime Nathan Lestage" url: "https://github.com/maxlestage"}
+      author: {"@type": "Person" name: "Maxime Nathan Lestage"}
     }
   } [
     a({class: "saut" href: "#contenu"} t.aller)

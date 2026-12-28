@@ -16,7 +16,6 @@ textes = {
   accroche: "Un lenguaje. Un framework. Tres plataformas. Un solo taller."
   chapeau: "RYFLOW parte de un proyecto vacío y llega hasta la aplicación distribuida. La escribes en RYTHME o la dibujas: es el mismo proyecto."
   essayer: "Probar el Studio"
-  depot: "Seguir en GitHub"
   defiler: "Desliza"
 
   meta_titre: "Una interfaz. Tres naturalezas."
@@ -182,7 +181,7 @@ textes = {
   ]
 
   fin_titre: "Construye más allá de los límites."
-  fin_texte: "El repositorio está abierto. Sigue las primeras líneas, haz una pregunta, propón una idea."
+  fin_texte: "RYFLOW está en diseño. Toca el Studio, ajusta el cristal y lee cómo debe encajar todo."
   fin_technique: "Leer el detalle técnico"
 
   technique: "Técnica"
@@ -262,14 +261,10 @@ textes = {
   pied_tests: "Pruebas"
   pied_deps: "Dependencias"
   pied_decisions: "Decisiones"
-  pied_code: "Código fuente"
-  pied_code_site: "Código de este sitio"
-  pied_questions: "Preguntas e ideas"
-  pied_flux: "Canal de novedades"
   pied_langage: "El lenguaje RYTHME"
   pied_framework: "El framework FACILE"
-  pied_auteur: "El perfil de GitHub"
   pied_plan: "Mapa del sitio"
+  pied_licence: ["Licencia privada" "licencia"]
   installer: "Instalar este sitio"
   installer_texte: "Se abre como una aplicación, incluso sin conexión."
   installer_etapes: [
@@ -279,12 +274,12 @@ textes = {
   ]
   mentions: "Aviso legal"
   confidentialite: "Privacidad"
-  droits: "Todos los derechos reservados."
+  droits: "Licencia privada, todos los derechos reservados."
   fait_avec: "Sitio escrito en RYTHME con FACILE: páginas, estilos y demostraciones."
   haut: "Volver arriba"
 
-  mentions_corps: "## Editor\n\nEste sitio presenta RYFLOW, un proyecto concebido por Maxime Nathan Lestage. Su código, incluido el del sitio, puede leerse en [GitHub](https://github.com/maxlestage/RYFLOW).\n\n## Alojamiento\n\nEl sitio es una exportación estática alojada en GitHub Pages: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, Estados Unidos.\n\n## Propiedad intelectual\n\n© 2026 Maxime Nathan Lestage. Todos los derechos reservados. Las fuentes Anybody, Instrument Sans y Martian Mono están bajo la licencia SIL Open Font. Los nombres y marcas citados (Apple, iOS, Android, Rust, GitHub...) pertenecen a sus propietarios.\n\n## Contacto\n\nPara cualquier pregunta, abre una incidencia en [el repositorio del proyecto](https://github.com/maxlestage/RYFLOW/issues)."
-  confidentialite_corps: "## Lo que este sitio no hace\n\nSin publicidad, sin rastreadores, sin medición de audiencia, sin cookies, sin formularios. Las fuentes, los scripts y los estilos vienen todos de este sitio.\n\n## Lo que queda en tu dispositivo\n\nPara funcionar sin conexión, el sitio guarda en tu dispositivo una copia de las páginas abiertas y de los archivos que las muestran. Lo que escribes en el Studio se queda en la página y desaparece al cerrarla. Para borrarlo todo, elimina los datos de este sitio en los ajustes de tu navegador.\n\n## El alojamiento\n\nEl sitio está alojado en GitHub Pages. Como todo proveedor, GitHub recibe la dirección IP de los visitantes y puede guardarla en sus registros: consulta [su declaración de privacidad](https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement).\n\n## Tus derechos\n\nEl autor de este sitio no recibe ningún dato sobre ti. Para cualquier pregunta, abre una incidencia en [el repositorio del proyecto](https://github.com/maxlestage/RYFLOW/issues)."
+  mentions_corps: "## Editor\n\nEste sitio presenta RYFLOW, un proyecto concebido por Maxime Nathan Lestage.\n\n## Alojamiento\n\nEl sitio es una exportación estática alojada en GitHub Pages: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, Estados Unidos.\n\n## Licencia\n\nRYFLOW está bajo licencia privada. © 2026 Maxime Nathan Lestage, todos los derechos reservados. Nada de lo que compone RYFLOW o este sitio (código, textos, imágenes, nombre) puede copiarse, modificarse, distribuirse ni reutilizarse sin el permiso escrito de su autor.\n\n## Fuentes y marcas\n\nLas fuentes Anybody, Instrument Sans y Martian Mono están bajo la licencia SIL Open Font. Los nombres y marcas citados (Apple, iOS, Android, Rust, GitHub...) pertenecen a sus propietarios."
+  confidentialite_corps: "## Lo que este sitio no hace\n\nSin publicidad, sin rastreadores, sin medición de audiencia, sin cookies, sin formularios. Las fuentes, los scripts y los estilos vienen todos de este sitio.\n\n## Lo que queda en tu dispositivo\n\nPara funcionar sin conexión, el sitio guarda en tu dispositivo una copia de las páginas abiertas y de los archivos que las muestran. Lo que escribes en el Studio se queda en la página y desaparece al cerrarla. Para borrarlo todo, elimina los datos de este sitio en los ajustes de tu navegador.\n\n## El alojamiento\n\nEl sitio está alojado en GitHub Pages. Como todo proveedor, GitHub recibe la dirección IP de los visitantes y puede guardarla en sus registros.\n\n## Tus derechos\n\nEl autor de este sitio no recibe ningún dato sobre ti."
   perdu_titre: "Esta página tomó otra corriente."
   perdu_texte: "No existe, o ya no."
   perdu_bouton: "Volver al inicio"

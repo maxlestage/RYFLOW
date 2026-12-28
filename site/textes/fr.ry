@@ -18,7 +18,6 @@ textes = {
   accroche: "Un langage. Un framework. Trois plateformes. Un seul atelier."
   chapeau: "RYFLOW part d'un projet vide et va jusqu'à l'application distribuée. Vous l'écrivez en RYTHME ou vous la dessinez : c'est le même projet."
   essayer: "Essayer le Studio"
-  depot: "Suivre sur GitHub"
   defiler: "Faites défiler"
 
   # Métamorphose
@@ -195,7 +194,7 @@ textes = {
 
   # Fin
   fin_titre: "Construisez au-delà des limites."
-  fin_texte: "Le dépôt est ouvert. Suivez les premières lignes, posez une question, proposez une idée."
+  fin_texte: "RYFLOW est en conception. Touchez au Studio, réglez le verre, puis lisez comment tout doit s'assembler."
   fin_technique: "Lire le détail technique"
 
   # Page technique
@@ -277,14 +276,10 @@ textes = {
   pied_tests: "Tests"
   pied_deps: "Dépendances"
   pied_decisions: "Décisions"
-  pied_code: "Code source"
-  pied_code_site: "Code de ce site"
-  pied_questions: "Questions et idées"
-  pied_flux: "Flux des nouveautés"
   pied_langage: "Le langage RYTHME"
   pied_framework: "Le framework FACILE"
-  pied_auteur: "Le profil GitHub"
   pied_plan: "Plan du site"
+  pied_licence: ["Licence privée" "licence"]
   installer: "Installer ce site"
   installer_texte: "Il s'ouvre comme une application, même hors connexion."
   installer_etapes: [
@@ -294,13 +289,13 @@ textes = {
   ]
   mentions: "Mentions légales"
   confidentialite: "Confidentialité"
-  droits: "Tous droits réservés."
+  droits: "Licence privée, tous droits réservés."
   fait_avec: "Site écrit en RYTHME avec FACILE : pages, styles et démonstrations."
   haut: "Revenir en haut"
 
   # Pages simples
-  mentions_corps: "## Éditeur\n\nCe site présente RYFLOW, un projet conçu par Maxime Nathan Lestage. Son code, celui du site compris, peut être lu sur [GitHub](https://github.com/maxlestage/RYFLOW).\n\n## Hébergement\n\nLe site est un export statique hébergé sur GitHub Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.\n\n## Propriété intellectuelle\n\n© 2026 Maxime Nathan Lestage. Tous droits réservés. Les polices Anybody, Instrument Sans et Martian Mono sont sous licence SIL Open Font. Les noms et marques cités (Apple, iOS, Android, Rust, GitHub...) appartiennent à leurs propriétaires.\n\n## Contact\n\nPour toute question, ouvrez une discussion sur [le dépôt du projet](https://github.com/maxlestage/RYFLOW/issues)."
-  confidentialite_corps: "## Ce que ce site ne fait pas\n\nPas de publicité, pas de traceur, pas de mesure d'audience, pas de cookie, pas de formulaire. Les polices, les scripts et les styles viennent tous de ce site.\n\n## Ce qui reste sur votre appareil\n\nPour marcher sans connexion, le site garde sur votre appareil une copie des pages ouvertes et des fichiers qui les affichent. Ce que vous écrivez dans le Studio reste dans la page et disparaît quand vous la fermez. Pour tout effacer, supprimez les données de ce site dans les réglages de votre navigateur.\n\n## L'hébergeur\n\nLe site est hébergé par GitHub Pages. Comme tout hébergeur, GitHub reçoit l'adresse IP des visiteurs et peut la garder dans ses journaux : voir [sa politique de confidentialité](https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement).\n\n## Vos droits\n\nL'auteur de ce site ne reçoit aucune donnée sur vous. Pour toute question, ouvrez une demande sur [le dépôt du projet](https://github.com/maxlestage/RYFLOW/issues)."
+  mentions_corps: "## Éditeur\n\nCe site présente RYFLOW, un projet conçu par Maxime Nathan Lestage.\n\n## Hébergement\n\nLe site est un export statique hébergé sur GitHub Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.\n\n## Licence\n\nRYFLOW est sous licence privée. © 2026 Maxime Nathan Lestage, tous droits réservés. Rien de ce qui compose RYFLOW ou ce site (code, textes, images, nom) ne peut être copié, modifié, distribué ou réutilisé sans l'accord écrit de son auteur.\n\n## Polices et marques\n\nLes polices Anybody, Instrument Sans et Martian Mono sont sous licence SIL Open Font. Les noms et marques cités (Apple, iOS, Android, Rust, GitHub...) appartiennent à leurs propriétaires."
+  confidentialite_corps: "## Ce que ce site ne fait pas\n\nPas de publicité, pas de traceur, pas de mesure d'audience, pas de cookie, pas de formulaire. Les polices, les scripts et les styles viennent tous de ce site.\n\n## Ce qui reste sur votre appareil\n\nPour marcher sans connexion, le site garde sur votre appareil une copie des pages ouvertes et des fichiers qui les affichent. Ce que vous écrivez dans le Studio reste dans la page et disparaît quand vous la fermez. Pour tout effacer, supprimez les données de ce site dans les réglages de votre navigateur.\n\n## L'hébergeur\n\nLe site est hébergé par GitHub Pages. Comme tout hébergeur, GitHub reçoit l'adresse IP des visiteurs et peut la garder dans ses journaux.\n\n## Vos droits\n\nL'auteur de ce site ne reçoit aucune donnée sur vous."
   perdu_titre: "Cette page a pris un autre courant."
   perdu_texte: "Elle n'existe pas, ou plus."
   perdu_bouton: "Retour à l'accueil"

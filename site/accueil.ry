@@ -19,7 +19,7 @@ fn _ouverture(t) = section({class: "ouverture"} [
     p({class: "chapeau"} t.chapeau)
     div({class: "actions"} [
       a({class: "bouton plein" href: "#studio"} t.essayer)
-      a({class: "bouton discret" href: cadre.depot rel: "noopener"} [icones.github t.depot])
+      a({class: "bouton discret" href: langues.lien(t.code "/technique")} t.fin_technique)
     ])
   ])
   raw("<svg class=\"courants courants-haut\" viewBox=\"0 0 400 420\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path class=\"c-web\" d=\"M200 0C200 200 66 180 66 420\"/><path class=\"c-ios\" d=\"M200 0v420\"/><path class=\"c-android\" d=\"M200 0c0 200 134 180 134 420\"/><path class=\"f f-web\" d=\"M200 0C200 200 66 180 66 420\"/><path class=\"f f-ios\" d=\"M200 0v420\"/><path class=\"f f-android\" d=\"M200 0c0 200 134 180 134 420\"/></svg>")
@@ -156,7 +156,7 @@ fn _fin(t) = section({class: "fin"} [
     h2(cadre.mots(t.fin_titre))
     p({class: "monte"} t.fin_texte)
     div({class: "actions monte"} [
-      a({class: "bouton plein" href: cadre.depot rel: "noopener"} [icones.github t.depot])
+      a({class: "bouton plein" href: "#studio"} t.essayer)
       a({class: "bouton discret" href: langues.lien(t.code "/technique")} t.fin_technique)
     ])
   ])
