@@ -20,6 +20,14 @@ fn column(options enfants) = _contenant("column" options enfants)
 ## Des composants côte à côte. Options : gap, padding, align.
 fn row(options enfants) = _contenant("row" options enfants)
 
+## Des composants en colonnes égales : autant que la largeur en permet, chacune
+## d'au moins `min`. Options : min (160 sans rien dire), gap, padding.
+fn grid(options enfants) = _contenant("grid" options enfants)
+
+## Des composants sur une seule ligne, que l'on fait glisser du doigt ou avec
+## les flèches du clavier. `etiquette` dit ce qu'ils sont à qui ne les voit pas.
+fn scroll(etiquette enfants) = _contenant("scroll" {label: etiquette} enfants)
+
 ## Un panneau de verre. Options : material, blur, opacity, radius,
 ## reflection, refraction, dynamic_light, shadow, gap, padding.
 fn glass_card(options enfants) = _contenant("glass_card" options enfants)
@@ -34,6 +42,10 @@ fn heading(texte) = _feuille("heading" {text: texte})
 ## Un paragraphe.
 fn paragraph(texte) = _feuille("paragraph" {text: texte})
 
+## Un mot mis en valeur, comme un état ou un nombre. `sens` : accent, success,
+## warning, danger. La couleur ne suffit pas : le texte doit tout dire.
+fn badge(texte sens = ()) = _feuille("badge" (if sens == () then {text: texte} else {text: texte tone: sens}))
+
 ## Un bouton ; `"quiet"` pour une action secondaire, plus discrète.
 fn button(etiquette look = ()) = _feuille("button" (if look == () then {label: etiquette} else {label: etiquette look: look}))
 
@@ -43,6 +55,10 @@ fn link(etiquette adresse look = ()) = _feuille("link" (if look == () then {labe
 
 ## Une image et ce qu'elle montre ; `""` pour une image décorative.
 fn image(source description) = _feuille("image" {source: source description: description})
+
+## La même image, coupée à ces proportions : "1:1", "4:3", "3:4", "3:2", "2:3",
+## "16:9" ou "9:16". Sa place est prise avant qu'elle arrive : rien ne saute.
+fn ratio(image proportions) = _regle(image "ratio" proportions)
 
 ## Un champ de saisie, et ce qu'il contient.
 fn field(etiquette valeur = ()) = _feuille("field" (if valeur == () then {label: etiquette} else {label: etiquette value: valeur}))

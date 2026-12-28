@@ -8,6 +8,10 @@ pub enum Kind {
     Column,
     /// Des composants côte à côte, qui passent à la ligne s'il le faut.
     Row,
+    /// Des composants en colonnes égales, autant que la largeur en permet.
+    Grid,
+    /// Des composants sur une ligne, que l'on fait glisser du doigt.
+    Scroll,
     /// Un panneau de verre, avec son repli opaque.
     GlassCard,
     /// Les écrans principaux, en bas de l'application.
@@ -16,6 +20,8 @@ pub enum Kind {
     Heading,
     /// Un paragraphe.
     Paragraph,
+    /// Un mot mis en valeur : un état, un nombre.
+    Badge,
     /// Un bouton.
     Button,
     /// Un lien.
@@ -115,17 +121,24 @@ const DISABLED: PropSpec = after("disabled", Shape::Bool);
 /// Ce que contient un champ ; un texte sur une ligne sans rien dire.
 const FIELDS: &[&str] = &["number", "date", "time", "email", "password", "phone", "url", "search", "long", "code"];
 const NOTE: Shape = Shape::Text { max: 500, empty: true };
+/// Ce qu'un badge veut dire ; rien de particulier sans rien dire.
+const TONES: &[&str] = &["accent", "success", "warning", "danger"];
+/// Les proportions d'une image : la place est prise avant qu'elle arrive.
+const RATIOS: &[&str] = &["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"];
 const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "vibrant", "adaptive", "solid"];
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 15] = [
+    pub const ALL: [Kind; 18] = [
         Kind::Column,
         Kind::Row,
+        Kind::Grid,
+        Kind::Scroll,
         Kind::GlassCard,
         Kind::TabBar,
         Kind::Heading,
         Kind::Paragraph,
+        Kind::Badge,
         Kind::Button,
         Kind::Link,
         Kind::Image,
@@ -145,6 +158,14 @@ impl Kind {
         match self {
             Kind::Column => KindSpec { name: "column", props: &[GAP, PADDING, ALIGN], events: &[], children: true },
             Kind::Row => KindSpec { name: "row", props: &[GAP, PADDING, ALIGN], events: &[], children: true },
+            Kind::Grid => KindSpec {
+                name: "grid",
+                props: const { &[optional("min", Shape::Number(40.0, 1000.0)), GAP, PADDING] },
+                events: &[],
+                children: true,
+            },
+            // Une zone qui glisse se parcourt au clavier : elle a donc un nom.
+            Kind::Scroll => KindSpec { name: "scroll", props: const { &[needed("label", LABEL)] }, events: &[], children: true },
             Kind::GlassCard => KindSpec {
                 name: "glass_card",
                 props: const {
@@ -167,12 +188,19 @@ impl Kind {
             Kind::TabBar => KindSpec { name: "tab_bar", props: &[], events: &[], children: true },
             Kind::Heading => leaf("heading", const { &[needed("text", LABEL)] }, &[]),
             Kind::Paragraph => leaf("paragraph", const { &[needed("text", Shape::Text { max: 10_000, empty: true })] }, &[]),
+            Kind::Badge => leaf("badge", const { &[needed("text", LABEL), optional("tone", Shape::Choice(TONES))] }, &[]),
             Kind::Button => leaf("button", const { &[needed("label", LABEL), LOOK, DISABLED] }, &["press"]),
             Kind::Link => leaf("link", const { &[needed("label", LABEL), needed("to", Shape::Address), LOOK] }, &[]),
             // Une description vide est permise : elle dit que l'image est décorative.
             Kind::Image => leaf(
                 "image",
-                const { &[needed("source", Shape::Address), needed("description", Shape::Text { max: 500, empty: true })] },
+                const {
+                    &[
+                        needed("source", Shape::Address),
+                        needed("description", Shape::Text { max: 500, empty: true }),
+                        after("ratio", Shape::Choice(RATIOS)),
+                    ]
+                },
                 &[],
             ),
             Kind::Field => leaf(

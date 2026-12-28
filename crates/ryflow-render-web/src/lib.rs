@@ -123,7 +123,8 @@ fn colors(style: &Style) -> String {
         let t = p.text;
         // Un reflet blanc sous un texte clair le rendrait illisible : il reste faible.
         let shine = if t.contrast(Color { red: 255, green: 255, blue: 255 }) > 4.5 { ".5" } else { ".1" };
-        let (fault, night) = if shine == ".5" { ("#a3123a", 0) } else { ("#ffb3c1", 1) };
+        let (fault, night) =
+            if shine == ".5" { ("#a3123a;--reussi:#0b5d33;--alerte:#7a4300", 0) } else { ("#ffb3c1;--reussi:#8fe3b0;--alerte:#ffcf8a", 1) };
         let [one, two, three] = p.tints();
         let tints = if colorful { format!(";--teinte-1:{one};--teinte-2:{two};--teinte-3:{three}") } else { String::new() };
         format!(
@@ -179,6 +180,11 @@ impl Writer<'_> {
             _ if behind => self.behind(n, &more),
             Kind::Column => self.container("r-column", n, &more),
             Kind::Row => self.container("r-row", n, &more),
+            Kind::Grid => self.container("r-grid", n, &more),
+            Kind::Scroll => {
+                let label = format!(" role=\"group\" aria-label=\"{}\" tabindex=\"0\"{more}", text("label"));
+                self.container("r-scroll", n, &label);
+            }
             Kind::GlassCard => self.container("r-glass", n, &more),
             Kind::TabBar => {
                 self.put(&format!("<nav class=\"r-tabs\"{more}>"));
@@ -193,6 +199,7 @@ impl Writer<'_> {
                 self.put(&format!("<{tag}{focus}{more}>{}</{tag}>", text("text")));
             }
             Kind::Paragraph => self.put(&format!("<p{more}>{}</p>", text("text"))),
+            Kind::Badge => self.put(&format!("<span class=\"r-badge\"{more}>{}</span>", text("text"))),
             Kind::Button => self.put(&format!("<button type=\"button\"{more}{}>{}</button>", disabled(n), text("label"))),
             Kind::Link => {
                 let inside = self.screens && n.text("to").starts_with('/');
@@ -295,6 +302,7 @@ impl Writer<'_> {
     fn behind(&mut self, n: &Node, more: &str) {
         let class = match n.kind {
             Kind::Row => "r-row",
+            Kind::Grid => "r-grid",
             Kind::GlassCard => "r-glass",
             _ => "r-column",
         };
@@ -353,12 +361,12 @@ fn attributes(n: &Node) -> String {
     if let Some(id) = &n.id {
         let _ = write!(out, " id=\"{}\"", escape(id));
     }
-    for name in ["align", "material", "shadow", "look"] {
+    for name in ["align", "material", "shadow", "look", "tone", "ratio"] {
         if n.props.contains_key(name) {
             let _ = write!(out, " data-{name}=\"{}\"", escape(n.text(name)));
         }
     }
-    let style: Vec<String> = ["gap", "padding", "radius", "blur", "opacity", "reflection", "refraction", "dynamic_light"]
+    let style: Vec<String> = ["min", "gap", "padding", "radius", "blur", "opacity", "reflection", "refraction", "dynamic_light"]
         .iter()
         .filter_map(|name| match n.props.get(*name)? {
             Value::Bool(on) => Some(format!("--{name}:{}", u8::from(*on))),

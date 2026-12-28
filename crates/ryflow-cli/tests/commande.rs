@@ -260,6 +260,28 @@ fn view(etat) = ui.column({} [
 }
 
 #[test]
+fn la_mise_en_page_se_dessine_pareil() -> Outcome {
+    let project = project("mise_en_page")?;
+    fs::write(
+        project.join("src/app.ry"),
+        r#"use ryflow/ui
+fn init() = {n: 1}
+fn act(etat _action _valeur) = etat
+fn view(etat) = ui.column({} [
+  ui.badge("Neuf <b>") ui.badge("{etat.n}" "warning")
+  ui.grid({min: 120 gap: 8} [ui.glass_card({padding: 8} [ui.heading("Un")]) ui.paragraph("Deux")])
+  ui.scroll("Photos \"d'été\"" [ui.image("https://exemple.fr/a.png" "La mer") |> ui.ratio("3:4") ui.button("Suite") |> ui.on_press("suite") |> ui.named("suite")])
+])
+"#,
+    )?;
+    same_page(&project)?;
+    let html = fs::read_to_string(project.join("build/web/index.html"))?;
+    assert!(html.contains("data-tone=\"warning\"") && html.contains("data-ratio=\"3:4\""), "{html}");
+    assert!(html.contains("role=\"group\" aria-label=\"Photos &quot;d&#39;été&quot;\" tabindex=\"0\""), "{html}");
+    Ok(())
+}
+
+#[test]
 fn les_choix_et_les_fenetres_se_dessinent_pareil() -> Outcome {
     let project = project("fenetre")?;
     fs::write(

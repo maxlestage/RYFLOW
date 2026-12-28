@@ -194,12 +194,15 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | Fonction | Options ou arguments | Événement |
 | --- | --- | --- |
 | `column`, `row` | `gap` et `padding` (0 à 400), `align` (start, center, end, stretch) | |
+| `grid` | `min`, la largeur d'une colonne au moins (40 à 1000, 160 sans rien dire), `gap`, `padding` | |
+| `scroll` | étiquette, des composants sur une ligne, que l'on fait glisser | |
 | `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200), `reflection`, `refraction`, `dynamic_light` (`true` ou `false`), `shadow` (none, soft, deep) | |
 | `tab_bar` | des liens : les écrans principaux, en bas ; une par écran, dans le premier composant | |
 | `heading`, `paragraph` | texte | |
+| `badge` | texte, et son sens au choix : accent, success, warning, danger | |
 | `button` | étiquette, `"quiet"` au choix ; `disabled` | `on_press` |
 | `link` | étiquette, adresse ; `"main"` ou `"quiet"` au choix, pour la forme d'un bouton | |
-| `image` | fichier, description | |
+| `image` | fichier, description ; `ratio` | |
 | `field` | étiquette, contenu au choix ; `kind`, `hint`, `error`, `disabled` | `on_change`, `on_submit` |
 | `toggle` | étiquette, `true` ou `false` ; `disabled` | `on_change` |
 | `choice` | étiquette, réponses (`"fr"` ou `["fr" "Français"]`), la réponse choisie ou `""` ; `disabled` | `on_change` |
@@ -218,6 +221,17 @@ ui.field("Âge" etat.age) |> ui.kind("number") |> ui.error(etat.faute) |> ui.on_
 `kind` choisit le clavier du téléphone et ce que le navigateur propose : `number`, `date`, `time`, `email`, `password`, `phone`, `url`, `search`, `long` pour plusieurs lignes, ou `code`, sans majuscules ni corrections automatiques. `act` reçoit toujours un texte : `"2.5"` (la virgule devient un point), `"2026-12-31"`, `"18:30"`. Le clavier des nombres d'un iPhone n'a pas de signe moins : pour un nombre négatif, laissez un champ ordinaire.
 
 `hint` explique, `error` dit ce qui ne va pas à la place de `hint`, et un lecteur d'écran lit l'un et l'autre. `disabled` éteint un bouton, un champ, un interrupteur ou un choix.
+
+### La mise en page
+
+```rythme
+ui.grid({min: 140 gap: 12} [ui.glass_card({} [..]) ui.glass_card({} [..])])
+ui.scroll("Photos" [ui.image("assets/mer.webp" "La mer") |> ui.ratio("3:4") ..])
+```
+
+- `grid` met autant de colonnes égales que la largeur en permet, chacune d'au moins `min` : deux sur un téléphone, davantage sur un ordinateur, une seule si `min` ne tient pas deux fois. Il n'y a pas de taille d'écran à prévoir.
+- `scroll` est le seul composant qui dépasse de l'écran : lui seul glisse, la page jamais. Il se parcourt aussi au clavier, d'où son étiquette.
+- `ui.ratio` coupe une image à 1:1, 4:3, 3:4, 3:2, 2:3, 16:9 ou 9:16, et prend sa place avant qu'elle arrive.
 
 ### Une fenêtre
 

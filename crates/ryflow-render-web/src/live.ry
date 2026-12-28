@@ -34,7 +34,7 @@ end
 fn _nombre(valeur) = if valeur == true then 1 else if valeur == false then 0 else valeur
 
 fn _style(props) = do
-  reglages = ["gap" "padding" "radius" "blur" "opacity" "reflection" "refraction" "dynamic_light"]
+  reglages = ["min" "gap" "padding" "radius" "blur" "opacity" "reflection" "refraction" "dynamic_light"]
     |> filter(fn(nom) = contains(props nom))
     |> map(fn(nom) = "--{nom}:{_nombre(props[nom])}")
   if reglages == [] then () else join(reglages ";")
@@ -46,6 +46,8 @@ fn _attributs(vue) = {
   "data-material": unwrap_or(get(vue.props "material") ())
   "data-shadow": unwrap_or(get(vue.props "shadow") ())
   "data-look": unwrap_or(get(vue.props "look") ())
+  "data-tone": unwrap_or(get(vue.props "tone") ())
+  "data-ratio": unwrap_or(get(vue.props "ratio") ())
   style: _style(vue.props)
 }
 
@@ -88,10 +90,16 @@ fn _composant(vue vu) = do
   match vue.kind
     "column" -> _contenant("r-column" vue vu)
     "row" -> _contenant("r-row" vue vu)
+    "grid" -> _contenant("r-grid" vue vu)
+    "scroll" -> do
+      [enfants apres] = _enfants(vue vu)
+      [h("div" {class: "r-scroll" role: "group" "aria-label": _texte(p.label) tabindex: "0" .._attributs(vue)} enfants) apres]
+    end
     "glass_card" -> _contenant("r-glass" vue vu)
     "tab_bar" -> [h("nav" {class: "r-tabs" .._attributs(vue)} vue.children |> map(fn(lien) = _lien(lien vu))) vu]
     "heading" -> [(if vu.titre then h("h2" _attributs(vue) [_texte(p.text)]) else h("h1" {tabindex: "-1" .._attributs(vue)} [_texte(p.text)])) {..vu titre: true}]
     "paragraph" -> [h("p" _attributs(vue) [_texte(p.text)]) vu]
+    "badge" -> [h("span" {class: "r-badge" .._attributs(vue)} [_texte(p.text)]) vu]
     "button" -> [h("button" {type: "button" .._attributs(vue) "data-retour": _retour(vue vu) disabled: _eteint(vue) on_click: _quand(vue "press" _message)} [_texte(p.label)]) vu]
     "link" -> [_lien(vue vu) vu]
     "image" -> [h("img" {src: _adresse(p.source) alt: _texte(p.description) .._attributs(vue)} []) vu]

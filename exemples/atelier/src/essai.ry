@@ -32,7 +32,7 @@ print(\"{_marque}\" + to_json(\{etat: inspect(_apres) ecran: _ecran vue: view(_a
 
 # Ce que chaque composant doit avoir pour se dessiner.
 _besoins = {
-  column: [] row: [] glass_card: [] list: [] tab_bar: [] dialog: ["title"] heading: ["text"] paragraph: ["text"] button: ["label"]
+  column: [] row: [] grid: [] scroll: ["label"] glass_card: [] list: [] tab_bar: [] dialog: ["title"] heading: ["text"] paragraph: ["text"] badge: ["text"] button: ["label"]
   link: ["label" "to"] image: ["source" "description"] field: ["label"] toggle: ["label" "on"] choice: ["label" "options" "value"] progress: ["label"]
 }
 
