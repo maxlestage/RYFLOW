@@ -110,6 +110,28 @@ fn policy(servers: &[String]) -> String {
     )
 }
 
+/// Les couleurs d'un dessin qui suivent le thème.
+const INKS: [(&str, &str); 6] = [
+    ("text", "var(--encre)"),
+    ("soft", "var(--doux)"),
+    ("accent", "var(--accent)"),
+    ("success", "var(--reussi)"),
+    ("warning", "var(--alerte)"),
+    ("danger", "var(--faute)"),
+];
+
+/// Un nombre d'un dessin, au centième.
+fn round(value: &Value) -> f64 {
+    (value.as_number().unwrap_or_default() * 100.0).round() / 100.0 + 0.0
+}
+
+/// Les points d'une forme, comme SVG les écrit.
+fn corners(points: &Value) -> String {
+    let Value::List(all) = points else { return String::new() };
+    let pairs = all.iter().filter_map(|p| if let Value::List(xy) = p { Some(xy) } else { None });
+    pairs.map(|xy| xy.iter().map(|n| round(n).to_string()).collect::<Vec<_>>().join(",")).collect::<Vec<_>>().join(" ")
+}
+
 /// Les formes du fond. Elles restent en place : c'est l'écran qui glisse dessus.
 const BACKDROP: &str = "body::before{content:\"\";position:fixed;z-index:-1;inset:0 0 auto;height:100lvh;pointer-events:none;background:radial-gradient(circle max(8rem,18vmax) at 4% 16%,var(--teinte-1) 99%,transparent),radial-gradient(circle max(10rem,24vmax) at 100% 48%,var(--teinte-2) 99%,transparent),radial-gradient(circle max(9rem,20vmax) at 16% 88%,var(--teinte-3) 99%,transparent)}\n@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){body::before{content:none}}\n";
 
@@ -275,6 +297,7 @@ impl Writer<'_> {
                 self.put("</ul></figure>");
             }
             Kind::Table => self.table(n, &more),
+            Kind::Drawing => self.drawing(n, &more),
             Kind::Menu => {
                 let name = self.name(n);
                 self.put(&format!(
@@ -353,6 +376,43 @@ impl Writer<'_> {
             }
             self.put("</div></fieldset>");
         }
+    }
+
+    /// Un dessin, en SVG : net à toutes les tailles.
+    fn drawing(&mut self, n: &Node, more: &str) {
+        let side = |name| round(&n.number(name).unwrap_or_default().into());
+        self.put(&format!(
+            "<svg class=\"r-drawing\" viewBox=\"0 0 {} {}\" role=\"img\" aria-label=\"{}\"{more}>",
+            side("width"),
+            side("height"),
+            escape(n.text("description"))
+        ));
+        let Some(Value::List(shapes)) = n.props.get("shapes") else { return self.put("</svg>") };
+        for shape in shapes {
+            let Value::List(parts) = shape else { continue };
+            let [Value::Text(kind), rest @ .., color] = &parts[..] else { continue };
+            let color = color.as_text().map_or("", |name| INKS.iter().find(|(ink, _)| *ink == name).map_or(name, |(_, css)| css));
+            self.put(&match (kind.as_str(), rest) {
+                ("disc", [x, y, r]) => {
+                    format!("<circle cx=\"{}\" cy=\"{}\" r=\"{}\" style=\"fill:{color}\"></circle>", round(x), round(y), round(r))
+                }
+                ("box", [x, y, w, h]) => format!(
+                    "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" style=\"fill:{color}\"></rect>",
+                    round(x),
+                    round(y),
+                    round(w),
+                    round(h)
+                ),
+                ("stroke", [points, width]) => format!(
+                    "<polyline points=\"{}\" stroke-width=\"{}\" style=\"stroke:{color}\"></polyline>",
+                    corners(points),
+                    round(width)
+                ),
+                ("polygon", [points]) => format!("<polygon points=\"{}\" style=\"fill:{color}\"></polygon>", corners(points)),
+                _ => continue,
+            });
+        }
+        self.put("</svg>");
     }
 
     /// Un tableau, qui glisse sur le côté quand il est plus large que l'écran.

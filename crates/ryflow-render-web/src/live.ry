@@ -131,6 +131,7 @@ fn _composant(vue vu) = do
     "menu" -> _menu(vue {..vu champs: vu.champs + 1})
     "chart" -> [_barres(vue) vu]
     "table" -> [_tableau(vue) vu]
+    "drawing" -> [_dessin(vue) vu]
     "progress" -> [_progres(vue) vu]
     "list" -> do
       [enfants apres] = _enfants(vue vu)
@@ -226,6 +227,31 @@ fn _barres(vue) = do
     h("ul" {role: "list"} points |> map(fn([nom n]) = h("li" {style: "--part:{part(n)}"} [h("span" {} [_texte(nom)]) h("i" {} []) h("b" {} ["{_chiffre(n)}"])])))
   ])
 end
+
+# Au centième, comme RYFLOW l'écrit.
+fn _centieme(nombre) = _chiffre(round(nombre * 100) / 100)
+
+fn _points(points) = points |> map(fn([x y]) = "{_centieme(x)},{_centieme(y)}") |> join(" ")
+
+fn _couleur(nom) = match nom
+  "text" -> "var(--encre)"
+  "soft" -> "var(--doux)"
+  "accent" -> "var(--accent)"
+  "success" -> "var(--reussi)"
+  "warning" -> "var(--alerte)"
+  "danger" -> "var(--faute)"
+  _ -> if _trouve(nom "^#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]$") then nom else "none"
+end
+
+fn _forme(forme) = match forme
+  ["disc" x y r c] -> h("circle" {cx: _centieme(x) cy: _centieme(y) r: _centieme(r) style: "fill:{_couleur(c)}"} [])
+  ["box" x y l a c] -> h("rect" {x: _centieme(x) y: _centieme(y) width: _centieme(l) height: _centieme(a) style: "fill:{_couleur(c)}"} [])
+  ["stroke" points large c] -> h("polyline" {points: _points(points) "stroke-width": _centieme(large) style: "stroke:{_couleur(c)}"} [])
+  ["polygon" points c] -> h("polygon" {points: _points(points) style: "fill:{_couleur(c)}"} [])
+  _ -> ""
+end
+
+fn _dessin(vue) = h("svg" {class: "r-drawing" viewBox: "0 0 {_centieme(vue.props.width)} {_centieme(vue.props.height)}" role: "img" "aria-label": _texte(vue.props.description) .._attributs(vue)} vue.props.shapes |> map(_forme))
 
 fn _tableau(vue) = do
   [noms ..lignes] = vue.props.rows

@@ -264,7 +264,7 @@ fn la_mise_en_page_se_dessine_pareil() -> Outcome {
     let project = project("mise_en_page")?;
     fs::write(
         project.join("src/app.ry"),
-        r#"use ryflow/ui
+        r##"use ryflow/ui
 fn init() = {n: 1}
 fn act(etat _action _valeur) = etat
 fn view(etat) = ui.column({} [
@@ -272,12 +272,13 @@ fn view(etat) = ui.column({} [
   ui.slider("Volume" 5.0 0 10) |> ui.on_change("volume") ui.slider("Zoom" 1.5 -1 2) |> ui.step(0.5) |> ui.disabled() ui.progress("Fini" 1.0)
   ui.chart("Semaine <1>" [["Lun" 3] ["Mar" 16.0] ["Mer" 0] ["Jeu" 5.5]]) ui.chart("Rien" [["a" 0]])
   ui.video("https://exemple.fr/a.mp4?a=1&b=2" "La \"mer\"") |> ui.poster("assets/a.webp") |> ui.ratio("16:9") |> ui.named("film") ui.video("assets/a.mp4" "Deux") ui.audio("Vagues <1>" "assets/a.m4a")
+  ui.drawing("Un \"soleil\"" 200 120.5 [ui.disc(100 60.126 -0.0 "#ffaa00") ui.disc(-0.001 1 2) ui.box(0 0 10 1000000 "soft") ui.stroke([[0 0] [1.005 -2.5]]) ui.stroke([[0 0] [9 9]] "danger" 0.333) ui.polygon([[0 0] [5 0] [2.5 4]] "success")]) ui.drawing("Rien" 1 1 [])
   ui.table("Notes <1>" [["Nom" "Point" "&"] ["Léa <b>" 12.0 "x"] ["Tom" -0.5 "\"y\""] [3 1000000 ""]]) ui.table("Vide" [["Seule"]]) |> ui.named("vide")
   ui.menu("Plus <1>" ["Copier" ["non" "Jeter \"tout\""]] "quiet") |> ui.on_change("plus") ui.menu("Rien" ["a"]) |> ui.named("rien") |> ui.disabled()
   ui.grid({min: 120 gap: 8} [ui.glass_card({padding: 8} [ui.heading("Un")]) ui.paragraph("Deux")])
   ui.scroll("Photos \"d'été\"" [ui.image("https://exemple.fr/a.png" "La mer") |> ui.ratio("3:4") ui.button("Suite") |> ui.on_press("suite") |> ui.named("suite")])
 ])
-"#,
+"##,
     )?;
     same_page(&project)?;
     let html = fs::read_to_string(project.join("build/web/index.html"))?;

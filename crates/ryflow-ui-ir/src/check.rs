@@ -118,6 +118,45 @@ fn points(all: &[Value]) -> Result<(), String> {
     Ok(())
 }
 
+/// Les couleurs d'un dessin qui suivent le thème.
+const INKS: &[&str] = &["text", "soft", "accent", "success", "warning", "danger"];
+
+/// Des formes, dans l'ordre où elles se recouvrent.
+fn shapes(all: &[Value]) -> Result<(), String> {
+    if all.len() > 2000 {
+        return Err("au plus 2000 formes".to_string());
+    }
+    let place = |v: &Value| v.as_number().is_some_and(|n| n.abs() <= 1e6);
+    let size = |v: &Value| v.as_number().is_some_and(|n| (0.0..=1e6).contains(&n));
+    let ink = |v: &Value| {
+        let hex = |t: &str| t.len() == 7 && t.starts_with('#') && t[1..].chars().all(|c| c.is_ascii_hexdigit());
+        v.as_text().is_some_and(|t| INKS.contains(&t) || hex(t))
+    };
+    let points = |v: &Value| {
+        let two = |p: &Value| matches!(p, Value::List(xy) if xy.len() == 2 && xy.iter().all(place));
+        matches!(v, Value::List(all) if (2..=5000).contains(&all.len()) && all.iter().all(two))
+    };
+    for shape in all {
+        let good = match shape {
+            Value::List(parts) => match &parts[..] {
+                [Value::Text(kind), x, y, radius, color] if kind == "disc" => place(x) && place(y) && size(radius) && ink(color),
+                [Value::Text(kind), x, y, width, height, color] if kind == "box" => {
+                    place(x) && place(y) && size(width) && size(height) && ink(color)
+                }
+                [Value::Text(kind), all, width, color] if kind == "stroke" => points(all) && size(width) && ink(color),
+                [Value::Text(kind), all, color] if kind == "polygon" => points(all) && ink(color),
+                _ => false,
+            },
+            _ => false,
+        };
+        if !good {
+            let said: String = shape.to_rythme().chars().take(80).collect();
+            return Err(format!("des formes faites avec ui.disc, ui.box, ui.stroke ou ui.polygon, et non {said}"));
+        }
+    }
+    Ok(())
+}
+
 /// Un tableau : des lignes de même longueur, sous des colonnes qui ont un nom.
 fn rows(all: &[Value]) -> Result<(), String> {
     let Some(Value::List(names)) = all.first().filter(|_| all.len() <= 501) else {
@@ -236,6 +275,8 @@ impl Checker {
             (Shape::Answers, _) => Some("une liste de réponses, comme [[\"fr\" \"Français\"] [\"en\" \"English\"]]".to_string()),
             (Shape::Points, Value::List(all)) => points(all).err(),
             (Shape::Points, _) => Some("une liste de nombres, comme [[\"Lundi\" 12] [\"Mardi\" 8]]".to_string()),
+            (Shape::Shapes, Value::List(all)) => shapes(all).err(),
+            (Shape::Shapes, _) => Some("une liste de formes, comme [ui.disc(50 50 20)]".to_string()),
             (Shape::Rows, Value::List(all)) => rows(all).err(),
             (Shape::Rows, _) => Some("une liste de lignes, comme [[\"Équipe\" \"Points\"] [\"Rouge\" 12]]".to_string()),
             (Shape::Choice(words), Value::Text(t)) if words.contains(&t.as_str()) => None,

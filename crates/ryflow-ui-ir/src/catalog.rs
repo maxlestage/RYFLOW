@@ -44,6 +44,8 @@ pub enum Kind {
     Video,
     /// Un son, que l'on lance soi-même.
     Audio,
+    /// Un dessin fait de formes.
+    Drawing,
     /// Des textes et des nombres en lignes et en colonnes.
     Table,
     /// Un bouton qui ouvre des actions.
@@ -77,6 +79,8 @@ pub enum Shape {
     Answers,
     /// Des nombres et leur nom : `[["Lundi", 12], …]`.
     Points,
+    /// Des formes : `["disc", 10, 10, 5, "accent"]`, `["polygon", [[0, 0], …], "#ff8800"]`…
+    Shapes,
     /// Des lignes de même longueur, de textes et de nombres ; la première nomme les colonnes.
     Rows,
 }
@@ -146,7 +150,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 24] = [
+    pub const ALL: [Kind; 25] = [
         Kind::Column,
         Kind::Row,
         Kind::Grid,
@@ -161,6 +165,7 @@ impl Kind {
         Kind::Image,
         Kind::Video,
         Kind::Audio,
+        Kind::Drawing,
         Kind::Field,
         Kind::Toggle,
         Kind::Choice,
@@ -239,6 +244,18 @@ impl Kind {
                 &[],
             ),
             Kind::Audio => leaf("audio", const { &[needed("label", LABEL), needed("source", Shape::Address)] }, &[]),
+            Kind::Drawing => leaf(
+                "drawing",
+                const {
+                    &[
+                        needed("description", LABEL),
+                        needed("width", Shape::Number(1.0, 10_000.0)),
+                        needed("height", Shape::Number(1.0, 10_000.0)),
+                        needed("shapes", Shape::Shapes),
+                    ]
+                },
+                &[],
+            ),
             Kind::Field => leaf(
                 "field",
                 const {

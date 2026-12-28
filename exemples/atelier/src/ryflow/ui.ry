@@ -113,6 +113,23 @@ fn poster(video image) = _regle(video "poster" image)
 ## Un son, que l'on lance soi-même, sous son nom.
 fn audio(etiquette source) = _feuille("audio" {label: etiquette source: source})
 
+## Un dessin, de cette largeur et de cette hauteur, qui prend toute la place :
+## `x` va vers la droite et `y` vers le bas. Sa description est lue à voix haute.
+fn drawing(description largeur hauteur formes) = _feuille("drawing" {description: description width: largeur height: hauteur shapes: formes})
+
+## Un rond autour de `x` et `y`. Une couleur est "text", "soft", "accent",
+## "success", "warning", "danger", qui suivent le thème, ou "#ff8800".
+fn disc(x y rayon couleur = "accent") = ["disc" x y rayon couleur]
+
+## Un rectangle, depuis son coin en haut à gauche.
+fn box(x y largeur hauteur couleur = "accent") = ["box" x y largeur hauteur couleur]
+
+## Un trait qui passe par ces points, `[[0 0] [10 20] ..]`.
+fn stroke(points couleur = "text" epaisseur = 2) = ["stroke" points epaisseur couleur]
+
+## Une forme pleine dont ces points sont les coins.
+fn polygon(points couleur = "accent") = ["polygon" points couleur]
+
 ## Des textes et des nombres en lignes : `[["Équipe" "Points"] ["Rouge" 12]]`.
 ## La première ligne nomme les colonnes, et la première colonne nomme les lignes.
 fn table(etiquette lignes) = _feuille("table" {label: etiquette rows: lignes})

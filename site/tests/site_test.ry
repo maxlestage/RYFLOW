@@ -74,7 +74,7 @@ end
 test "les composants annoncés sont ceux de la bibliothèque, tous et eux seuls"
   vrais = captures_all(accueil.biblio "_(?:contenant|feuille)\\(\"([a-z_]+)\"") |> map(fn(c) = c[1])
   assert_eq(sort(flatten(accueil.composants)) sort(vrais))
-  assert_eq(len(vrais) 24)
+  assert_eq(len(vrais) 25)
   for code in langues.codes do assert_eq(len(langues.textes(code).ui_groupes) len(accueil.composants))
 end
 

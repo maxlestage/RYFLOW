@@ -149,3 +149,6 @@ input[type=range][type=range][type=range]{appearance:none;-webkit-appearance:non
 .r-table thead th{color:var(--doux);font-size:.875rem}
 .r-table tbody tr:last-child>*{border-bottom:0}
 .r-table .r-nombre{font-variant-numeric:tabular-nums;text-align:end;white-space:nowrap}
+.r-drawing{display:block;width:100%;height:auto;max-height:80svh}
+.r-drawing polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+@media (forced-colors:active){.r-drawing{forced-color-adjust:none}}

@@ -238,6 +238,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `chart` | étiquette, `[["Lundi" 12] ["Mardi" 8]]` : des nombres positifs, en barres | |
 | `video` | adresse, description, puis au choix `ui.poster` et `ui.ratio` ; elle ne part jamais seule | |
 | `audio` | étiquette, adresse ; en MP3, que tous les appareils lisent | |
+| `drawing` | description, largeur, hauteur, des formes : `ui.disc`, `ui.box`, `ui.stroke`, `ui.polygon` | |
 | `table` | étiquette, `[["Équipe" "Points"] ["Rouge" 12]]` : la première ligne nomme les colonnes ; plus large que l'écran, il glisse seul sur le côté | |
 | `menu` | étiquette, des actions (`"Copier"` ou `["copier" "Copier"]`) ; `"quiet"`, `disabled` ; `act` reçoit celle que l'on a touchée | `on_change` |
 | `list` | des composants, séparés par un trait | |
@@ -265,6 +266,18 @@ ui.scroll("Photos" [ui.image("assets/mer.webp" "La mer") |> ui.ratio("3:4") ..])
 - `grid` met autant de colonnes égales que la largeur en permet, chacune d'au moins `min` : deux sur un téléphone, davantage sur un ordinateur, une seule si `min` ne tient pas deux fois. Il n'y a pas de taille d'écran à prévoir.
 - `scroll` est le seul composant qui dépasse de l'écran : lui seul glisse, la page jamais. Il se parcourt aussi au clavier, d'où son étiquette.
 - `ui.ratio` coupe une image à 1:1, 4:3, 3:4, 3:2, 2:3, 16:9 ou 9:16, et prend sa place avant qu'elle arrive.
+
+### Un dessin
+
+```rythme
+ui.drawing("Un soleil sur la mer" 200 120 [
+  ui.disc(100 60 30 "#ffaa00")
+  ui.box(0 80 200 40)
+  ui.stroke([[0 80] [50 74] [100 80]] "text" 3)
+])
+```
+
+`x` va vers la droite et `y` vers le bas, dans la largeur et la hauteur que l'on donne ; le dessin prend ensuite toute la place, net à toutes les tailles. Les couleurs `text`, `soft`, `accent`, `success`, `warning` et `danger` suivent le thème, clair ou sombre ; une autre s'écrit `"#ff8800"`. Une forme recouvre celles d'avant.
 
 ### Une fenêtre
 
