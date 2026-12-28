@@ -109,21 +109,33 @@ fn wait_for(port: u16, expected: &str) -> bool {
     })
 }
 
-/// La page, lue jusqu'à la fin ou jusqu'à ce que le serveur se taise.
+/// La page, lue jusqu'à la fin.
 fn ask(port: u16) -> std::io::Result<String> {
     send(port, "GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
 }
 
 fn send(port: u16, request: &str) -> std::io::Result<String> {
     let mut stream = TcpStream::connect(("127.0.0.1", port))?;
-    stream.set_read_timeout(Some(Duration::from_millis(300)))?;
+    // Large : une machine chargée peut se taire un moment au milieu d'une page.
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
     stream.write_all(request.as_bytes())?;
     let mut page = Vec::new();
     let mut part = [0; 4096];
-    while let Ok(n @ 1..) = stream.read(&mut part) {
-        page.extend_from_slice(&part[..n]);
+    while !is_whole(&page) {
+        match stream.read(&mut part)? {
+            0 => break,
+            n => page.extend_from_slice(&part[..n]),
+        }
     }
     Ok(String::from_utf8_lossy(&page).into_owned())
+}
+
+/// La réponse a-t-elle tout le contenu qu'elle annonce ?
+fn is_whole(page: &[u8]) -> bool {
+    let Some(end) = page.windows(4).position(|w| w == b"\r\n\r\n") else { return false };
+    let head = String::from_utf8_lossy(&page[..end]).to_ascii_lowercase();
+    let length = head.lines().find_map(|l| l.strip_prefix("content-length:")?.trim().parse::<usize>().ok());
+    length.is_some_and(|n| page.len() >= end + 4 + n)
 }
 
 #[test]
@@ -402,7 +414,8 @@ fn dev_lance_aussi_le_serveur() -> Outcome {
     let ended = dev.wait()?;
     assert!(first && second && still, "le serveur : {first} {second} {still}");
     assert!(foreign.starts_with("HTTP/1.1 403"), "{foreign}");
-    assert!(reload && ended.success(), "la page se recharge, et tout s'arrête");
+    assert!(reload, "la page se recharge : {page}");
+    assert!(ended.success(), "tout s'arrête : {ended}");
     let (ok, said) = ryflow(&project, &["build"])?;
     assert!(ok && !fs::read_to_string(project.join("build/server/app.ry"))?.contains("_ryflow_dev"), "{said}");
     assert!(!project.join("build/server/web/_ryflow/dev.js").exists());
