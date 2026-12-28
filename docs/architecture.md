@@ -363,6 +363,12 @@ Aucun style ne sait déformer dans Safari ce qui est derrière un panneau. RYFLO
 - Dans une rangée qui glisse, la courbure s'efface pendant un geste rapide et revient à l'arrêt.
 - Seul le fond se courbe. Un verre dans un autre ou dans une fenêtre garde le verre des styles, comme un appareil sans WebGL 2 ou qui demande moins de transparence ou plus de contraste.
 
+### Au toucher
+
+`toucher.js` accompagne toute application qui réagit : la pastille d'un choix ou des onglets coule de l'ancienne place à la nouvelle, au doigt comme au clavier. Boutons et interrupteurs s'enfoncent, en CSS. Rien de cela ne bouge si l'appareil demande moins d'animations.
+
+### Sans verre
+
 Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de transparence ou plus de contraste, ou si le navigateur ne sait pas flouter, le panneau est opaque.
 
 ## Les problèmes d'une interface

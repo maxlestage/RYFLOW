@@ -52,7 +52,7 @@ input:not([type=checkbox],[type=radio]),select,textarea{width:100%;min-height:44
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.r-tabs{background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.r-tabs.r-tabs{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
 .r-tabs a{display:grid;place-items:center;min-width:0;min-height:44px;padding:.4rem 1.2rem;border-radius:calc(var(--coin)*1px - 5px);color:inherit;font-weight:600;line-height:1.2;text-align:center;text-decoration:none}
-.r-tabs a[aria-current]{background:var(--accent);color:var(--sur-accent)}
+.r-tabs a{position:relative}.r-tabs a[aria-current]{color:var(--sur-accent)}
 main:has(.r-tabs){padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:no-preference){[data-neuf]>:not(.r-tabs,.r-nav,.r-voile){animation:r-entre .35s cubic-bezier(.2,.8,.3,1) both}}
 @keyframes r-entre{from{opacity:0;translate:0 .75rem}}
@@ -61,7 +61,7 @@ main:has(.r-tabs){padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
 .r-choice>div{display:flex;flex-wrap:wrap;gap:.2rem;padding:.25rem;border:1px solid var(--doux);border-radius:calc(var(--coin)*.8px);background:var(--surface)}
 .r-choice label{position:relative;flex:1 1 auto;width:auto;min-width:0;min-height:44px;place-items:center;padding:.4rem .9rem;border-radius:calc(var(--coin)*.8px - 4px);text-align:center;line-height:1.2;cursor:pointer;transition:background .2s,color .2s}
 .r-choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.r-choice label:has(:checked){background:var(--accent);color:var(--sur-accent)}
+.r-choice>div{isolation:isolate}.r-choice label:has(:checked)::after,.r-tabs a[aria-current]::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:var(--accent)}.r-choice label:has(:checked){color:var(--sur-accent)}
 .r-choice label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
 @media (forced-colors:active){.r-choice label:has(:checked){outline:3px solid Highlight}}
 .r-progress{display:grid;gap:.35rem;width:100%;font-weight:600}
@@ -217,4 +217,4 @@ a[data-look][data-icon]:not([data-compact]){display:flex;align-items:center;just
 .r-collection b{font-weight:600;line-height:1.3}.r-collection span{color:var(--doux);font-size:.9rem;line-height:1.35}
 .r-collection img{display:block;width:calc(100% + .9rem);max-width:none;aspect-ratio:4/3;margin:-.45rem -.45rem .35rem;border-radius:calc(var(--coin)*.75px - .3rem);object-fit:cover}
 .r-toggle input:active::before{width:1.8rem}.r-toggle input:checked:active::before{margin-left:1rem}
-@media (prefers-reduced-motion:no-preference){button:not(.r-dehors),a[data-look],:is(.r-tabs,.r-nav) a,.r-choice label{-webkit-tap-highlight-color:transparent;transition:scale .4s cubic-bezier(.3,1.9,.5,1),background .2s,color .2s}:is(button:not(.r-dehors),a[data-look],:is(.r-tabs,.r-nav) a,.r-choice label):active{scale:.96;transition-duration:.09s,.2s,.2s}[data-compact]:is(button,a):active{scale:.88}}
+@media (prefers-reduced-motion:no-preference){button:not(.r-dehors),a[data-look],.r-nav a{transition:scale .4s cubic-bezier(.3,1.9,.5,1)}:is(button:not(.r-dehors),a[data-look],.r-nav a):active{scale:.96;transition-duration:.09s}[data-compact]:is(button,a):active{scale:.88}:is(button,a[data-look],.r-nav a,.r-tabs a,.r-choice label){-webkit-tap-highlight-color:transparent}:is(.r-tabs a,.r-choice label)::after{transition:scale .4s cubic-bezier(.3,1.9,.5,1)}:is(.r-tabs a,.r-choice label):active::after{scale:.93;transition-duration:.09s}:is(.r-tabs a:not([aria-current]),.r-choice label:not(:has(:checked))):active{color:var(--accent)}}

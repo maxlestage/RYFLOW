@@ -202,8 +202,8 @@ pub struct Files {
 
 /// Où le script de FACILE envoie toutes ses requêtes, et ce que RYFLOW y ajoute.
 const REQUEST: &str = "const r = await fetch(url, init);";
-/// Safari ne montre un bouton enfoncé que si la page écoute le doigt.
-const TOUCH: &str = "\ndocument.addEventListener(\"touchstart\", () => {}, { passive: true });\n";
+/// Ce que le doigt fait bouger.
+const TOUCH: &str = include_str!("toucher.js");
 const DEVICE: &str = include_str!("appareil.js");
 
 /// Ce qui courbe le fond sous le verre, et ce qui montre qu'une application s'en sert.
