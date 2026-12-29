@@ -25,7 +25,8 @@ jobs:
     timeout-minutes: 60
     concurrency:
       group: mobile-${{ matrix.cible }}${{ matrix.api }}-${{ github.ref }}
-      cancel-in-progress: true
+      # Un Mac se fait attendre longtemps : un essai iOS commencé va jusqu'au bout.
+      cancel-in-progress: ${{ matrix.cible == 'android' }}
     steps:
       - uses: actions/checkout@v7
 
