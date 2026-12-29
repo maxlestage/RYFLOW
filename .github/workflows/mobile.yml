@@ -19,10 +19,12 @@ jobs:
         include:
           - { cible: android, machine: ubuntu-latest, api: 36 }
           - { cible: android, machine: ubuntu-latest, api: 35 }
+          # GitHub manque parfois d'un genre de Mac : on essaie sur les deux.
           - { cible: ios, machine: macos-26 }
+          - { cible: ios, machine: macos-26-intel, api: intel }
     name: ${{ matrix.cible }} ${{ matrix.api }}
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 60
+    timeout-minutes: ${{ matrix.api == 'intel' && 100 || 60 }}
     concurrency:
       group: mobile-${{ matrix.cible }}${{ matrix.api }}-${{ github.ref }}
       # Un Mac se fait attendre longtemps : un essai iOS commencé va jusqu'au bout.
@@ -145,7 +147,7 @@ jobs:
 
       - name: Essayer dans un simulateur d'iPhone
         if: matrix.cible == 'ios'
-        timeout-minutes: 20
+        timeout-minutes: ${{ matrix.api == 'intel' && 35 || 20 }}
         run: |
           mkdir -p captures
           bash essais/ios.sh maj/appareil/build/livrables/*-simulateur.app captures maj
