@@ -269,3 +269,56 @@ document.addEventListener("touchstart", () => {}, { passive: true });
     e.stopImmediatePropagation();
   }, true);
 }
+
+// Un écran arrive dans un sens : il grandit depuis ce que l'on a touché, recule
+// quand on revient, et glisse du côté de l'onglet choisi. Il ne sort jamais des marges.
+{
+  let pile = [location.href], touche = null, cote = 0, montre = false, dernier = null;
+  const regler = (neuf, place, taille, clair = 0) => {
+    neuf.style.setProperty("--de-place", place);
+    neuf.style.setProperty("--de-taille", taille);
+    neuf.style.setProperty("--de-clair", clair);
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button, a[href]"), onglets = b && b.closest(".r-tabs");
+    [touche, cote, montre] = [null, 0, false];
+    if (!b) return;
+    const r = b.getBoundingClientRect(), actuel = onglets && onglets.querySelector("[aria-current]");
+    if (r.width) touche = { x: r.left + r.width / 2, y: r.top + r.height / 2, heure: performance.now() };
+    if (actuel) cote = Math.sign([...onglets.children].indexOf(b) - [...onglets.children].indexOf(actuel));
+  }, true);
+  // Safari a déjà fait glisser la page sous le doigt : il n'y a rien à ajouter,
+  // que l'écran soit dessiné avant que cet écouteur l'apprenne, ou après.
+  window.addEventListener("popstate", (e) => {
+    montre = !!e.hasUAVisualTransition;
+    if (montre && dernier && performance.now() - dernier.heure < 100) {
+      regler(dernier.neuf, "0 0", 1, 1);
+      montre = false;
+    }
+  }, true);
+  new MutationObserver((tout) => {
+    const neuf = tout.flatMap((m) => [...m.addedNodes]).find((n) => n.nodeType === 1 && n.matches("[data-neuf]"));
+    if (!neuf) return;
+    const ici = location.href, revient = pile[pile.length - 2] === ici;
+    if (revient) pile.pop();
+    else if (pile[pile.length - 1] !== ici) pile = [...pile.slice(-49), ici];
+    const t = touche && performance.now() - touche.heure < 1500 ? touche : null;
+    dernier = { neuf, heure: performance.now() };
+    if (montre) regler(neuf, "0 0", 1, 1);
+    else if (cote && t) regler(neuf, cote * 1.1 + "rem 0", 1);
+    else if (revient) regler(neuf, "0 0", 1.03);
+    else if (t) regler(neuf, "0 0", 0.92);
+    [touche, cote, montre] = [null, 0, false];
+    // Tous les blocs grandissent autour du même point, comme une seule page. Le point
+    // passe par leur place de départ : posé sur eux, il ferait sauter un bouton que l'on presse.
+    const taille = parseFloat(neuf.style.getPropertyValue("--de-taille") || 1);
+    if (taille === 1) return;
+    const x = revient ? innerWidth / 2 : t.x, y = revient ? innerHeight / 2 : t.y;
+    const places = [...neuf.children].map((e) => [e, e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight / 2]);
+    const { left, top } = neuf.getBoundingClientRect();
+    for (const [e, cx, cy] of places) {
+      const ecarts = [x - left - cx + neuf.offsetLeft, y - top - cy + neuf.offsetTop];
+      e.style.setProperty("--de-place", ecarts.map((n) => ((1 - taille) * n).toFixed(1) + "px").join(" "));
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+}

@@ -55,7 +55,7 @@ input:not([type=checkbox],[type=radio]),select,textarea{width:100%;min-height:44
 .r-tabs a{position:relative}.r-tabs a[aria-current]{color:var(--sur-accent)}
 main:has(.r-tabs){padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:no-preference){[data-neuf]>:not(.r-tabs,.r-nav,.r-voile){animation:r-entre .35s cubic-bezier(.2,.8,.3,1) both}}
-@keyframes r-entre{from{opacity:0;translate:0 .75rem}}
+@keyframes r-entre{from{opacity:var(--de-clair,0);translate:var(--de-place,0 .75rem);scale:var(--de-taille,1)}}
 .r-choice{min-width:0;width:100%;margin:0;padding:0;border:0}
 .r-choice legend{padding:0;margin-bottom:.35rem;font-weight:600}
 .r-choice>div{display:flex;flex-wrap:wrap;gap:.2rem;padding:.25rem;border:1px solid var(--doux);border-radius:calc(var(--coin)*.8px);background:var(--surface)}

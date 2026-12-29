@@ -365,7 +365,7 @@ Aucun style ne sait déformer dans Safari ce qui est derrière un panneau. RYFLO
 
 ### Au toucher
 
-`toucher.js` accompagne toute application qui réagit : la pastille d'un choix ou des onglets coule de l'ancienne place à la nouvelle, au doigt comme au clavier. On peut aussi glisser le doigt sur les onglets ou les réponses : la pastille suit, et la case sous le doigt est choisie quand on le lève. Un interrupteur se tire de la même façon, et le bouton d'un réglage grossit tant qu'on le tient. Une fenêtre, un menu ou une bulle sort du bouton que l'on a touché, comme une goutte qui s'étire, et y rentre en se fermant : c'est une copie muette du panneau qui bouge, retirée aussitôt après. Boutons et interrupteurs s'enfoncent, en CSS. Rien de cela ne bouge si l'appareil demande moins d'animations.
+`toucher.js` accompagne toute application qui réagit : la pastille d'un choix ou des onglets coule de l'ancienne place à la nouvelle, au doigt comme au clavier. On peut aussi glisser le doigt sur les onglets ou les réponses : la pastille suit, et la case sous le doigt est choisie quand on le lève. Un interrupteur se tire de la même façon, et le bouton d'un réglage grossit tant qu'on le tient. Une fenêtre, un menu ou une bulle sort du bouton que l'on a touché, comme une goutte qui s'étire, et y rentre en se fermant : c'est une copie muette du panneau qui bouge, retirée aussitôt après. Un écran grandit depuis ce que l'on a touché, recule quand on revient, et glisse du côté de l'onglet choisi ; il ne sort jamais des marges, et rien ne s'ajoute au retour que Safari anime déjà. Boutons et interrupteurs s'enfoncent, en CSS. Rien de cela ne bouge si l'appareil demande moins d'animations.
 
 ### Sans verre
 
