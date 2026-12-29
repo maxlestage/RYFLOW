@@ -11,13 +11,16 @@ if (window.parent === window && location.hash.startsWith("#/app/")) {
   try {
     nom = JSON.parse(lire(paquet))[0] || nom;
   } catch {}
-  const tete = document.head, icone = new URL("assets/icone.png", location.href).href, base = location.href.split("#")[0];
+  // Une icône à son initiale, pour la reconnaître sur l'écran d'accueil ; sans lettre, celle de RYFLOW.
+  const lettre = (nom.normalize("NFD").match(/[a-z0-9]/i) || [""])[0].toLowerCase();
+  const tete = document.head, icone = lettre ? new URL(`icones/${lettre}.png`, document.currentScript.src).href : new URL("assets/icone.png", location.href).href, base = location.href.split("#")[0];
   const poser = (balise, quoi) => tete.append(Object.assign(document.createElement(balise), quoi));
   document.title = nom;
   // iOS garde l'adresse de la page quand elle n'a pas de manifeste ; Android en veut un, à son nom.
-  for (const e of tete.querySelectorAll("link[rel=manifest],link[rel=apple-touch-icon],meta[name^=apple-mobile]")) e.remove();
+  for (const e of tete.querySelectorAll("link[rel=manifest],link[rel=apple-touch-icon],link[rel=icon],meta[name^=apple-mobile]")) e.remove();
   for (const [name, content] of [["apple-mobile-web-app-capable", "yes"], ["mobile-web-app-capable", "yes"], ["apple-mobile-web-app-title", nom], ["apple-mobile-web-app-status-bar-style", "default"]]) poser("meta", { name, content });
   poser("link", { rel: "apple-touch-icon", href: icone });
+  poser("link", { rel: "icon", href: icone });
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   if (!ios) poser("link", { rel: "manifest", href: "data:application/manifest+json," + encodeURIComponent(JSON.stringify({ id: base + "?" + encodeURIComponent(nom), name: nom, short_name: nom.slice(0, 12), start_url: base + `#/app/${theme}/${paquet}`, scope: base, display: "standalone", icons: [{ src: icone, sizes: "512x512", type: "image/png", purpose: "any" }] })) });
   // Son thème, calculé par l'éditeur du Studio, puis gardé pour s'ouvrir sans réseau.
@@ -54,9 +57,14 @@ if (window.parent === window && location.hash.startsWith("#/app/")) {
     };
     const texte = document.createElement("p"), rangee = document.createElement("div");
     rangee.style.cssText = "display:flex;gap:.6rem;flex-wrap:wrap";
-    texte.textContent = proposer ? `${nom}` : ios ? `${MOTS[0]}, ${MOTS[1]}` : MOTS[4];
+    const dessin = Object.assign(document.createElement("img"), { src: icone, alt: "", width: 48, height: 48 });
+    dessin.style.cssText = "width:48px;height:48px;border-radius:11px;flex:none";
+    texte.style.cssText = "margin:0;display:flex;gap:.8rem;align-items:center";
+    const mots = document.createElement("span");
+    mots.textContent = proposer ? `${nom}` : ios ? `${MOTS[0]}, ${MOTS[1]}` : MOTS[4];
     if (proposer) rangee.append(bouton(MOTS[2], true, async () => (await proposer.prompt(), b.remove())));
     rangee.append(bouton(MOTS[3], false, () => b.remove()));
+    texte.append(dessin, mots);
     b.replaceChildren(texte, rangee);
   }
   if (!installee) addEventListener("DOMContentLoaded", dire);

@@ -133,6 +133,13 @@ for code in ["fr" "en" "es"] do
   placer_studio(code)
 end
 
+# Les icônes des applications installées depuis le Studio : une par initiale.
+for icone in exige(find_files("{_studio}/icones" "*.png") "les icônes") do
+  cible = "{sortie}/studio/icones/{split_path(icone)[-1]}"
+  preparer(cible)
+  exige(copy_file(icone cible) cible)
+end
+
 for nom in ["studio.css" "studio.js" "langues.js" "local.js" "apercu.js"] do ecrire("studio/{nom}" exige(read_file("{_studio}/{nom}") nom))
 exige(copy_file("target/wasm32-unknown-unknown/release/ryflow_studio_web.wasm" "{sortie}/studio/editeur.wasm") "l'éditeur : cargo build --release --target wasm32-unknown-unknown -p ryflow-studio-web")
 
