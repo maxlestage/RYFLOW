@@ -1,7 +1,7 @@
 // Dans l'aperçu du Studio : dit quel composant est touché, et où l'on peut en poser un.
 {
   const studio = window.parent, dire = (quoi) => studio.postMessage({ ryflow: true, ...quoi }, "*");
-  let essai = false, vise = "", glisse = null;
+  let essai = false, vise = "", glisse = null, tot = null;
   const cadre = document.createElement("div"), trait = document.createElement("div");
   const bas = "position:fixed;z-index:2147483600;pointer-events:none;display:none;";
   cadre.style.cssText = bas + "border:2px solid #1a56d6;border-radius:6px;box-shadow:0 0 0 1px #fff";
@@ -17,6 +17,14 @@
       if (dite !== faute) dire({ faute: (faute = dite) });
     }).observe(document.querySelector("main"), { childList: true, subtree: true, characterData: true });
     dire({ pret: true });
+    // Les composants ne disent d'où ils viennent qu'une fois l'application vivante :
+    // le dernier toucher d'avant est retenu.
+    const ile = document.querySelector("facile-island:not([data-live])");
+    if (ile) new MutationObserver((_, vu) => (vu.disconnect(), requestAnimationFrame(() => {
+      const e = tot && !essai && !vise && marque(document.elementFromPoint(tot.x, tot.y));
+      tot = null;
+      if (e) (vise = e.dataset.source), montrer(), dire({ choisi: vise });
+    }))).observe(ile, { attributes: true, attributeFilter: ["data-live"] });
   });
 
   // Un interrupteur ou un réglage porte sa marque sur son champ ; on montre toute son étiquette.
@@ -75,6 +83,7 @@
     if (essai || !e.isPrimary) return;
     e.stopImmediatePropagation();
     const m = marque(e.target);
+    if (!m) tot = { x: e.clientX, y: e.clientY };
     glisse = m && { source: m.dataset.source, x: e.clientX, y: e.clientY, id: e.pointerId, lieu: null, tient: e.pointerType === "mouse" };
     // Au doigt, il faut appuyer un instant : sinon, on fait défiler.
     if (glisse && !glisse.tient) glisse.attente = setTimeout(() => glisse && ((glisse.tient = true), (cadre.style.background = "#1a56d633")), 350);
