@@ -1,7 +1,7 @@
 // L'exemple « appareil », dans un vrai Android : chaque capacité, par son hôte natif.
 //   node essais/android.mjs DOSSIER_DES_CAPTURES      (un émulateur ou un téléphone branché, l'application installée)
 import { _android as android } from "playwright-core";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
 const ID = "app.ryflow.appareil", ou = process.argv[2] ?? ".";
@@ -60,7 +60,10 @@ const demande = async (bouton, reponse) => {
   return page.innerText(reponse);
 };
 await page.click("#reussi");
+// Un vrai récepteur donne sa position sans arrêt.
+const satellites = setInterval(() => execFile("adb", ["emu", "geo", "fix", "2.3522", "48.8566"], { timeout: 5000 }, () => {}), 1000);
 dit("se situer", /48\.8\d, 2\.3\d/.test((vu = await demande("#situer", "#dit_locate"))), vu);
+clearInterval(satellites);
 dit("copier", /Copié/.test((vu = await demande("#copier", "#dit_copy"))), vu);
 dit("enregistrer", /Écoutez/.test((vu = await demande("#enregistrer", "#dit_record"))), vu);
 dit("prévenir", /prévu/.test((vu = await demande("#prevenir", "#dit_notify"))), vu);
