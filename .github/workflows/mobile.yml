@@ -17,13 +17,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { cible: android, machine: ubuntu-latest }
+          - { cible: android, machine: ubuntu-latest, api: 36 }
+          - { cible: android, machine: ubuntu-latest, api: 35 }
           - { cible: ios, machine: macos-26 }
-    name: ${{ matrix.cible }}
+    name: ${{ matrix.cible }} ${{ matrix.api }}
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 60
     concurrency:
-      group: mobile-${{ matrix.cible }}-${{ github.ref }}
+      group: mobile-${{ matrix.cible }}${{ matrix.api }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
@@ -97,7 +98,7 @@ jobs:
           # Les deux outils doivent chercher au même endroit.
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          image="system-images;android-36;google_apis;x86_64"
+          image="system-images;android-${{ matrix.api }};google_apis;x86_64"
           (yes || true) | sdkmanager --install emulator "$image" > /dev/null
           echo no | avdmanager create avd --force --name essai --package "$image" --device pixel_7
           emulator -list-avds
@@ -144,7 +145,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: appareil-${{ matrix.cible }}
+          name: appareil-${{ matrix.cible }}${{ matrix.api }}
           path: |
             captures
             exemples/appareil/build/livrables

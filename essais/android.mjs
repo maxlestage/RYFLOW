@@ -101,5 +101,18 @@ await attendre(2500);
 writeFileSync(`${ou}/android-3.png`, await borne("photographier", appareil.screenshot()));
 vu = adb("shell", "dumpsys", "activity", "activities");
 dit("le menu Partager s'ouvre", /ChooserActivity|ResolverActivity|intentresolver/.test(vu), "fermé");
+adb("shell", "input", "keyevent", "KEYCODE_BACK");
+
+// Dix allers-retours de suite : rien ne se fige, et l'écran répond toujours.
+page = await ouvrir();
+let tours = 0;
+for (; tours < 10; tours++) {
+  adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `${ID}:/rappel`);
+  await page.waitForFunction(() => document.querySelector("main").innerText.includes("Vous venez de la notification."), null, { polling: 100, timeout: 15000 });
+  adb("shell", "input", "keyevent", "KEYCODE_BACK");
+  await page.waitForFunction(() => document.querySelector("main").innerText.includes("Vibrer"), null, { polling: 100, timeout: 15000 });
+  console.log(`  aller-retour ${tours + 1}`);
+}
+dit("dix allers-retours", tours === 10, tours);
 console.log(erreurs.length ? `${erreurs.length} échec(s)` : "Android : tout marche");
 process.exit(erreurs.length ? 1 : 0);
