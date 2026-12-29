@@ -438,6 +438,8 @@ Pendant un geste ou un défilement, `toucher.js` mesure le temps entre deux imag
 
 ### Sans verre
 
+Un Android sans carte graphique, comme un émulateur sur un serveur, n'a pas de verre : `verre.js` le voit au nom de son moteur graphique, et rend le panneau opaque. Imiter le verre avec le processeur y bloquait tout le système après quelques changements d'écran.
+
 Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de transparence ou plus de contraste, ou si le navigateur ne sait pas flouter, le panneau est opaque.
 
 ## Les problèmes d'une interface

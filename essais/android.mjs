@@ -46,6 +46,8 @@ let page = await ouvrir();
 const badges = () => page.locator(".r-badge").allInnerTexts();
 let vu = await badges();
 dit("les permissions sont à demander", vu.filter((t) => t === "À demander").length === 3, vu);
+// Sans vraie carte graphique, le verre est opaque : on le dit, pour savoir ce que cet essai couvre.
+console.log("  verre :", await page.evaluate(() => (document.documentElement.dataset.glass === "false" ? "opaque, sans carte graphique" : "dessiné")));
 writeFileSync(`${ou}/android-1.png`, await borne("photographier", appareil.screenshot()));
 
 for (const nom of ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS", "RECORD_AUDIO"]) adb("shell", "pm", "grant", ID, `android.permission.${nom}`);

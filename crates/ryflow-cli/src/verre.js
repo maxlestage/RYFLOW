@@ -65,6 +65,14 @@ void main() {
   cadre.append(toile);
   const gl = toile.getContext("webgl2", { alpha: true, antialias: false, depth: false });
   if (!gl) return;
+  // Un Android sans carte graphique, comme un émulateur, imite le verre avec son processeur : il
+  // chauffe, puis se fige. Le verre y est donc opaque, et cette toile rend sa mémoire.
+  const carte = gl.getExtension("WEBGL_debug_renderer_info"), nom = String(gl.getParameter(carte ? carte.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  if (/Android/.test(navigator.userAgent) && /swiftshader|llvmpipe|softpipe|software/i.test(nom)) {
+    document.documentElement.dataset.glass = "false";
+    const rendre = gl.getExtension("WEBGL_lose_context");
+    return void (rendre && rendre.loseContext());
+  }
 
   let ou, grain = 1, haut = 0, avant = "", fin = 0, tourne = false, verres = [], blocs = new Map(), rangees = new Map(), gonfle = null, perdu = false;
   // Le doigt : où il est, quel verre il touche, et une force qui va vers son but comme un ressort.

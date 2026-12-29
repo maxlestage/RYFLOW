@@ -56,4 +56,4 @@ Sans clé, l'APK publié et l'application iOS se construisent, mais ne s'install
 
 ## Ce qui est essayé
 
-À chaque changement, `exemples/appareil` est construite pour les deux plateformes, puis essayée dans un émulateur Android et un simulateur d'iPhone : permissions, position, son, copie, notification, rappel, lien, retour. Un simulateur ne remplace pas un vrai appareil, surtout pour la vibration, l'appareil photo et la fluidité.
+À chaque changement, `exemples/appareil` est construite pour les deux plateformes, puis essayée dans un émulateur Android et un simulateur d'iPhone : permissions, position, son, copie, notification, rappel, lien, retour. L'émulateur de ces essais n'a pas de carte graphique : le verre y est opaque, et son dessin n'est donc pas essayé sur Android. Un simulateur ne remplace pas un vrai appareil, surtout pour le verre, la vibration, l'appareil photo et la fluidité.
