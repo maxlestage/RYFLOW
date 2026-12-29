@@ -57,11 +57,22 @@ jobs:
           cargo build --release --locked -p ryflow-cli
           for e in exemples/*/; do (cd "$e" && ../../target/release/ryflow build); done
 
-      - name: Les trois navigateurs
+      # Un dépôt de paquets très lent ne se débloque pas en l'attendant : on recommence.
+      - name: Installer les navigateurs
         run: |
           npm install --no-save --prefix essais playwright axe-core
           cd essais
-          npx playwright install --with-deps chromium firefox webkit
+          for tour in 1 2 3; do
+            timeout --kill-after=10 420 npx playwright install --with-deps chromium firefox webkit && exit 0
+            sudo pkill -x apt-get || true
+            sleep 20
+          done
+          exit 1
+
+      - name: Les trois navigateurs
+        timeout-minutes: 12
+        run: |
+          cd essais
           node navigateurs.mjs
           node studio.mjs ../target/release/ryflow
 

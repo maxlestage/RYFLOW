@@ -12,6 +12,11 @@ textes = {
   accueil: "Accueil"
   langues: "Choisir la langue"
   langues_pied: "Langues, en bas de page"
+  menu: "Menu du site"
+  menu_ouvrir: "Ouvrir le menu"
+  menu_fermer: "Fermer le menu"
+  menu_essayer: "À essayer"
+  menu_essais: ["Dessinez une application du bout du doigt" "Écrivez-la, et essayez-la tout de suite" "Réglez huit matières de verre" "Position, son, photo, notifications" "Une application complète, prête à lire"]
   dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Étapes"]]
 
   # Ouverture

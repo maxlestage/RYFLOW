@@ -112,7 +112,7 @@ regles = {
     position: "absolute" z_index: 10 inset: "0 0 auto"
     display: "flex" align_items: "center" justify_content: "space-between" gap: "1rem"
     max_width: "80rem" margin_inline: "auto"
-    padding: "calc(.9rem + env(safe-area-inset-top)) var(--marge) .9rem"
+    padding: "calc(.9rem + env(safe-area-inset-top)) calc(var(--marge) + 56px) .9rem var(--marge)" min_height: "calc(48px + 1.8rem + env(safe-area-inset-top))"
   }
   ".logo": {
     display: "inline-flex" align_items: "center" gap: ".55rem" min_height: "44px" text_decoration: "none"
@@ -133,6 +133,65 @@ regles = {
       "&:hover": {color: "var(--encre)"}
       "&[aria-current]": {color: "var(--encre)" text_decoration: "underline" text_decoration_thickness: "3px" text_decoration_color: "var(--ios-v)" text_underline_offset: ".45em"}
     }
+  }
+
+  "@media (max-width: 22rem)": {".entete .langues": {display: "none"}}
+
+  # --- Le menu ---
+  # Le bouton suit la page ; le menu s'ouvre depuis lui.
+  ".burger": {
+    position: "fixed" z_index: 40 top: "calc(.9rem + env(safe-area-inset-top))" right: "max(var(--marge), calc((100vw - 80rem) / 2 + var(--marge)))"
+    "& a": {
+      position: "relative" display: "block" width: "48px" height: "48px" border_radius: "50%"
+      background: "var(--verre)" border: "1px solid var(--arete)" box_shadow: "0 2px 10px rgb(2 20 26 / .18), inset 0 1px 0 var(--arete)"
+      "-webkit-backdrop-filter": "blur(18px) saturate(1.8)" backdrop_filter: "blur(18px) saturate(1.8)"
+      transition: "scale .35s var(--ressort)"
+      "&:active": {scale: ".9"}
+    }
+    "& i": {position: "absolute" left: "14px" top: "22px" width: "18px" height: "2.500px" border_radius: "2px" background: "var(--encre)" transform_origin: "center"}
+    "& .ouvre i:nth-child(1)": {translate: "0 -6px"}
+    "& .ouvre i:nth-child(3)": {translate: "0 6px" width: "12px"}
+    "& .ferme": {display: "none"}
+    "& .ferme i:nth-child(1)": {rotate: "45deg"}
+    "& .ferme i:nth-child(2)": {display: "none"}
+    "& .ferme i:nth-child(3)": {rotate: "-45deg"}
+  }
+  "html:has(#menu:target)": {
+    overflow: "hidden"
+    "& .burger .ouvre": {display: "none"}
+    "& .burger .ferme": {display: "block"}
+  }
+  ".menu": {
+    position: "fixed" z_index: 30 inset: 0 overflow: "hidden auto" overscroll_behavior: "contain" outline: "none"
+    padding_bottom: "calc(2.500rem + env(safe-area-inset-bottom))"
+    background: "var(--fond)" color: "var(--encre)" visibility: "hidden" opacity: 0 transition: "opacity .22s, visibility .22s"
+    "&:target": {visibility: "visible" opacity: 1}
+    "& .large": {display: "grid" gap: "2rem"}
+    "& h2": {font: "650 .8125rem/1.2 var(--texte)" letter_spacing: 0 color: "var(--doux)" padding_bottom: ".6rem"}
+    "& a": {display: "flex" align_items: "center" min_height: "44px" text_decoration: "none" font: "600 1.0625rem/1.2 var(--texte)" overflow_wrap: "anywhere" "&[aria-current]": {text_decoration: "underline" text_decoration_thickness: "3px" text_decoration_color: "var(--ios-v)" text_underline_offset: ".35em"}}
+    "& ul": {display: "grid" grid_template_columns: "repeat(auto-fill, minmax(min(100%, 8.500rem), 1fr))" column_gap: "1rem"}
+    # Reste en haut, sous la croix : les liens passent derrière.
+    "& .menu-tete": {
+      position: "sticky" z_index: 1 top: 0 margin_bottom: "-1rem" padding: "calc(.9rem + env(safe-area-inset-top)) 60px .75rem 0" background: "var(--fond)"
+      "& a": {min_height: "48px" width: "fit-content" font: "780 1.750rem/1 var(--titre)" font_stretch: "92%"}
+    }
+  }
+  ".menu-essais": {
+    "& ul": {grid_template_columns: "minmax(0, 1fr)" gap: ".5rem"}
+    "& a": {gap: ".9rem" padding: ".65rem .9rem" min_height: "60px" border_radius: "1.200rem" background: "var(--surface)" transition: "scale .35s var(--ressort)" "&:active": {scale: ".97"}}
+    "& svg": {flex: "none" width: "1.600rem" height: "1.600rem"}
+    "& span": {display: "grid" gap: ".15rem" min_width: 0}
+    "& strong": {font_weight: 650}
+    "& small": {color: "var(--doux)" font: "400 .875rem/1.3 var(--texte)"}
+  }
+  ".menu-langues": {
+    "& ul": {display: "flex" flex_wrap: "wrap" gap: ".5rem"}
+    "& a": {padding_inline: "1.100rem" border_radius: "2rem" box_shadow: "inset 0 0 0 1px var(--trait)" "&[aria-current]": {background: "var(--encre)" color: "var(--fond)" text_decoration: "none"}}
+  }
+  "@media (min-width: 48rem)": {
+    ".menu .large": {grid_template_columns: "repeat(3, minmax(0, 1fr))" gap: "2.500rem 3rem"}
+    ".menu .menu-tete, .menu .menu-essais": {grid_column: "1 / -1"}
+    ".menu .menu-essais ul": {grid_template_columns: "repeat(3, minmax(0, 1fr))"}
   }
 
   # --- Le dock ---
@@ -173,7 +232,7 @@ regles = {
     "&.discret": {background: "var(--verre)" box_shadow: "inset 0 0 0 1px var(--trait), inset 0 1px 0 var(--arete)"}
   }
   ".etat": {
-    display: "inline-flex" align_items: "center" gap: ".6rem" color: "var(--doux)" font_weight: 600 font_size: ".9375rem"
+    display: "inline-flex" align_items: "center" gap: ".75rem" color: "var(--doux)" font_weight: 600 font_size: ".9375rem"
     "& i": {width: ".6rem" height: ".6rem" border_radius: "50%" background: "var(--android-v)" animation: "pouls 2.400s ease-out infinite"}
   }
 
@@ -202,13 +261,18 @@ regles = {
   "@keyframes trace-2": {from: {stroke_dashoffset: 60} to: {stroke_dashoffset: 0}}
   "@keyframes dock-monte": {from: {translate: "-50% 7rem"}}
   "@keyframes eclat": {"0%, 55%": {translate: "-70% 0"} "85%, 100%": {translate: "70% 0"}}
-  "@keyframes pouls": {from: {box_shadow: "0 0 0 0 rgb(31 201 139 / .6)"} "70%, to": {box_shadow: "0 0 0 .7rem rgb(31 201 139 / 0)"}}
+  "@keyframes pouls": {from: {box_shadow: "0 0 0 0 rgb(31 201 139 / .6)"} "70%, to": {box_shadow: "0 0 0 .5rem rgb(31 201 139 / 0)"}}
   "@keyframes allume": {"from, to": {opacity: 1}}
   "@keyframes encre-inverse": {"from, to": {color: "var(--fond)"}}
   "@keyframes mot": {from: {opacity: 0 translate: "0 .7em" rotate: "4deg" filter: "blur(6px)"}}
   "@keyframes monte": {from: {opacity: 0 translate: "0 2rem"}}
   "@keyframes glisse": {from: {opacity: 0 translate: "-1rem 0"}}
   "@keyframes eclot": {from: {opacity: 0 scale: ".9" border_radius: "4rem"}}
+
+  "@keyframes menu-ouvre": {from: {clip_path: "circle(0 at calc(100% - 44px) calc(44px + env(safe-area-inset-top)))"} to: {clip_path: "circle(150vmax at calc(100% - 44px) calc(44px + env(safe-area-inset-top)))"}}
+  "@keyframes menu-monte": {from: {opacity: 0 translate: "0 1.500rem"}}
+  "@keyframes trait-haut": {from: {rotate: "0deg" translate: "0 -6px"}}
+  "@keyframes trait-bas": {from: {rotate: "0deg" translate: "0 6px"}}
 
   # Les changements de page, en fondu et en zoom.
   "@keyframes page-sort": {to: {opacity: 0 scale: ".96"}}
@@ -223,6 +287,13 @@ regles = {
 # visiteur accepte le mouvement ; ailleurs, tout est déjà à sa place.
 mouvement = {
   "@media (prefers-reduced-motion: no-preference)": {
+    ".menu:target": {animation: "menu-ouvre .55s var(--sortie)" "& .large > *": {animation: "menu-monte .6s var(--sortie) backwards"}}
+    ".menu .large > :nth-child(2)": {animation_delay: ".06s"}
+    ".menu .large > :nth-child(3)": {animation_delay: ".12s"}
+    ".menu .large > :nth-child(4)": {animation_delay: ".18s"}
+    ".menu .large > :nth-child(n+5)": {animation_delay: ".24s"}
+    ".burger .ferme i:nth-child(1)": {animation: "trait-haut .4s var(--ressort)"}
+    ".burger .ferme i:nth-child(3)": {animation: "trait-bas .4s var(--ressort)"}
     "@supports (animation-timeline: view())": {
       ".m": {animation: "mot linear both" animation_timeline: "view()" animation_range: "entry calc(5% + var(--i) * 5%) entry calc(75% + var(--i) * 12%)"}
       ".monte": {animation: "monte linear both" animation_timeline: "view()" animation_range: "entry 0% entry 90%"}

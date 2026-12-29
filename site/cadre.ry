@@ -18,10 +18,93 @@ fn _langues(t actuel classe) = nav({class: classe "aria-label": if classe == "la
   "aria-label": if classe == "langues" then "{upper(autre.code)}, {autre.nom_langue}" else autre.nom_langue
 } if classe == "langues" then upper(autre.code) else autre.nom_langue)))
 
+## Tout ce que contient le site, en groupes : le menu et le pied le montrent, chacun à sa façon.
+fn _plan(t) = do
+  ici = fn(ancre) = langues.lien(t.code "/") + "#" + ancre
+  tech = fn(ancre) = langues.lien(t.code "/technique") + "#" + ancre
+  vers = fn(chemin) = langues.lien(t.code chemin)
+  {
+    essais: [
+      ["studio" t.pied_vrai_studio vers("/studio/")]
+      ["atelier" t.pied_atelier vers("/atelier/")]
+      ["verre" t.pied_labo vers("/verre/")]
+      ["appareil" t.pied_appareil vers("/appareil/")]
+      ["ui" t.pied_exemple vers("/exemple/")]
+    ]
+    produit: [
+      [t.pied_studio ici("studio")]
+      [t.pied_verre ici("verre")]
+      [t.pied_composants ici("ui")]
+      [t.pied_compilation ici("compilation")]
+      [t.pied_performances ici("performances")]
+      [t.pied_securite ici("securite")]
+      [t.pied_cli ici("cli")]
+      [t.pied_route ici("route")]
+    ]
+    technique: [
+      [t.pied_guide vers("/guide")]
+      [t.pied_extensions vers("/extensions")]
+      [t.pied_couches tech("couches")]
+      [t.pied_crates tech("crates")]
+      [t.pied_exigences tech("exigences")]
+      [t.pied_tests tech("tests")]
+      [t.pied_deps tech("dependances")]
+      [t.pied_decisions tech("decisions")]
+    ]
+    ecosysteme: [
+      [t.pied_langage "https://maxlestage.github.io/Rythme/"]
+      [t.pied_framework "https://maxlestage.github.io/Facile/"]
+    ]
+    projet: [
+      [t.installer "#installer"]
+      [t.pied_licence[0] vers("/mentions") + "#" + t.pied_licence[1]]
+      [t.mentions vers("/mentions")]
+      [t.confidentialite vers("/confidentialite")]
+      [t.pied_plan "/sitemap.xml"]
+    ]
+  }
+end
+
 fn _entete(t actuel) = header({class: "entete"} [
   a({class: "logo" href: langues.lien(t.code "/") "aria-label": "RYFLOW, {t.accueil}"} [icones.marque span("RYFLOW")])
   _langues(t actuel "langues")
 ])
+
+# --- Le menu : ouvert quand l'adresse finit par `#menu`. Toute autre adresse le referme,
+# un lien du menu comme le retour du téléphone, et il marche avant tout script. ---
+
+fn _burger(t) = div({class: "burger"} [
+  a({class: "ouvre" href: "#menu" "aria-label": t.menu_ouvrir} [h("i") h("i") h("i")])
+  a({class: "ferme" href: "#page" "aria-label": t.menu_fermer} [h("i") h("i") h("i")])
+])
+
+fn _groupe(titre liens actuel) = section([
+  h2(titre)
+  ul(liens.map(fn([nom adresse]) = li(a({href: adresse "aria-current": if adresse == actuel then "page" else ()} nom))))
+])
+
+fn _menu(t actuel) = do
+  plan = _plan(t)
+  page = langues.lien(t.code actuel)
+  nav({class: "navigue" "aria-label": t.menu} [
+    _burger(t)
+    div({class: "menu" id: "menu" tabindex: "-1"} div({class: "large"} [
+      div({class: "menu-tete"} a({href: langues.lien(t.code "/") + "#haut" "aria-current": if actuel == "/" then "page" else ()} t.accueil))
+      section({class: "menu-essais"} [
+        h2(t.menu_essayer)
+        ul(plan.essais.enumerate.map(fn([i [icone nom adresse]]) = li(a({href: adresse} [icones.menu(icone) span([strong(nom) small(t.menu_essais[i])])]))))
+      ])
+      _groupe(t.pied_produit plan.produit page)
+      _groupe(t.pied_technique plan.technique page)
+      _groupe(t.pied_projet plan.projet page)
+      _groupe(t.pied_ecosysteme plan.ecosysteme page)
+      section({class: "menu-langues"} [
+        h2(t.pied_langues)
+        ul(langues.toutes.map(fn(autre) = li(a({href: langues.lien(autre.code actuel) hreflang: autre.code lang: autre.code "aria-current": if autre.code == t.code then "true" else ()} autre.nom_langue))))
+      ])
+    ]))
+  ])
+end
 
 fn _dock(t) = nav({class: "dock" "aria-label": t.principal} t.dock.map(fn([cible nom]) = a({class: "dock-{cible}" href: langues.lien(t.code "/") + "#" + cible} [icones.dock(cible) span(nom)])))
 
@@ -31,8 +114,7 @@ fn _colonne(titre liens) = section({class: "colonne monte"} [
 ])
 
 fn _pied(t actuel) = do
-  ici = fn(ancre) = langues.lien(t.code "/") + "#" + ancre
-  tech = fn(ancre) = langues.lien(t.code "/technique") + "#" + ancre
+  plan = _plan(t)
   footer({class: "pied"} [
     raw("<svg class=\"courants courants-pied\" viewBox=\"0 0 400 160\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path class=\"c-web\" d=\"M60 0c0 80 140 60 140 160\"/><path class=\"c-android\" d=\"M340 0c0 80-140 60-140 160\"/><path class=\"c-ios\" d=\"M200 0v160\"/></svg>")
     div({class: "large"} [
@@ -49,42 +131,11 @@ fn _pied(t actuel) = do
         ])
       ])
       div({class: "colonnes"} [
-        _colonne(t.pied_produit [
-          [t.pied_studio ici("studio")]
-          [t.pied_verre ici("verre")]
-          [t.pied_composants ici("ui")]
-          [t.pied_compilation ici("compilation")]
-          [t.pied_performances ici("performances")]
-          [t.pied_securite ici("securite")]
-          [t.pied_exemple ici("exemple")]
-          [t.pied_atelier ici("atelier")]
-          [t.pied_vrai_studio langues.lien(t.code "/studio/")]
-          [t.pied_labo langues.lien(t.code "/verre/")]
-          [t.pied_appareil langues.lien(t.code "/appareil/")]
-          [t.pied_cli ici("cli")]
-          [t.pied_route ici("route")]
-        ])
-        _colonne(t.pied_technique [
-          [t.pied_guide langues.lien(t.code "/guide")]
-          [t.pied_extensions langues.lien(t.code "/extensions")]
-          [t.pied_couches tech("couches")]
-          [t.pied_crates tech("crates")]
-          [t.pied_exigences tech("exigences")]
-          [t.pied_tests tech("tests")]
-          [t.pied_deps tech("dependances")]
-          [t.pied_decisions tech("decisions")]
-        ])
-        _colonne(t.pied_ecosysteme [
-          [t.pied_langage "https://maxlestage.github.io/Rythme/"]
-          [t.pied_framework "https://maxlestage.github.io/Facile/"]
-        ])
-        _colonne(t.pied_projet [
-          [t.installer "#installer"]
-          [t.pied_licence[0] langues.lien(t.code "/mentions") + "#" + t.pied_licence[1]]
-          [t.mentions langues.lien(t.code "/mentions")]
-          [t.confidentialite langues.lien(t.code "/confidentialite")]
-          [t.pied_plan "/sitemap.xml"]
-        ])
+        _colonne(t.pied_produit plan.produit)
+        _colonne(t.menu_essayer plan.essais.map(fn([_ nom adresse]) = [nom adresse]))
+        _colonne(t.pied_technique plan.technique)
+        _colonne(t.pied_projet plan.projet)
+        _colonne(t.pied_ecosysteme plan.ecosysteme)
       ])
       section({class: "versions monte"} [
         h2(t.pied_versions)
@@ -140,6 +191,7 @@ fn page_du_site(langue r contenu) = do
     a({class: "saut" href: "#contenu"} t.aller)
     span({id: "haut"})
     _entete(t r.chemin)
+    _menu(t r.chemin)
     main({id: "contenu"} contenu)
     _pied(t r.chemin)
     _dock(t)

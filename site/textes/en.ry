@@ -11,6 +11,11 @@ textes = {
   accueil: "Home"
   langues: "Choose a language"
   langues_pied: "Languages, page footer"
+  menu: "Site menu"
+  menu_ouvrir: "Open the menu"
+  menu_fermer: "Close the menu"
+  menu_essayer: "Try it"
+  menu_essais: ["Design an app with your fingertip" "Write it, and try it right away" "Tune eight glass materials" "Location, sound, photo, notifications" "A complete app, ready to read"]
   dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Roadmap"]]
 
   etat: "In design, all seven phases open"

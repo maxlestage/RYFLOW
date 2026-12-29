@@ -50,6 +50,19 @@ test "l'accueil montre le code de l'exemple"
   for code in langues.codes do assert(client.get(langues.lien(code "/")).body.contains("supprimer") "{code} : le code de l'exemple")
 end
 
+test "le menu mène à tout le site, comme le pied"
+  for page in pages do
+    corps = client.get(page.adresse).body
+    menu = unwrap(captures(corps "<nav class=\"navigue\"([\\s\\S]*?)</nav>"))[1]
+    pied = unwrap(captures(corps "<footer([\\s\\S]*?)</footer>"))[1]
+    liens = fn(ou) = captures_all(ou "href=\"([^\"]*)\"").map(fn(c) = c[1])
+    oublies = liens(pied) |> filter(fn(l) = l != "#haut" and not contains(liens(menu) l) and l != langues.lien(page.langue "/"))
+    assert_eq([page.adresse oublies] [page.adresse []])
+    for chemin in chemins do assert(any(liens(menu) fn(l) = split(l "#")[0] == langues.lien(page.langue chemin)) "{page.adresse} : le menu oublie {chemin}")
+    assert(corps.contains("href=\"#menu\"") "{page.adresse} : le bouton du menu")
+  end
+end
+
 test "aucune page ne mène à GitHub"
   for page in pages do assert(not client.get(page.adresse).body.contains("github.com") "{page.adresse} : un lien vers GitHub")
 end
