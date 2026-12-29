@@ -92,6 +92,21 @@ fn icon(vue nom) = _regle(vue "icon" nom)
 ## Le même bouton, dont on ne voit que l'icône. L'étiquette est toujours lue à voix haute.
 fn compact(vue seule = true) = _regle(vue "compact" seule)
 
+## Un mouvement : "fade" "rise" "drop" "left" "right" "zoom" ou "flip" amènent le
+## composant, "bounce" et "shake" attirent l'œil, "pulse" "float" et "spin" durent.
+## Rien ne bouge chez qui a demandé moins d'animations à son appareil.
+fn animate(vue mouvement) = _regle(vue "animate" mouvement)
+
+## Combien de secondes attendre avant, et combien il dure.
+fn delay(vue secondes) = _regle(vue "delay" secondes)
+fn duration(vue secondes) = _regle(vue "duration" secondes)
+
+## Quand il commence : "now", ou "view", au passage du composant pendant le défilement.
+fn trigger(vue quand) = _regle(vue "trigger" quand)
+
+## Les mêmes composants, qui arrivent l'un après l'autre.
+fn stagger(enfants mouvement = "rise" ecart = 0.06) = enfants |> enumerate |> map(fn([i vue]) = vue |> animate(mouvement) |> delay(i * ecart))
+
 ## Un texte fait de plusieurs morceaux : des textes, ui.bold, ui.italic, ui.mark,
 ## ui.code et des ui.link. Les espaces entre deux morceaux s'écrivent dans les textes.
 fn rich_text(morceaux) = _contenant("rich_text" {} morceaux |> map(fn(x) = if type_of(x) == "Text" then span(x) else x))

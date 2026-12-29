@@ -1,0 +1,20 @@
+use ryflow/ui
+
+fn init() = {montant: "" personnes: "2" pourboire: 10}
+
+fn act(etat action valeur) = put(etat action valeur)
+
+fn _nombre(texte) = unwrap_or(parse_float(texte) 0)
+
+fn _total(etat) = _nombre(etat.montant) * (1 + etat.pourboire / 100)
+
+fn view(etat) = ui.column({gap: 16} [
+  ui.heading("L'addition")
+  ui.field("Montant" etat.montant) |> ui.kind("number") |> ui.on_change("montant")
+  ui.slider("Pourboire (%)" etat.pourboire 0 30) |> ui.on_change("pourboire")
+  ui.choice("Personnes" ["1" "2" "3" "4" "5"] etat.personnes) |> ui.on_change("personnes")
+  ui.glass_card({material: "liquid"} [
+    ui.heading("Chacun : {round(_total(etat) / _nombre(etat.personnes) 2)}")
+    ui.paragraph("Total : {round(_total(etat) 2)}")
+  ])
+])

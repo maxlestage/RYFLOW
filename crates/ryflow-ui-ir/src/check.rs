@@ -1,3 +1,4 @@
+use crate::catalog::COMMON;
 use crate::{Kind, Node, PropSpec, Shape, Value};
 use std::collections::HashSet;
 use std::fmt;
@@ -256,7 +257,7 @@ impl Checker {
         }
         let spec = node.kind.spec();
         for (name, value) in &node.props {
-            match spec.props.iter().find(|p| p.name == name) {
+            match spec.props.iter().chain(COMMON).find(|p| p.name == name) {
                 Some(prop) => self.value(prop, value, &place),
                 None => {
                     let known = list(spec.props.iter().map(|p| p.name));

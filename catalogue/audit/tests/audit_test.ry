@@ -1,0 +1,6 @@
+use ../src/main as audit
+
+test "un écran sans titre se remarque"
+  dit = audit.outil({application: {name: "A"} ecran: {kind: "column" props: {} children: [{kind: "button" props: {label: "Oui"}} {kind: "button" props: {label: "Oui"}}]}})
+  assert(contains(dit "aucun titre") and contains(dit "même nom") and contains(dit "3 composants"))
+end

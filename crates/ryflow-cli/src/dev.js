@@ -42,6 +42,9 @@ async function changer() {
   scrollTo(0, place);
 }
 
+// Les outils remettent un état d'avant de la même façon.
+window.ryflowChanger = () => changer().catch(recharger);
+
 setInterval(async () => {
   if (occupe) return;
   occupe = true;

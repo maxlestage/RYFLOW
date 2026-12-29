@@ -1,0 +1,43 @@
+# Des cartes prêtes à servir, faites des composants de RYFLOW.
+
+use ryflow/ui
+
+## Une personne : son nom, ce qu'elle fait, et sa photo s'il y en a une.
+fn profil(nom role photo = "") = ui.glass_card({material: "liquid" padding: 16} [
+  ui.row({gap: 12} [ui.avatar(nom photo) ui.column({gap: 4} [ui.heading(nom) ui.paragraph(role)])])
+])
+
+## Un chiffre et ce qu'il compte ; `ecart` dit de combien il a bougé, comme "+ 12 %".
+fn chiffre(nombre legende ecart = "") = ui.glass_card({material: "frosted" padding: 16} [
+  ui.heading("{nombre}")
+  ui.paragraph(legende)
+  ..(if ecart == "" then [] else [ui.badge(ecart (if starts_with(ecart "-") then "warning" else "success"))])
+])
+
+## Une note de 0 à 5, écrite pour les yeux et pour les lecteurs d'écran.
+fn etoiles(note) = do
+  pleines = max([0 min([5 round(note)])])
+  ui.badge("{repeat("★" pleines)}{repeat("☆" 5 - pleines)} {note} sur 5" "accent")
+end
+
+## Un avis : qui, sa note et ses mots.
+fn avis(nom note texte) = ui.glass_card({material: "clear" padding: 16} [
+  ui.row({gap: 8} [ui.avatar(nom) ui.heading(nom)])
+  etoiles(note)
+  ui.paragraph(texte)
+])
+
+## Une offre : son nom, son prix, ce qu'elle donne, et l'action de son bouton.
+fn prix(nom montant points bouton action valeur = ()) = ui.glass_card({material: "liquid" padding: 20} [
+  ui.heading(nom)
+  ui.paragraph(montant)
+  ui.list(points |> map(fn(p) = ui.paragraph(p)))
+  ui.button(bouton) |> ui.on_press(action valeur)
+])
+
+## Un écran qui n'a encore rien à montrer, et de quoi commencer.
+fn vide(titre texte bouton action) = ui.glass_card({material: "frosted" padding: 24} [
+  ui.heading(titre)
+  ui.paragraph(texte)
+  ui.button(bouton) |> ui.on_press(action)
+])

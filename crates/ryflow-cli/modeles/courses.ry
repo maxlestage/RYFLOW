@@ -1,0 +1,27 @@
+use ryflow/ui
+
+fn init() = {texte: "" achats: [{nom: "Pain" pris: false} {nom: "Lait" pris: true}]}
+
+fn act(etat action valeur) = match action
+  "ecrire" -> {..etat texte: valeur}
+  "ajouter" -> if trim(etat.texte) == "" then etat else {texte: "" achats: etat.achats + [{nom: etat.texte pris: false}]}
+  "prendre" -> do
+    [nom pris] = valeur
+    {..etat achats: etat.achats |> map(fn(x) = if x.nom == nom then {..x pris: pris} else x)}
+  end
+  "vider" -> {..etat achats: etat.achats |> filter(fn(x) = not x.pris)}
+  _ -> etat
+end
+
+fn keep(etat) = {achats: etat.achats}
+
+fn view(etat) = ui.column({gap: 16} [
+  ui.heading("Courses")
+  ui.progress("Dans le panier" (if etat.achats == [] then 0 else count(etat.achats fn(x) = x.pris) / len(etat.achats)))
+  ui.field("À acheter" etat.texte) |> ui.on_change("ecrire") |> ui.on_submit("ajouter")
+  ui.button("Ajouter") |> ui.on_press("ajouter")
+  ui.glass_card({material: "liquid"} [
+    ui.list(etat.achats |> map(fn(x) = ui.toggle(x.nom x.pris) |> ui.on_change("prendre" x.nom)))
+  ])
+  ui.button("Retirer ce qui est pris" "quiet") |> ui.on_press("vider")
+])

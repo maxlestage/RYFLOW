@@ -1,0 +1,20 @@
+[package]
+name = "ryflow-extensions"
+description = "Les extensions : ce qu'elles ajoutent, et ce qu'elles ont le droit de faire."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ryflow-core.workspace = true
+ryflow-package.workspace = true
+ryflow-rythme.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true

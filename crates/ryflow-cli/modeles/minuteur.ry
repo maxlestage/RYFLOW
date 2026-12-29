@@ -1,0 +1,38 @@
+use ryflow/ui
+use ryflow/net
+use ryflow/time
+
+fn init() = {duree: 60 reste: 0 fin: ()}
+
+fn act(etat action valeur) = match action
+  "duree" -> {..etat duree: valeur}
+  "partir" -> net.with(etat [time.later(0 "debut")])
+  "debut" -> do
+    fin = valeur + etat.duree
+    net.with({..etat fin: fin reste: etat.duree} [time.later(0.2 "tic" fin)])
+  end
+  "tic" -> do
+    [fin heure] = valeur
+    if fin != etat.fin then etat
+    else if heure >= fin then {..etat fin: () reste: 0}
+    else net.with({..etat reste: fin - heure} [time.later(0.2 "tic" fin)])
+  end
+  "arreter" -> {..etat fin: ()}
+  _ -> etat
+end
+
+fn _duree(secondes) = do
+  s = ceil(secondes)
+  "{s // 60}:{pad_left(text(s % 60) 2 "0")}"
+end
+
+fn view(etat) = ui.column({gap: 16} [
+  ui.heading("Minuteur")
+  if etat.fin == () then ui.slider("Secondes" etat.duree 5 300) |> ui.step(5) |> ui.on_change("duree")
+  else ui.progress("Temps restant" (etat.reste / etat.duree))
+  ui.glass_card({material: "liquid"} [
+    ui.heading(_duree(if etat.fin == () then etat.duree else etat.reste))
+    if etat.fin == () then ui.button("Démarrer") |> ui.on_press("partir")
+    else ui.button("Arrêter" "quiet") |> ui.on_press("arreter")
+  ])
+])

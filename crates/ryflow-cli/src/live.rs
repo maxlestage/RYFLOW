@@ -191,13 +191,18 @@ component = {name: \"app\" init update view}
 
 /// Pendant `ryflow dev`, l'état passe à l'application refaite : ses champs que le JSON rend
 /// tels quels, sauf l'écran, qui suit l'adresse. Un champ devenu d'une autre sorte repart de `init`.
-const HOT: [(&str, &str); 2] = [
+const HOT: [(&str, &str); 3] = [
+    ("_journal = false", "_journal = true  # "),
     (
         "    ..effets\n",
         "    ..(if etat == monde.etat then [] else [save(\"ryflow:dev\" from_entries(entries(etat) |> filter(fn([nom valeur]) = nom != \"screen\" and parse_json(to_json(valeur)) == Ok(valeur))) {storage: :session})])\n",
     ),
     ("    ..(if _ecrans then [location(", "    load(\"ryflow:dev\" fn(garde) = [:garde garde] {storage: :session})\n"),
 ];
+
+/// Dans l'aperçu du Studio, chaque élément dit quel composant du code l'a donné.
+const ATTRIBUTES: &str = "  id: unwrap_or(get(vue \"id\") ())\n";
+const SOURCE: &str = "  \"data-source\": unwrap_or(get(vue \"source\") ())\n";
 
 /// Ce qu'il faut écrire dans la page pour qu'elle vive.
 pub struct Files {
@@ -244,6 +249,7 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
         return Ok(None);
     }
     let State { screens, themes, accents, glasses, purpose } = state;
+    let studio = purpose == Purpose::Studio;
     let (key, keep) = if ryflow_rythme::keeps(project)? {
         // L'identifiant ne contient que des lettres, des chiffres et des points.
         (format!("\"{}\"", project.manifest.app.id), "_app.keep(etat)")
@@ -255,7 +261,8 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
     let servers: Vec<String> = project.manifest.network.servers.iter().map(|s| format!("\"{s}\"")).collect();
     let servers = servers.join(" ");
     let kept = key != "\"\"";
-    let ryflow_rythme::Bundled { code: bundle, kinds } = ryflow_rythme::bundle(project)?;
+    let ryflow_rythme::Bundled { code: bundle, kinds } =
+        if studio { ryflow_rythme::marked_bundle(project) } else { ryflow_rythme::bundle(project) }?;
     let render = ryflow_rythme::reachable(&ryflow_render_web::live(kinds.as_ref()), &ryflow_render_web::LIVE_ENTRIES);
     // Une fois dans ryflow/ui ; davantage, et l'application s'en sert.
     let dialogs = bundle.matches("dialog(").count() > 1;
@@ -271,11 +278,9 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
         "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_accents = {accents}\n_verres = {glasses}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\n_biblios = [{libraries}]\nfn _garder(etat) = {keep}\nfn _arriver(etat) = {enter}\n{COMPONENT}",
         bundle, render
     );
-    let program = if purpose == Purpose::Develop {
-        HOT.iter().fold(program, |p, (at, more)| p.replacen(at, &format!("{more}{at}"), 1))
-    } else {
-        program
-    };
+    let program =
+        if purpose.is_live() { HOT.iter().fold(program, |p, (at, more)| p.replacen(at, &format!("{more}{at}"), 1)) } else { program };
+    let program = if studio { program.replacen(ATTRIBUTES, &format!("{ATTRIBUTES}{SOURCE}"), 1) } else { program };
     let program = if profile.is_release() { ryflow_rythme::without_comments(&program) } else { program };
     project.write("build/live/app.ry", HOST)?;
     project.write("build/live/client/app.ry", &program)?;
@@ -308,6 +313,8 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
         return Err(Error::tool(FACILE.name, "cette version charge son moteur autrement : mettez RYFLOW à jour"));
     }
     script.push_str(TOUCH);
+    let light = |code: &str| if profile.is_release() { ryflow_assets::script(code) } else { code.to_string() };
+    let (script, bend) = (light(&script), light(GLASS));
     fs::create_dir_all(&folder).map_err(|e| Error::io(&folder, e))?;
     for (name, bytes) in [("app.ry", program.as_bytes()), ("facile.js", script.as_bytes()), ("facile.wasm", wasm)] {
         let path = folder.join(name);
@@ -319,11 +326,11 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
         && (theme.material.is_some_and(Material::bends) || BENDING.iter().any(|m| bundle.contains(m)));
     let path = folder.join("verre.js");
     if bends {
-        fs::write(&path, GLASS).map_err(|e| Error::io(&path, e))?;
+        fs::write(&path, &bend).map_err(|e| Error::io(&path, e))?;
     } else if path.exists() {
         fs::remove_file(&path).map_err(|e| Error::io(&path, e))?;
     }
-    let glass = bends.then(|| address("verre.js", GLASS.as_bytes()));
+    let glass = bends.then(|| address("verre.js", bend.as_bytes()));
     let (program, script) = (address("app.ry", program.as_bytes()), address("facile.js", script.as_bytes()));
     Ok(Some(Files { program, script, engine, glass }))
 }

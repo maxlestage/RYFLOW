@@ -9,50 +9,86 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-/// Sert l'application par FACILE, et la refait à chaque changement.
+/// Où en est l'application que l'on change.
+#[derive(Debug, Clone, Default)]
+pub struct Status {
+    /// Grandit à chaque fois qu'elle est refaite.
+    pub version: u64,
+    /// Pourquoi elle n'a pas pu l'être ; vide si tout va bien.
+    pub error: String,
+}
+
+/// `ryflow dev` : sert l'application par FACILE, et la refait à chaque changement.
 pub fn serve(project: &Project, port: u16) -> Result<()> {
     crate::needs(FACILE)?;
-    // Ctrl-C, ou la fin demandée par le système, arrête aussi FACILE.
+    let stop = until_asked()?;
+    println!("{} : http://localhost:{port}   (Ctrl-C pour arrêter)", project.manifest.app.name);
+    run(project, port, web::Purpose::Develop, &stop, |status| {
+        if !status.error.is_empty() {
+            eprintln!("erreur : {}\n(corrigez, et la page se rechargera)", status.error);
+        } else if status.version > 1 {
+            println!("✓ refait");
+        }
+    })
+}
+
+/// Vrai une fois que l'on demande la fin : Ctrl-C, ou le système.
+pub fn until_asked() -> Result<Arc<AtomicBool>> {
     let stop = Arc::new(AtomicBool::new(false));
     let asked = Arc::clone(&stop);
     ctrlc::set_handler(move || asked.store(true, Ordering::SeqCst)).map_err(|e| Error::Invalid(e.to_string()))?;
-    // Après : arrêté pendant qu'il fait l'application, RYFLOW ne laisse rien derrière lui.
-    make(project)?;
-    let mut child = start(project, port)?;
-    println!("{} : http://localhost:{port}   (Ctrl-C pour arrêter)", project.manifest.app.name);
+    Ok(stop)
+}
+
+/// Sert l'application jusqu'à `stop`, et dit où elle en est à chaque changement.
+pub fn run(project: &Project, port: u16, purpose: web::Purpose, stop: &AtomicBool, tell: impl Fn(&Status)) -> Result<()> {
+    let mut status = Status::default();
+    // Une erreur dès le départ n'arrête que `ryflow dev` : le Studio est là pour la corriger.
+    let mut child = match make(project, purpose) {
+        Ok(()) => {
+            status.version = 1;
+            Some(start(project, port)?)
+        }
+        Err(e) if purpose == web::Purpose::Develop => return Err(e),
+        Err(e) => {
+            status.error = e.to_string();
+            None
+        }
+    };
+    tell(&status);
     let mut before = snapshot(project);
     while !stop.load(Ordering::SeqCst) {
-        if let Ok(Some(status)) = child.0.try_wait() {
-            return Err(Error::tool(FACILE.name, format!("le serveur s'est arrêté ({status})")));
+        if let Some(Ok(Some(ended))) = child.as_mut().map(|c| c.0.try_wait()) {
+            return Err(Error::tool(FACILE.name, format!("le serveur s'est arrêté ({ended})")));
         }
         thread::sleep(Duration::from_millis(50));
         let now = snapshot(project);
         if now != before {
             // L'écran et les ressources sont relus à chaque visite ; le reste l'est au départ du serveur.
-            let restart = server_part(project, &now) != server_part(project, &before);
+            let restart = child.is_none() || server_part(project, &now) != server_part(project, &before);
             before = now;
             // Relu en entier : project.ryflow a pu changer lui aussi.
             let made = Project::open(project.root()).and_then(|p| {
-                make(&p)?;
+                make(&p, purpose)?;
                 if restart {
-                    child.stop();
-                    child = start(&p, port)?;
+                    drop(child.take());
+                    child = Some(start(&p, port)?);
                 }
                 Ok(())
             });
-            match made {
-                Ok(()) => println!("✓ refait"),
-                Err(e) => eprintln!("erreur : {e}\n(corrigez, et la page se rechargera)"),
-            }
+            status.error = made.err().map(|e| e.to_string()).unwrap_or_default();
+            status.version += u64::from(status.error.is_empty());
+            tell(&status);
         }
     }
     Ok(())
 }
 
-fn make(project: &Project) -> Result<()> {
+fn make(project: &Project, purpose: web::Purpose) -> Result<()> {
     ryflow_rythme::sync(project)?;
-    web::build(project, Profile::Development, web::Purpose::Develop)?;
-    server::build(project, true)
+    ryflow_extensions::check(project)?;
+    web::build(project, Profile::Development, purpose)?;
+    server::build(project, purpose)
 }
 
 fn start(project: &Project, port: u16) -> Result<Server> {
@@ -88,7 +124,7 @@ fn snapshot(project: &Project) -> BTreeMap<PathBuf, SystemTime> {
     // Les paquets d'un dossier voisin se modifient en même temps que l'application.
     for from in project.manifest.dependencies.values() {
         if let Dependency::Path { path } = from {
-            walk(&project.root().join(path).join("src"), &mut seen);
+            walk(&project.root().join(path), &mut seen);
         }
     }
     seen

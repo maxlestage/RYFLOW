@@ -1,0 +1,79 @@
+# Une petite boutique : des produits, une fiche, un panier gardé sur l'appareil.
+# Changez `produits`, puis ce que fait "commander".
+
+use ryflow/ui
+
+produits = [
+  {id: "cafe" nom: "Café d'altitude" texte: "Grains entiers, 250 g." prix: 8.5}
+  {id: "the" nom: "Thé fumé" texte: "Feuilles entières, 100 g." prix: 6}
+  {id: "miel" nom: "Miel de châtaignier" texte: "Un pot de 500 g." prix: 11.9}
+]
+
+fn init() = {screen: [] panier: {} merci: false}
+
+fn keep(etat) = {panier: etat.panier}
+
+fn _euros(n) = replace("{round(n * 100) / 100} €" "." ",")
+
+fn _combien(etat id) = unwrap_or(get(etat.panier id) 0)
+
+fn total(etat) = sum(produits |> map(fn(p) = p.prix * _combien(etat p.id)))
+
+fn act(etat action valeur) = match action
+  "ajouter" -> {..etat merci: false panier: put(etat.panier valeur _combien(etat valeur) + 1)}
+  "enlever" -> {..etat panier: if _combien(etat valeur) <= 1 then remove(etat.panier valeur) else put(etat.panier valeur _combien(etat valeur) - 1)}
+  "voir" -> {..etat screen: ["produit" valeur]}
+  # Ici, envoyez la commande à votre serveur, avec net.submit.
+  "commander" -> {..etat panier: {} merci: true}
+  _ -> etat
+end
+
+fn _barre(etat) = do
+  n = sum(values(etat.panier))
+  ui.tab_bar([
+    ui.link("Produits" "/") |> ui.icon("home")
+    ui.link((if n == 0 then "Panier" else "Panier ({n})") "/panier") |> ui.icon("list")
+  ])
+end
+
+fn _produit(etat p) = ui.column({gap: 16} [
+  ui.nav_bar(p.nom [ui.link("Produits" "/") |> ui.icon("back")])
+  ui.glass_card({material: "liquid" padding: 20} [
+    ui.paragraph(p.texte)
+    ui.paragraph(_euros(p.prix))
+    ui.button("Ajouter au panier") |> ui.on_press("ajouter" p.id)
+  ])
+  _barre(etat)
+])
+
+fn _ligne(etat p) = ui.row({gap: 12} [
+  ui.paragraph("{p.nom} × {_combien(etat p.id)}")
+  ui.button("Enlever un {p.nom}" "quiet") |> ui.icon("minus") |> ui.compact() |> ui.on_press("enlever" p.id)
+])
+
+fn _panier(etat) = do
+  pris = produits |> filter(fn(p) = _combien(etat p.id) > 0)
+  ui.column({gap: 16} [
+    ui.heading("Panier")
+    ..(if etat.merci then [ui.paragraph("Merci ! Votre commande est partie.")] else [])
+    ..(if pris == [] then [ui.paragraph("Votre panier est vide.") ui.link("Voir les produits" "/")] else [
+      ui.list(pris |> map(fn(p) = _ligne(etat p)))
+      ui.paragraph("Total : {_euros(total(etat))}")
+      ui.button("Commander") |> ui.on_press("commander")
+    ])
+    _barre(etat)
+  ])
+end
+
+fn view(etat) = match etat.screen
+  ["panier"] -> _panier(etat)
+  ["produit" id] -> match find(produits fn(p) = p.id == id)
+    Some(p) -> _produit(etat p)
+    None -> ui.column({gap: 16} [ui.heading("Produit introuvable") ui.link("Voir les produits" "/")])
+  end
+  _ -> ui.column({gap: 16} [
+    ui.heading("La boutique")
+    ui.collection("Produits" produits |> map(fn(p) = [p.id p.nom _euros(p.prix)])) |> ui.on_change("voir")
+    _barre(etat)
+  ])
+end

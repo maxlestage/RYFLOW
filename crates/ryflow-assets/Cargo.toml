@@ -1,0 +1,16 @@
+[package]
+name = "ryflow-assets"
+description = "Les ressources d'une application, allégées sans se voir."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ryflow-core.workspace = true
+png = "0.18.1"

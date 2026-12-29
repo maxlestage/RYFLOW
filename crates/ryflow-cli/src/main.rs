@@ -1,27 +1,44 @@
 //! La commande `ryflow`.
 
 mod dev;
+mod extensions;
 mod live;
 mod native;
 mod offline;
+mod package;
+mod preview;
 mod server;
+mod studio;
+mod templates;
 mod web;
 
-use ryflow_core::{Error, FACILE, Profile, Project, RYTHME, Result, Tool, VERSION};
+use ryflow_core::{Error, FACILE, MANIFEST_FILE, Permissions, Profile, Project, RYTHME, Result, Tool, VERSION};
 use std::path::Path;
 use std::process::ExitCode;
 
 const HELP: &str = "RYFLOW — Build Beyond Limits.
 
-  ryflow new NOM              crée un projet
+  ryflow new NOM              crée un projet ; --template MODÈLE part d'un modèle
+  ryflow templates            montre les modèles
   ryflow init                 complète le dossier où vous êtes, sans rien écraser
   ryflow dev [--port N]       ouvre l'application en local, et la refait à chaque changement
+  ryflow studio [--port N]    ouvre l'éditeur visuel : l'écran, ses réglages, son code, le thème et la construction
   ryflow check                vérifie le projet et son interface
   ryflow lint                 vérifie, et donne des conseils
   ryflow test                 lance les tests du projet
   ryflow build                écrit l'application dans build/web/, prête à publier ;
                               --target web, ios ou android ;
                               --profile development, debug, release, release-small, release-performance
+  ryflow search [MOT]         cherche une extension au catalogue
+  ryflow add NOM              ajoute une extension, et dit ce qu'elle demande ; `remove NOM` la retire
+  ryflow extensions           montre celles du projet
+  ryflow run EXTENSION/OUTIL  lance l'outil d'une extension, à part du reste
+  ryflow import FICHIER       fait d'un fichier une ressource du projet, avec une extension
+  ryflow new NOM --extension  crée une extension ; `ryflow catalogue DE VERS` en fait un catalogue
+  ryflow preview [--port N]   construit comme pour publier, et sert le résultat ici et sur le réseau local
+  ryflow package              met dans build/livrables/ tout ce qui se livre, avec sa nomenclature et ses empreintes
+  ryflow key FICHIER          crée une clé de signature, hors du projet
+  ryflow verify DOSSIER       vérifie des livrables ; --key CLÉ_PUBLIQUE vérifie aussi leur signature
   ryflow ir [--rythme]        montre l'UI IR, en JSON ou en code RYTHME
   ryflow install              télécharge les paquets de [dependencies], et met src/ryflow/ à jour
   ryflow clean                efface build/
@@ -29,7 +46,7 @@ const HELP: &str = "RYFLOW — Build Beyond Limits.
 
   --help, --version
 
-RYFLOW est en conception : le Studio viendra avec les phases suivantes.
+Pour votre éditeur de texte : `rythme lsp`.
 ";
 
 fn main() -> ExitCode {
@@ -52,7 +69,26 @@ fn command(words: &[&str]) -> Result<()> {
     match words {
         [] | ["help" | "--help" | "-h"] => print!("{HELP}"),
         ["--version" | "-V" | "version"] => println!("ryflow {VERSION}"),
-        ["new", name] => return new(name),
+        ["new", name] => return new(name, templates::FIRST),
+        ["new", name, "--template", template] | ["new", "--template", template, name] => return new(name, template),
+        ["new", name, "--extension"] => return extensions::create(name),
+        ["search"] => return extensions::search(""),
+        ["search", word] => return extensions::search(word),
+        ["add", name] => return extensions::add(&Project::open(Path::new("."))?, name),
+        ["remove", name] => return extensions::remove(&Project::open(Path::new("."))?, name),
+        ["extensions"] => return extensions::list(&open()?),
+        ["run", name] => return extensions::run(&open()?, name),
+        ["import", path] => return extensions::import(&open()?, Path::new(path)),
+        ["catalogue", from, to] => return extensions::index(Path::new(from), Path::new(to)),
+        ["templates"] => print!("{}", templates::list()),
+        ["package"] => return package::package(&open()?),
+        ["verify", folder] => return package::verify(Path::new(folder), None),
+        ["verify", folder, "--key", key] | ["verify", "--key", key, folder] => return package::verify(Path::new(folder), Some(key)),
+        ["key", path] => return package::key(Path::new(path)),
+        ["studio"] => return studio::serve(4200),
+        ["studio", "--port", number] => return studio::serve(port(number)?),
+        ["preview"] => return preview::serve(&open()?, 4000),
+        ["preview", "--port", number] => return preview::serve(&open()?, port(number)?),
         ["check"] => {
             let project = open()?;
             let document = ryflow_rythme::interface(&project)?;
@@ -74,6 +110,11 @@ fn command(words: &[&str]) -> Result<()> {
                 }
             }
             println!("{}", ryflow_rythme::install(&project)?);
+            for extension in ryflow_extensions::installed(&project)? {
+                if extension.folder.starts_with(project.root().join(ryflow_extensions::FOLDER)) {
+                    ryflow_extensions::libraries(&extension.folder)?;
+                }
+            }
         }
         ["clean"] => println!("{}", if Project::open(Path::new("."))?.clean()? { "✓ build/ est effacé" } else { "✓ rien à effacer" }),
         ["test"] => return test(),
@@ -92,17 +133,14 @@ fn command(words: &[&str]) -> Result<()> {
             }
             println!("✓ {}", web::build(&project, profile, web::Purpose::Publish)?.display());
             if server::exists(&project) {
-                server::build(&project, false)?;
+                server::build(&project, web::Purpose::Publish)?;
                 println!("✓ {0} : l'application et son serveur ; `facile serve {0}` les lance", server::FOLDER);
             }
         }
         ["ir"] => println!("{}", ryflow_rythme::interface(&open()?)?.to_json()),
         ["ir", "--rythme"] => println!("{}", ryflow_rythme::interface(&open()?)?.to_rythme("ui")),
         ["dev"] => return dev::serve(&open()?, 3000),
-        ["dev", "--port", port] => {
-            let port = port.parse().ok().filter(|p| *p > 0);
-            return dev::serve(&open()?, port.ok_or_else(|| Error::Invalid("--port attend un nombre de 1 à 65535".to_string()))?);
-        }
+        ["dev", "--port", number] => return dev::serve(&open()?, port(number)?),
         ["doctor"] => return doctor(),
         _ => {
             return Err(Error::Invalid(format!(
@@ -114,32 +152,38 @@ fn command(words: &[&str]) -> Result<()> {
     Ok(())
 }
 
+fn port(number: &str) -> Result<u16> {
+    number.parse().ok().filter(|p| *p > 0).ok_or_else(|| Error::Invalid("--port attend un nombre de 1 à 65535".to_string()))
+}
+
 fn open() -> Result<Project> {
     let project = Project::open(Path::new("."))?;
     ryflow_rythme::sync(&project)?;
+    ryflow_extensions::check(&project)?;
     Ok(project)
 }
 
-/// Les fichiers de départ d'un projet.
-const FILES: [(&str, &str); 8] = [
-    (ryflow_rythme::APP_PATH, include_str!("../modele/src/app.ry")),
-    ryflow_rythme::LIBRARIES[0],
-    ryflow_rythme::LIBRARIES[1],
-    ryflow_rythme::LIBRARIES[2],
-    ryflow_rythme::LIBRARIES[3],
-    ryflow_rythme::LIBRARIES[4],
-    ("tests/app_test.ry", include_str!("../modele/tests/app_test.ry")),
-    (".gitignore", "/build/\n"),
-];
-
-fn new(name: &str) -> Result<()> {
-    Project::create(Path::new("."), name, &FILES)?;
+fn new(name: &str, template: &str) -> Result<()> {
+    let mut project = match templates::files(template) {
+        Ok(files) => Project::create(Path::new("."), name, &files)?,
+        // Un modèle du catalogue apporte ses fichiers ; les bibliothèques restent celles d'ici.
+        Err(unknown) => {
+            let own = extensions::template(template).map_err(|_| unknown)?;
+            let files: Vec<(&str, &str)> = templates::base().into_iter().chain(own.iter().map(|(p, t)| (p.as_str(), t.as_str()))).collect();
+            Project::create(Path::new("."), name, &files)?
+        }
+    };
+    if template == "appareil" {
+        // Il demande tout ce que l'appareil sait faire : chaque permission se déclare.
+        project.manifest.permissions = Permissions { camera: true, microphone: true, location: true, notifications: true, photos: true };
+        project.write(MANIFEST_FILE, &project.manifest.to_toml()?)?;
+    }
     println!("✓ {name} est créé\n\n  cd {name}\n  ryflow dev");
     Ok(())
 }
 
 fn init() -> Result<()> {
-    let (project, written) = Project::init(Path::new("."), &FILES)?;
+    let (project, written) = Project::init(Path::new("."), &templates::files(templates::FIRST)?)?;
     for path in &written {
         println!("+ {path}");
     }
@@ -186,7 +230,7 @@ fn test() -> Result<()> {
 fn check_server(project: &Project) -> Result<()> {
     if server::exists(project) {
         web::build(project, project.manifest.build.profile, web::Purpose::Publish)?;
-        server::build(project, false)?;
+        server::build(project, web::Purpose::Publish)?;
     }
     Ok(())
 }

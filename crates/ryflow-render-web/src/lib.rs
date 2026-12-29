@@ -752,13 +752,19 @@ fn attributes(n: &Node) -> String {
     if n.props.get("compact") == Some(&Value::Bool(true)) {
         out.push_str(" data-compact=\"true\"");
     }
-    let style: Vec<String> = ["min", "gap", "padding", "radius", "blur", "opacity", "reflection", "refraction", "dynamic_light"]
-        .iter()
-        .filter_map(|name| match n.props.get(*name)? {
-            Value::Bool(on) => Some(format!("--{name}:{}", u8::from(*on))),
-            value => value.as_number().map(|v| format!("--{name}:{v}")),
-        })
-        .collect();
+    for name in ["animate", "trigger"] {
+        if n.props.contains_key(name) {
+            let _ = write!(out, " data-{name}=\"{}\"", escape(n.text(name)));
+        }
+    }
+    let style: Vec<String> =
+        ["min", "gap", "padding", "radius", "blur", "opacity", "reflection", "refraction", "dynamic_light", "delay", "duration"]
+            .iter()
+            .filter_map(|name| match n.props.get(*name)? {
+                Value::Bool(on) => Some(format!("--{name}:{}", u8::from(*on))),
+                value => value.as_number().map(|v| format!("--{name}:{v}")),
+            })
+            .collect();
     if !style.is_empty() {
         let _ = write!(out, " style=\"{}\"", style.join(";"));
     }

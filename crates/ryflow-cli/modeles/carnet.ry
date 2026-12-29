@@ -1,0 +1,42 @@
+use ryflow/ui
+
+fn init() = {screen: [] notes: [] suivante: 1}
+
+fn act(etat action valeur) = match action
+  "nouvelle" -> {screen: ["note" "{etat.suivante}"] notes: [{id: etat.suivante texte: ""}] + etat.notes suivante: etat.suivante + 1}
+  "ecrire" -> do
+    [id texte] = valeur
+    {..etat notes: etat.notes |> map(fn(n) = if n.id == id then {..n texte: texte} else n)}
+  end
+  "jeter" -> {..etat screen: [] notes: etat.notes |> filter(fn(n) = n.id != valeur)}
+  _ -> etat
+end
+
+fn keep(etat) = {notes: etat.notes suivante: etat.suivante}
+
+fn _titre(note) = if trim(note.texte) == "" then "Note vide" else take(lines(trim(note.texte))[0] 40)
+
+fn _carnet(etat) = ui.column({gap: 16} [
+  ui.heading("Mon carnet")
+  ui.button("Nouvelle note") |> ui.on_press("nouvelle")
+  ui.glass_card({material: "liquid"} [
+    if etat.notes == [] then ui.paragraph("Aucune note pour le moment.")
+    else ui.list(etat.notes |> map(fn(n) = ui.link(_titre(n) "/note/{n.id}")))
+  ])
+])
+
+fn _note(note) = ui.column({gap: 16} [
+  ui.nav_bar(_titre(note) [
+    ui.link("Revenir au carnet" "/") |> ui.icon("back") |> ui.compact()
+    ui.button("Jeter cette note") |> ui.icon("trash") |> ui.compact() |> ui.on_press("jeter" note.id)
+  ])
+  ui.field("Votre note" note.texte) |> ui.kind("long") |> ui.on_change("ecrire" note.id)
+])
+
+fn view(etat) = match etat.screen
+  ["note" id] -> match find(etat.notes fn(n) = "{n.id}" == id)
+    Some(note) -> _note(note)
+    None -> _carnet(etat)
+  end
+  _ -> _carnet(etat)
+end

@@ -1,0 +1,22 @@
+[package]
+name = "ryflow-package"
+description = "Le paquet à livrer : archives, nomenclature, empreintes et signature."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ryflow-core.workspace = true
+ed25519-dalek = "3.0.0"
+getrandom = "0.4.4"
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11.3"
+toml.workspace = true
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }

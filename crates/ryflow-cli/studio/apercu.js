@@ -1,0 +1,105 @@
+// Dans l'aperçu du Studio : dit quel composant est touché, et où l'on peut en poser un.
+{
+  const studio = window.parent, dire = (quoi) => studio.postMessage({ ryflow: true, ...quoi }, "*");
+  let essai = false, vise = "", glisse = null;
+  const cadre = document.createElement("div"), trait = document.createElement("div");
+  const bas = "position:fixed;z-index:2147483600;pointer-events:none;display:none;";
+  cadre.style.cssText = bas + "border:2px solid #1a56d6;border-radius:6px;box-shadow:0 0 0 1px #fff";
+  trait.style.cssText = bas + "background:#1a56d6;border-radius:3px;box-shadow:0 0 0 1px #fff";
+  addEventListener("DOMContentLoaded", () => {
+    document.body.append(cadre, trait);
+    // Le Studio a déjà ses outils.
+    document.head.append(Object.assign(document.createElement("style"), { textContent: "ryflow-outils{display:none}" }));
+    dire({ pret: true });
+  });
+
+  // Un interrupteur ou un réglage porte sa marque sur son champ ; on montre toute son étiquette.
+  const boite = (e) => (e.matches("input,select,textarea") && e.closest("label,fieldset")) || e;
+  const marque = (e) => e && e.closest && e.closest("[data-source]");
+  const element = (source) => [...document.querySelectorAll("[data-source]")].find((e) => e.dataset.source === source);
+  const montrer = (aller) => {
+    const e = !essai && vise && element(vise);
+    cadre.style.display = e ? "" : "none";
+    if (!e) return;
+    if (aller) boite(e).scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const b = boite(e).getBoundingClientRect();
+    Object.assign(cadre.style, { left: b.left - 3 + "px", top: b.top - 3 + "px", width: b.width + 6 + "px", height: b.height + 6 + "px" });
+  };
+  setInterval(montrer, 120);
+
+  // Où irait ce que l'on tient ici : devant, derrière ou dans un composant.
+  const lieu = (x, y, sauf) => {
+    let e = marque(document.elementsFromPoint(x, y).find((n) => marque(n)));
+    while (e && sauf && e.closest(`[data-source="${CSS.escape(sauf)}"]`)) e = marque(e.parentElement);
+    if (!e) return null;
+    const dedans = ["r-column", "r-row", "r-grid", "r-glass", "r-list"].some((c) => e.classList.contains(c));
+    const b = boite(e).getBoundingClientRect(), couche = getComputedStyle(e.parentElement);
+    const large = couche.display === "flex" && couche.flexDirection === "row";
+    const part = large ? (x - b.left) / b.width : (y - b.top) / b.height;
+    // Au bord d'un conteneur, à côté de lui ; au milieu, dans lui.
+    const side = dedans && part > 0.12 && part < 0.88 ? "inside" : part < 0.5 ? "before" : "after";
+    return { source: e.dataset.source, side, b, large };
+  };
+  const tracer = (l) => {
+    trait.style.display = l ? "" : "none";
+    if (!l) return;
+    const { b, side, large } = l;
+    const [x, y, w, h] = side === "inside" ? [b.left + 8, b.bottom - 8, b.width - 16, 4]
+      : large ? [(side === "before" ? b.left : b.right) - 2, b.top, 4, b.height]
+      : [b.left, (side === "before" ? b.top - 6 : b.bottom + 2), b.width, 4];
+    Object.assign(trait.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+  };
+
+  // Modifier : un toucher choisit, un glissement déplace. Rien n'arrive à l'application.
+  for (const nom of ["click", "submit", "change", "input", "pointerup", "keydown"]) addEventListener(nom, (e) => {
+    if (essai) return;
+    e.stopImmediatePropagation();
+    if (nom === "keydown") return dire({ touche: e.key, ctrl: e.ctrlKey || e.metaKey, maj: e.shiftKey });
+    e.preventDefault();
+  }, true);
+  addEventListener("pointerdown", (e) => {
+    if (essai || !e.isPrimary) return;
+    e.stopImmediatePropagation();
+    const m = marque(e.target);
+    glisse = m && { source: m.dataset.source, x: e.clientX, y: e.clientY, id: e.pointerId, lieu: null, tient: e.pointerType === "mouse" };
+    // Au doigt, il faut appuyer un instant : sinon, on fait défiler.
+    if (glisse && !glisse.tient) glisse.attente = setTimeout(() => glisse && ((glisse.tient = true), (cadre.style.background = "#1a56d633")), 350);
+  }, true);
+  addEventListener("touchmove", (e) => !essai && glisse && glisse.tient && e.preventDefault(), { passive: false, capture: true });
+  addEventListener("pointermove", (e) => {
+    const g = glisse;
+    if (essai || !g || e.pointerId !== g.id) return;
+    const loin = Math.hypot(e.clientX - g.x, e.clientY - g.y) > 8;
+    if (!g.tient) return loin && (clearTimeout(g.attente), (glisse = null));
+    if (loin || g.lieu) tracer((g.lieu = lieu(e.clientX, e.clientY, g.source)));
+    if (loin) e.preventDefault();
+  }, { capture: true, passive: false });
+  const lacher = (e) => {
+    const g = glisse;
+    glisse = null;
+    tracer(null);
+    cadre.style.background = "";
+    if (essai || !g || e.pointerId !== g.id) return;
+    clearTimeout(g.attente);
+    if (e.type === "pointerup" && g.lieu) return dire({ deplace: g.source, vers: g.lieu.source, side: g.lieu.side });
+    if (e.type === "pointerup") (vise = g.source), montrer(), dire({ choisi: g.source });
+  };
+  window.addEventListener("pointerup", lacher, true);
+  window.addEventListener("pointercancel", lacher, true);
+
+  addEventListener("message", (e) => {
+    if (e.source !== studio) return;
+    const m = e.data || {};
+    if ("vise" in m) (vise = m.vise), montrer(true);
+    if ("essai" in m) (essai = m.essai), montrer();
+    if ("theme" in m) m.theme ? document.documentElement.setAttribute("data-theme", m.theme) : document.documentElement.removeAttribute("data-theme");
+    if (m.survol) {
+      const l = lieu(...m.survol);
+      tracer(l);
+      dire({ lieu: l && { source: l.source, side: l.side } });
+    }
+    if (m.fini) tracer(null);
+    if (m.rejouer) for (const a of document.getAnimations()) if ((a.animationName || "").startsWith("r-a-")) a.currentTime = 0;
+  });
+  addEventListener("error", (e) => dire({ erreur: e.message }));
+}

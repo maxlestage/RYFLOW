@@ -1,0 +1,10 @@
+format = 1
+id = "vitrine"
+name = "Vitrine"
+version = "1.0.0"
+ryflow = "0.1"
+description = "Une petite boutique : des produits, une fiche, un panier et son total."
+kinds = ["template"]
+
+[points]
+template = "modele"

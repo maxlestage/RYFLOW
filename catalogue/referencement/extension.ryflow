@@ -1,0 +1,10 @@
+format = 1
+id = "referencement"
+name = "Référencement"
+version = "1.0.0"
+ryflow = "0.1"
+description = "À la publication, écrit robots.txt, le plan du site et humans.txt."
+kinds = ["build"]
+
+[points]
+build = "main"

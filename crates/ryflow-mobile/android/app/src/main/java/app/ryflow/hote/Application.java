@@ -1,6 +1,7 @@
 package app.ryflow.hote;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -180,7 +181,9 @@ public final class Application extends Activity {
         }
     }
 
+    /** Avant Android 13 seulement : ensuite, `getOnBackInvokedDispatcher` appelle `revenir`. */
     @Override
+    @SuppressLint("GestureBackNavigation")
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         revenir();

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; frame-src http://localhost:{{apercu}} http://127.0.0.1:{{apercu}}; base-uri 'none'; form-action 'none'">
+<meta name="ryflow" content="{{mot}}" data-apercu="{{apercu}}">
+<title>Studio</title>
+<link rel="stylesheet" href="/studio.css">
+<script defer src="/studio.js"></script>
+</head>
+<body>
+<header>
+  <strong id="nom">Studio</strong>
+  <button id="annuler" title="Annuler (Ctrl Z)" disabled>Annuler</button>
+  <button id="retablir" title="Rétablir (Ctrl Maj Z)" disabled>Rétablir</button>
+  <select id="taille" aria-label="Taille de l'aperçu"></select>
+  <button id="tourner" title="Tourner l'écran">Tourner</button>
+  <button id="nuit" aria-pressed="false">Sombre</button>
+  <button id="mode" aria-pressed="false" title="Se servir de l'application au lieu de la modifier">Essayer</button>
+</header>
+<nav id="onglets" aria-label="Panneaux"></nav>
+<main>
+  <section id="gauche" aria-label="Construire l'écran"></section>
+  <section id="toile" aria-label="Aperçu">
+    <div id="cadre"><iframe id="apercu" title="L'application"></iframe><div id="voile" hidden></div></div>
+    <p id="faute" role="alert" hidden></p>
+  </section>
+  <section id="droite" aria-label="Réglages"></section>
+</main>
+<p id="dit" role="status" aria-live="polite"></p>
+</body>
+</html>

@@ -48,8 +48,17 @@ document.addEventListener("touchstart", () => {}, { passive: true });
         }
       }
     };
+    // Un mouvement commencé avant que l'application vive continue, au lieu de recommencer.
+    const mouvements = () => [...ile.querySelectorAll("[data-animate]")].map((e) => e.getAnimations().find((a) => (a.animationName || "").startsWith("r-a-")));
+    const debuts = [];
+    mouvements().forEach((a, i) => {
+      debuts[i] = null;
+      if (a) a.ready.then(() => (debuts[i] = a.startTime), () => {});
+    });
     new MutationObserver((_, vu) => {
       vu.disconnect();
+      const apres = mouvements();
+      if (apres.length === debuts.length) apres.forEach((a, i) => a && typeof debuts[i] === "number" && a.timeline === document.timeline && (a.startTime = debuts[i]));
       fin.abort();
       // Après ce que l'appareil avait gardé.
       setTimeout(rejouer);

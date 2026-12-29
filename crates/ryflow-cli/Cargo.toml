@@ -17,7 +17,12 @@ ryflow-ui-ir.workspace = true
 ryflow-rythme.workspace = true
 ryflow-render-web.workspace = true
 ryflow-mobile.workspace = true
+ryflow-assets.workspace = true
+ryflow-package.workspace = true
+ryflow-editor.workspace = true
+ryflow-extensions.workspace = true
 ctrlc.workspace = true
+serde_json.workspace = true
 
 [[bin]]
 name = "ryflow"

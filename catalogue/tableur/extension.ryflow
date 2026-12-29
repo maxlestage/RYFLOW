@@ -1,0 +1,10 @@
+format = 1
+id = "tableur"
+name = "Tableur"
+version = "1.0.0"
+ryflow = "0.1"
+description = "Lit un fichier CSV et en fait des données que net.load sait charger."
+kinds = ["import"]
+
+[points.imports]
+csv = "main"

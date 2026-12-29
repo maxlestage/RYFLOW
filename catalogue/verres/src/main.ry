@@ -1,0 +1,19 @@
+# Des verres déjà réglés : `ui.glass_card(verres.givre [...])`, ou `{..verres.givre padding: 24}`.
+
+## Un matin d'hiver : dépoli, avec un peu de grain.
+givre = {material: "frosted" blur: 24 opacity: 0.6 radius: 22 noise: "strong" padding: 16}
+
+## Presque rien, et une grande courbure au bord.
+bulle = {material: "liquid" blur: 4 opacity: 0.2 radius: 32 refraction: true reflection: true padding: 16}
+
+## Dense et calme, pour lire longtemps.
+encre = {material: "solid" radius: 16 shadow: "soft" padding: 20}
+
+## Des couleurs vives, comme une lueur dans le ciel.
+aurore = {material: "vibrant" blur: 18 opacity: 0.5 radius: 28 reflection: true dynamic_light: true padding: 16}
+
+## Un voile léger, sans reflet.
+brume = {material: "clear" blur: 14 opacity: 0.45 radius: 20 reflection: false noise: "soft" padding: 16}
+
+## Un panneau qui grossit ce qu'il couvre.
+loupe = {material: "ultra" blur: 2 opacity: 0.25 radius: 30 refraction: true dynamic_light: true padding: 16}

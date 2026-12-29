@@ -1,0 +1,10 @@
+format = 1
+id = "audit"
+name = "Audit"
+version = "1.0.0"
+ryflow = "0.1"
+description = "Relit un écran : mots, longueur, boutons, profondeur, et ce qui peut gêner."
+kinds = ["tool"]
+
+[points.tools]
+ecran = "main"

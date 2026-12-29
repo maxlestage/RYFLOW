@@ -1,0 +1,7 @@
+format = 1
+id = "cartes"
+name = "Cartes"
+version = "1.0.0"
+ryflow = "0.1"
+description = "Des cartes prêtes à servir : profil, chiffre, avis, prix et écran vide."
+kinds = ["components"]

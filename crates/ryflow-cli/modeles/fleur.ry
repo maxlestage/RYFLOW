@@ -1,0 +1,32 @@
+use ryflow/ui
+
+fn init() = {petales: 8 taille: 34 couleur: "danger"}
+
+fn act(etat action valeur) = match action
+  "petales" -> {..etat petales: valeur}
+  "taille" -> {..etat taille: valeur}
+  "couleur" -> {..etat couleur: valeur}
+  _ -> etat
+end
+
+fn keep(etat) = etat
+
+fn _petale(etat i) = do
+  angle = 2 * pi * i / etat.petales
+  ui.disc(150 + 62 * cos(angle) 110 + 62 * sin(angle) etat.taille etat.couleur)
+end
+
+fn _fleur(etat) = [
+  ui.curve([[150 110] [140 200] [156 300]] "success" 10)
+  ui.blob([[146 252] [196 208] [226 222] [196 246]] "success")
+  ..((1..etat.petales) |> map(fn(i) = _petale(etat i)))
+  ui.disc(150 110 38 ui.fade("#ffe27a" "#ff9f1c"))
+]
+
+fn view(etat) = ui.column({gap: 16} [
+  ui.heading("Ma fleur")
+  ui.glass_card({material: "liquid"} [ui.drawing("Une fleur" 300 300 _fleur(etat))])
+  ui.slider("Pétales" etat.petales 3 16) |> ui.on_change("petales")
+  ui.slider("Taille" etat.taille 10 60) |> ui.on_change("taille")
+  ui.choice("Couleur" [["danger" "Rouge"] ["accent" "Bleu"] ["success" "Vert"]] etat.couleur) |> ui.on_change("couleur")
+])

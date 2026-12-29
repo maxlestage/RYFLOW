@@ -1,0 +1,7 @@
+use ../src/main as tableur
+
+test "les nombres deviennent des nombres"
+  [[nom texte]] = tableur.importer("prix" "nom;prix;code\nPain;1,20;007\nEau;2;x\n")
+  assert_eq(nom "prix.json")
+  assert_eq(unwrap(parse_json(texte)) [{nom: "Pain" prix: 1.2 code: "007"} {nom: "Eau" prix: 2 code: "x"}])
+end

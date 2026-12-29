@@ -631,7 +631,13 @@ fn look(project: &Project, pages: &[(String, String)]) -> Result<Vec<Document>> 
 
 /// Le projet en un seul fichier RYTHME, où `_app` porte `init`, `act` et `view`.
 pub fn bundle(project: &Project) -> Result<Bundled> {
-    bundle::write(project.root(), &packages(project)?)
+    bundle::write(project.root(), &packages(project)?, false)
+}
+
+/// Le même, où chaque composant porte `source` : son fichier et son rang parmi ceux que
+/// `ryflow_editor::calls` y trouve. C'est l'aperçu du Studio.
+pub fn marked_bundle(project: &Project) -> Result<Bundled> {
+    bundle::write(project.root(), &packages(project)?, true)
 }
 
 fn read(json: &str, when: &str) -> Result<Document> {
@@ -649,6 +655,41 @@ pub fn check(project: &Project) -> Result<Vec<String>> {
     words.extend(folders);
     let report = report(project.root(), &words)?;
     if report.ok { Ok(report.shown("warning")) } else { Err(Error::Program(report.shown("error").join("\n"))) }
+}
+
+/// Exécute à part une fonction d'un paquet, avec des valeurs en JSON : ni fichiers, ni réseau,
+/// ni variables d'environnement. Rend sa réponse, en JSON elle aussi.
+pub fn call(project: &Project, file: &str, function: &str, input: &[serde_json::Value]) -> Result<serde_json::Value> {
+    packages(project)?;
+    let words = input.iter().map(|v| format!("unwrap(parse_json({}))", Value::from(v.to_string().as_str()).to_rythme()));
+    let program = format!(
+        "# Écrit par RYFLOW : lance un outil d'extension.\nuse {file} as outil\n\nprint(\"{MARK}0 \" + to_json(outil.{function}({})))\n",
+        words.collect::<Vec<_>>().join(" ")
+    );
+    project.write("build/ir/outil.ry", &program)?;
+    let report = report(project.root(), &["run", "--sandbox", "--format", "json", "--lang", "fr", "build/ir/outil.ry"])?;
+    if !report.ok {
+        return Err(Error::Program(report.shown("error").join("\n")));
+    }
+    let mark = format!("{MARK}0 ");
+    let line = report.stdout.lines().rev().find_map(|l| l.strip_prefix(&mark)).unwrap_or("null");
+    serde_json::from_str(line).map_err(|e| Error::Program(format!("une réponse illisible ({e})")))
+}
+
+/// Lit un texte à une adresse https, par RYTHME : RYFLOW n'a pas son propre accès au réseau.
+pub fn download(address: &str) -> Result<String> {
+    let plain = |b: u8| b.is_ascii_alphanumeric() || b"-._~/:?=&%".contains(&b);
+    if !address.starts_with("https://") || !address.bytes().all(plain) {
+        return Err(Error::Invalid(format!("« {address} » n'est pas une adresse en https")));
+    }
+    let code =
+        format!("match http_get(\"{address}\")\n  Ok(texte) -> print(to_json([texte]))\n  Err(raison) -> print(to_json(raison))\nend\n");
+    let output = RYTHME.run(Path::new("."), &["-e", &code], LIMIT * 4)?;
+    match serde_json::from_str::<serde_json::Value>(output.stdout.trim()) {
+        Ok(serde_json::Value::Array(all)) => Ok(all.first().and_then(|t| t.as_str()).unwrap_or_default().to_string()),
+        Ok(reason) => Err(Error::Invalid(format!("{address} : {}", reason.as_str().unwrap_or("pas de réponse")))),
+        Err(_) => Err(Error::tool(RYTHME.name, output.stderr.trim().to_string())),
+    }
 }
 
 /// Lance `rythme` et lit son rapport.

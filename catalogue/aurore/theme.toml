@@ -1,0 +1,19 @@
+radius = 22
+font = "rounded"
+backdrop = "color"
+material = "frosted"
+shadow = "soft"
+
+[light]
+background = "#eceaf7"
+surface = "#f8f7fd"
+text = "#1a1436"
+muted = "#58517a"
+accent = "#5b2bd9"
+
+[dark]
+background = "#0d0b24"
+surface = "#1c1940"
+text = "#f0eefe"
+muted = "#b3adda"
+accent = "#7be3b4"

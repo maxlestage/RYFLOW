@@ -45,7 +45,7 @@ jobs:
 
       - name: Outils déjà compilés
         id: outils
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ~/outils
           key: outils-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.rythme }}-${{ steps.versions.outputs.facile }}
@@ -55,6 +55,13 @@ jobs:
         run: |
           cargo install --locked --root ~/outils --git https://github.com/maxlestage/Rythme --rev ${{ steps.versions.outputs.rythme }} rythme
           cargo install --locked --root ~/outils --git https://github.com/maxlestage/Facile --rev ${{ steps.versions.outputs.facile }} facile
+
+      # Gardés tout de suite : un essai qui échoue plus loin ne les fait pas recompiler.
+      - uses: actions/cache/save@v6
+        if: steps.outils.outputs.cache-hit != 'true'
+        with:
+          path: ~/outils
+          key: ${{ steps.outils.outputs.cache-primary-key }}
 
       - run: echo "$HOME/outils/bin" >> "$GITHUB_PATH"
 

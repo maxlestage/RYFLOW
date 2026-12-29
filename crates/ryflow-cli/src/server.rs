@@ -1,6 +1,7 @@
 //! Le serveur de l'application : une application FACILE qui donne la version
 //! Web et, si le projet en a, les routes de `server/api.ry`.
 
+use crate::web::Purpose;
 use crate::{live, web};
 use ryflow_core::{Error, FACILE, Project, Result};
 use ryflow_ui_ir::Value;
@@ -12,11 +13,17 @@ use std::time::Duration;
 pub const FOLDER: &str = "build/server";
 /// Le code du serveur, dans le projet.
 pub const SOURCE: &str = "server";
+/// Ce que `ryflow dev` a vu passer : le journal des actions, pour les outils de diagnostic.
+pub const JOURNAL: &str = "build/server/journal.json";
 /// Le fichier qui définit `routes(serveur)`.
 const API: &str = "server/api.ry";
 
 /// Pendant `ryflow dev`, la page demande si l'application a été refaite, et change d'elle-même.
 const RELOAD: &str = include_str!("dev.js");
+/// Le journal, l'état, l'écran et la vitesse, à côté de l'application.
+const TOOLS: &str = include_str!("outils.js");
+/// Ce que l'aperçu du Studio répond au Studio.
+const PREVIEW: &str = include_str!("../studio/apercu.js");
 
 /// Le projet a-t-il un serveur ?
 pub fn exists(project: &Project) -> bool {
@@ -24,7 +31,7 @@ pub fn exists(project: &Project) -> bool {
 }
 
 /// Écrit le serveur, à partir de `build/web`, et le vérifie.
-pub fn build(project: &Project, dev: bool) -> Result<()> {
+pub fn build(project: &Project, purpose: Purpose) -> Result<()> {
     let folder = project.root().join(FOLDER);
     let web = folder.join("web");
     replace(&project.root().join(web::FOLDER), &web)?;
@@ -45,15 +52,21 @@ pub fn build(project: &Project, dev: bool) -> Result<()> {
     if exists(project) {
         app.push_str("use server/api\n");
     }
-    let (script, routes) = if dev {
+    let (script, routes) = if purpose.is_live() {
         let path = web.join(live::FOLDER).join("dev.js");
         fs::write(&path, RELOAD).map_err(|e| Error::io(&path, e))?;
+        let path = path.with_file_name("outils.js");
+        fs::write(&path, TOOLS).map_err(|e| Error::io(&path, e))?;
+        // Le Studio dit quoi montrer du doigt, à la place des outils de `ryflow dev`.
+        let path = path.with_file_name("apercu.js");
+        let preview = if purpose == Purpose::Studio { PREVIEW } else { "" };
+        fs::write(&path, preview).map_err(|e| Error::io(&path, e))?;
         // Écrite en dernier : la page ne se recharge que sur une version entière.
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
         project.write(format!("{FOLDER}/version"), &stamp.to_string())?;
         (
-            " |> replace(\"</head>\" \"<script src=\\\"_ryflow/dev.js?v=1\\\"></script></head>\")",
-            "\n  |> on_get(\"/_ryflow_dev\" fn(req) = unwrap(read_file(\"version\")) |> with_header(\"cache-control\" \"no-store\"))",
+            " |> replace(\"</head>\" \"<script src=\\\"_ryflow/dev.js?v=1\\\"></script><script src=\\\"_ryflow/outils.js?v=1\\\"></script><script src=\\\"_ryflow/apercu.js?v=1\\\"></script></head>\")",
+            "\n  |> on_get(\"/_ryflow_dev\" fn(req) = unwrap(read_file(\"version\")) |> with_header(\"cache-control\" \"no-store\"))\n  |> on_post(\"/_ryflow_journal\" fn(req) = do\n    unwrap(write_file(\"journal.json\" to_json(unwrap_or(req.json() []))))\n    json(true)\n  end)",
         )
     } else {
         ("", "")

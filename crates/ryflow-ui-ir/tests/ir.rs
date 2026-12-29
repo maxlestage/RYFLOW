@@ -49,6 +49,8 @@ fn chaque_probleme_a_son_code() {
         (r#"{"kind":"image","props":{"source":"data:image/svg+xml;base64,AAAA","description":""}}"#, "UI004"),
         (r#"{"kind":"image","props":{"source":"data:image/jpeg;base64,A\"B","description":""}}"#, "UI004"),
         (r#"{"kind":"link","props":{"label":"a","to":"data:image/jpeg;base64,AAAA"}}"#, "UI004"),
+        (r#"{"kind":"badge","props":{"text":"a","animate":"danse"}}"#, "UI004"),
+        (r#"{"kind":"badge","props":{"text":"a","animate":"rise","delay":60}}"#, "UI004"),
         (r#"{"kind":"avatar","props":{"name":"a","source":"javascript:x"}}"#, "UI004"),
         (r#"{"kind":"nav_bar","props":{"title":"a"}}"#, "UI015"),
         (r#"{"kind":"column","children":[{"kind":"row"},{"kind":"nav_bar","props":{"title":"a"}}]}"#, "UI015"),

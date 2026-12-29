@@ -1,0 +1,21 @@
+# Un CSV devient un JSON : `ryflow import prix.csv` écrit assets/prix.json, une liste
+# d'enregistrements. Les nombres deviennent des nombres.
+
+fn _valeur(texte) = if find_all(trim(texte) "^-?(0|[1-9][0-9]\{0,14\})([.,][0-9]\{1,10\})?$") == [] then texte else do
+  n = unwrap(parse_float(replace(trim(texte) "," ".")))
+  if n == floor(n) then floor(n) else n
+end
+
+# Un tableur français sépare par des points-virgules.
+fn _separateur(texte) = do
+  premiere = unwrap_or(first(lines(texte)) "")
+  if len(split(premiere ";")) > len(split(premiere ",")) then ";" else ","
+end
+
+# Certains tableurs commencent leurs fichiers par une marque invisible.
+fn _sans_marque(texte) = if starts_with(texte char(65279)) then drop(texte 1) else texte
+
+fn importer(nom texte) = match csv_records(_sans_marque(texte) _separateur(texte))
+  Ok(rangs) -> [["{nom}.json" to_json(rangs |> map(fn(r) = from_entries(entries(r) |> map(fn([cle v]) = [trim(cle) _valeur(v)]))))]]
+  Err(raison) -> fail("ce CSV ne se lit pas : {raison}")
+end

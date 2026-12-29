@@ -18,14 +18,17 @@ final class Application: UIResponder, UIApplicationDelegate, UNUserNotificationC
     }
 
     /// Une notification se montre aussi quand l'application est ouverte.
-    func userNotificationCenter(_ centre: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+    nonisolated func userNotificationCenter(_ centre: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler suite: @escaping (UNNotificationPresentationOptions) -> Void) {
+        suite([.banner, .list, .sound])
     }
 
     /// La toucher ouvre l'écran qu'elle donne.
-    func userNotificationCenter(_ centre: UNUserNotificationCenter, didReceive reponse: UNNotificationResponse) async {
+    nonisolated func userNotificationCenter(_ centre: UNUserNotificationCenter, didReceive reponse: UNNotificationResponse,
+                                            withCompletionHandler suite: @escaping () -> Void) {
         let ecran = reponse.notification.request.content.userInfo["to"] as? String ?? ""
-        await MainActor.run { Page.actuelle?.ouvrir(ecran: ecran) }
+        Task { @MainActor in Page.ouvrirBientot(ecran: ecran) }
+        suite()
     }
 }
 
@@ -53,6 +56,8 @@ final class Scene: UIResponder, UIWindowSceneDelegate {
 /// La page de l'application, plein écran.
 final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate {
     static weak var actuelle: Page?
+    /// L'écran demandé avant que la page existe : l'application s'ouvre par une notification.
+    private static var attendu = ""
     static let origine = "ryflow://application"
 
     private let premier: String
@@ -94,7 +99,8 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate {
         vue.frame = view.bounds
         vue.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(vue)
-        charger(premier)
+        charger(premier.isEmpty && Page.attendu.hasPrefix("#/") ? Page.attendu : premier)
+        Page.attendu = ""
     }
 
     private func charger(_ ecran: String) {
@@ -106,6 +112,10 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate {
         if let ancre = lien.fragment(percentEncoded: true) { return "#" + ancre }
         guard let genre = lien.scheme, !genre.hasPrefix("http") else { return "" }
         return "#" + (lien.host(percentEncoded: true).map { "/" + $0 } ?? "") + lien.path(percentEncoded: true)
+    }
+
+    static func ouvrirBientot(ecran: String) {
+        if let actuelle { actuelle.ouvrir(ecran: ecran) } else { attendu = ecran }
     }
 
     func ouvrir(ecran: String) {

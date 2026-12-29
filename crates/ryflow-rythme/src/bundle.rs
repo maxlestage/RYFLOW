@@ -6,9 +6,9 @@
 //! s'écrit donc de la même façon. Le résultat est vérifié par `facile check`.
 //!
 //! Le téléphone lit ce fichier en entier avant de réagir : des bibliothèques de
-//! RYFLOW, seules les fonctions dont l'application se sert y vont.
+//! RYFLOW et des paquets, seules les fonctions dont l'application se sert y vont.
 
-use crate::{APP_PATH, Package};
+use crate::{APP_PATH, LIBRARIES, Package};
 use ryflow_core::{Error, Result};
 use ryflow_ui_ir::Kind;
 use std::collections::{BTreeMap, BTreeSet};
@@ -76,6 +76,12 @@ impl Block {
         self.shown.starts_with("src/ryflow/")
     }
 
+    /// Ses fonctions inutiles s'en vont-elles ? Celles des bibliothèques et des paquets ; le
+    /// code du projet, lui, part tel qu'il est écrit.
+    fn is_trimmed(&self) -> bool {
+        self.is_library() || !self.shown.starts_with("src/")
+    }
+
     /// Le code du bloc, avec les fonctions gardées ; toutes pour un fichier du projet.
     fn body(&self, kept: &Kept) -> String {
         let functions = self.functions.iter().filter(|(name, _)| self.keeps(kept, name)).map(|(_, text)| text.as_str());
@@ -83,7 +89,7 @@ impl Block {
     }
 
     fn keeps(&self, kept: &Kept, name: &str) -> bool {
-        !self.is_library() || kept.contains(&(self.name.clone(), name.to_string()))
+        !self.is_trimmed() || kept.contains(&(self.name.clone(), name.to_string()))
     }
 }
 
@@ -91,6 +97,8 @@ impl Block {
 type Kept = BTreeSet<(String, String)>;
 
 struct Bundle<'a> {
+    /// Chaque composant du projet dit-il où il est écrit ?
+    marked: bool,
     packages: &'a BTreeMap<String, Package>,
     types: String,
     blocks: Vec<Block>,
@@ -99,13 +107,14 @@ struct Bundle<'a> {
 }
 
 /// Le projet entier : un bloc par fichier, `_app` pour celui de l'interface.
-pub(crate) fn write(root: &Path, packages: &BTreeMap<String, Package>) -> Result<Bundled> {
+pub(crate) fn write(root: &Path, packages: &BTreeMap<String, Package>, marked: bool) -> Result<Bundled> {
     let root = fs::canonicalize(root).map_err(|e| Error::io(root, e))?;
-    let mut bundle = Bundle { packages, types: String::new(), blocks: Vec::new(), modules: BTreeMap::new() };
+    let mut bundle = Bundle { marked, packages, types: String::new(), blocks: Vec::new(), modules: BTreeMap::new() };
     let app = bundle.module(&root, &root.join(APP_PATH))?;
     let kept = kept(&bundle.blocks);
     let kinds = kinds(&bundle.blocks, &kept);
-    let mut code = std::mem::take(&mut bundle.types);
+    let mut code = if marked { MARK.to_string() } else { String::new() };
+    code.push_str(&bundle.types);
     for block in &bundle.blocks {
         let functions = |n: &String| block.functions.iter().all(|(f, _)| f != n) || block.keeps(&kept, n);
         let record: Vec<String> =
@@ -114,6 +123,25 @@ pub(crate) fn write(root: &Path, packages: &BTreeMap<String, Package>) -> Result
     }
     code.push_str(&format!("_app = {app}\n"));
     Ok(Bundled { code, kinds })
+}
+
+/// La fonction qui marque un composant.
+const MARK: &str = "fn _ici(ou vue) = {..vue source: ou}\n\n";
+
+/// Le même code, où chaque composant dit où il est écrit : son fichier et son rang.
+fn marked(source: &str, shown: &str) -> String {
+    let mut out = source.to_string();
+    let mut cuts: Vec<(usize, String)> = Vec::new();
+    for (rank, call) in ryflow_editor::calls(source).iter().enumerate() {
+        cuts.push((call.range.start, format!("_ici(\"{shown}:{rank}\" ")));
+        cuts.push((call.range.end, ")".to_string()));
+    }
+    // De la fin au début ; au même endroit, ce qui ferme passe avant ce qui ouvre.
+    cuts.sort_by(|a, b| b.0.cmp(&a.0).then((a.1 == ")").cmp(&(b.1 == ")"))));
+    for (at, text) in cuts {
+        out.insert_str(at, &text);
+    }
+    out
 }
 
 /// Le code seul : ni commentaires ni textes, mais ce qu'un texte calcule entre accolades.
@@ -150,7 +178,7 @@ fn taken<'a>(bare: &'a str, alias: &str) -> Option<BTreeSet<&'a str>> {
     Some(found)
 }
 
-/// Les fonctions des bibliothèques de RYFLOW dont le projet se sert, de proche en proche.
+/// Les fonctions des bibliothèques et des paquets dont le projet se sert, de proche en proche.
 fn kept(blocks: &[Block]) -> Kept {
     let mut kept = Kept::new();
     loop {
@@ -163,14 +191,14 @@ fn kept(blocks: &[Block]) -> Kept {
             let body = bare(&body);
             for (alias, name) in &block.imports {
                 let taken = taken(&body, alias);
-                for used in blocks.iter().filter(|b| b.name == *name && b.is_library()) {
+                for used in blocks.iter().filter(|b| b.name == *name && b.is_trimmed()) {
                     let functions = used.functions.iter().map(|(f, _)| f);
                     kept.extend(
                         functions.filter(|f| taken.as_ref().is_none_or(|t| t.contains(f.as_str()))).map(|f| (name.clone(), f.clone())),
                     );
                 }
             }
-            if block.is_library() {
+            if block.is_trimmed() {
                 let called: BTreeSet<&str> = names(&body).map(|(_, name, _)| name).collect();
                 let functions = block.functions.iter().map(|(f, _)| f);
                 // Un nom défini n'est pas un nom appelé, mais le bloc ne contient que ce qui est gardé.
@@ -267,6 +295,12 @@ impl Bundle<'_> {
 
     fn module(&mut self, root: &Path, path: &Path) -> Result<String> {
         let path = fs::canonicalize(path).map_err(|e| Error::io(path, e))?;
+        // Une extension apporte les bibliothèques de RYFLOW pour ses propres tests : une seule fois ici.
+        let same = |(name, text): &&(&str, &str)| path.ends_with(name) && fs::read_to_string(&path).is_ok_and(|t| t == *text);
+        let path = match LIBRARIES.iter().find(same).map(|(name, _)| root.join(name)) {
+            Some(ours) if fs::read_to_string(&ours).is_ok() => fs::canonicalize(&ours).map_err(|e| Error::io(&ours, e))?,
+            _ => path,
+        };
         let shown = self.shown(root, &path)?;
         match self.modules.get(&path) {
             Some(Some(name)) => return Ok(name.clone()),
@@ -275,6 +309,8 @@ impl Bundle<'_> {
         }
         self.modules.insert(path.clone(), None);
         let source = fs::read_to_string(&path).map_err(|e| Error::io(&path, e))?;
+        let source =
+            if self.marked && shown.starts_with("src/") && !shown.starts_with("src/ryflow/") { marked(&source, &shown) } else { source };
         // Dans un bloc, une valeur se définit avant ce qui s'en sert : les
         // valeurs passent devant les fonctions, chacune dans son ordre.
         let (mut values, mut functions, mut skipped) = (String::new(), Vec::<(String, String)>::new(), String::new());

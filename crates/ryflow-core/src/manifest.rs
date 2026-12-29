@@ -381,3 +381,45 @@ fn check_dependency(name: &str, from: &Dependency) -> std::result::Result<(), St
     }
     version
 }
+
+/// Change une ligne d'un fichier TOML écrit à la main : `key` dans `section`, sans toucher
+/// au reste, ni aux commentaires. `value` est du TOML ; rien l'enlève.
+pub fn set_line(text: &str, section: &str, key: &str, value: Option<&str>) -> String {
+    let header = format!("[{section}]");
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    let start = lines.iter().position(|l| l.split('#').next().unwrap_or_default().trim() == header);
+    let mine = |l: &str| l.trim_start().strip_prefix(key).is_some_and(|rest| rest.trim_start().starts_with('='));
+    match start {
+        Some(start) => {
+            let end = lines.iter().skip(start + 1).position(|l| l.trim_start().starts_with('[')).map_or(lines.len(), |n| start + 1 + n);
+            let at = (start + 1..end).find(|i| lines.get(*i).is_some_and(|l| mine(l)));
+            match (at, value) {
+                (Some(at), Some(value)) => lines[at] = format!("{key} = {value}"),
+                (Some(at), None) => drop(lines.remove(at)),
+                (None, Some(value)) => lines.insert(start + 1, format!("{key} = {value}")),
+                (None, None) => {}
+            }
+        }
+        None => {
+            if let Some(value) = value {
+                lines.extend([String::new(), header, format!("{key} = {value}")]);
+            }
+        }
+    }
+    lines.join("\n") + "\n"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::set_line;
+
+    #[test]
+    fn une_ligne_change_seule() {
+        let text = "# Mon projet\n[app]\nname = \"A\"  # le nom\n\n[theme]\nradius = 8\n[theme.light]\nradius = 1\n";
+        assert_eq!(set_line(text, "theme", "radius", Some("12")), text.replacen("radius = 8", "radius = 12", 1));
+        assert_eq!(set_line(text, "theme", "radius", None), text.replacen("radius = 8\n", "", 1));
+        assert_eq!(set_line(text, "theme", "font", Some("\"mono\"")), text.replacen("[theme]\n", "[theme]\nfont = \"mono\"\n", 1));
+        assert_eq!(set_line(text, "theme.dark", "text", Some("\"#fff\"")), format!("{text}\n[theme.dark]\ntext = \"#fff\"\n"));
+        assert_eq!(set_line(text, "build", "profile", None), text);
+    }
+}

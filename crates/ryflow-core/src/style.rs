@@ -89,6 +89,9 @@ impl std::fmt::Display for Color {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Style {
+    /// L'extension dont le thème sert de départ : ce qui est écrit ici passe avant.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
     /// L'arrondi des boutons, de 0 à 32 ; les champs et les cartes le suivent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub radius: Option<u8>,

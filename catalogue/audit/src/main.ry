@@ -1,0 +1,31 @@
+# `ryflow run audit/ecran` : ce que l'on voit d'un écran sans l'ouvrir.
+
+fn _tous(vue) = [vue] + flat_map(unwrap_or(get(vue "children") []) _tous)
+
+fn _profondeur(vue) = 1 + max([0] + map(unwrap_or(get(vue "children") []) _profondeur))
+
+fn _mots(vue) = values(unwrap_or(get(vue "props") {})) |> filter(fn(v) = type_of(v) == "Text") |> flat_map(fn(v) = split(v " ")) |> filter(fn(m) = m != "")
+
+fn _de(tous genre) = filter(tous fn(v) = v.kind == genre)
+
+fn outil(quoi) = do
+  tous = _tous(quoi.ecran)
+  mots = sum(tous |> map(fn(v) = len(_mots(v))))
+  longs = _de(tous "paragraph") |> filter(fn(v) = len(split(unwrap_or(get(v.props "text") "") " ")) > 60)
+  boutons = _de(tous "button")
+  pareils = boutons |> map(fn(b) = b.props.label)
+  gene = [
+    if _de(tous "heading") == [] then "aucun titre : on ne sait pas où l'on est" else ""
+    if len(boutons) > 7 then "{len(boutons)} boutons : un menu en cacherait" else ""
+    if len(unique(pareils)) < len(pareils) then "deux boutons ont le même nom" else ""
+    if len(longs) > 0 then "{len(longs)} paragraphe(s) de plus de 60 mots" else ""
+    if _profondeur(quoi.ecran) > 8 then "{_profondeur(quoi.ecran)} niveaux de composants" else ""
+  ] |> filter(fn(g) = g != "")
+  join([
+    "{quoi.application.name}, premier écran"
+    "  {len(tous)} composants, sur {_profondeur(quoi.ecran)} niveaux"
+    "  {mots} mots, soit {max([1 round(mots * 60 / 200)])} s de lecture"
+    "  {len(boutons)} bouton(s), {len(_de(tous "link"))} lien(s), {len(_de(tous "image"))} image(s)"
+    ..(if gene == [] then ["  rien ne gêne"] else gene |> map(fn(g) = "  à voir : {g}"))
+  ] "\n")
+end

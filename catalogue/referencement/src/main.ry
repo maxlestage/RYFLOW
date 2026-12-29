@@ -1,0 +1,13 @@
+# À la publication, RYFLOW ajoute ces fichiers à build/web/.
+
+fn _xml(texte) = texte |> replace("&" "&amp;") |> replace("<" "&lt;") |> replace(">" "&gt;")
+
+# Sans adresse, `site` sous [app], il n'y a pas de plan à donner.
+fn fichiers(quoi) = do
+  site = quoi.application.site
+  [
+    ["robots.txt" "User-agent: *\nAllow: /\n{if site == "" then "" else "Sitemap: {site}sitemap.xml\n"}"]
+    ["humans.txt" "{quoi.application.name} {quoi.application.version}\nFait avec RYFLOW, en RYTHME.\n"]
+    ..(if site == "" then [] else [["sitemap.xml" "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><url><loc>{_xml(site)}</loc></url></urlset>\n"]])
+  ]
+end

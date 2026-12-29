@@ -1,0 +1,21 @@
+use ryflow/ui
+
+fn init() = {total: 0}
+
+fn act(etat action valeur) = match action
+  "ajouter" -> {..etat total: etat.total + valeur}
+  "zero" -> {..etat total: 0}
+  _ -> etat
+end
+
+fn keep(etat) = {total: etat.total}
+
+fn view(etat) = ui.column({gap: 16} [
+  ui.heading("Compteur")
+  ui.glass_card({material: "liquid"} [
+    ui.paragraph("Total : {etat.total}")
+    ui.button("+ 1") |> ui.on_press("ajouter" 1)
+    ui.button("- 1" "quiet") |> ui.on_press("ajouter" -1)
+  ])
+  ui.button("Remettre à zéro" "quiet") |> ui.on_press("zero")
+])

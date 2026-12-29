@@ -1,0 +1,10 @@
+format = 1
+id = "aurore"
+name = "Aurore"
+version = "1.0.0"
+ryflow = "0.1"
+description = "Un thème du soir : bleu nuit, vert et violet, avec des cartes douces."
+kinds = ["theme"]
+
+[points]
+theme = "theme.toml"

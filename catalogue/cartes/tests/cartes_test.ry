@@ -1,0 +1,11 @@
+use ../src/main as cartes
+
+test "les étoiles restent entre 0 et 5"
+  assert_eq(cartes.etoiles(9).props.text "★★★★★ 9 sur 5")
+  assert_eq(cartes.etoiles(-1).props.text "☆☆☆☆☆ -1 sur 5")
+end
+
+test "un chiffre sans écart n'a pas d'étiquette"
+  assert_eq(len(cartes.chiffre(3 "tâches").children) 2)
+  assert_eq(cartes.chiffre(3 "tâches" "- 2").children[2].props.tone "warning")
+end

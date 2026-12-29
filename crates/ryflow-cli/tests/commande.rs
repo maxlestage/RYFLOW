@@ -293,6 +293,8 @@ fn view(etat) = ui.column({} [
   ui.video("https://exemple.fr/a.mp4?a=1&b=2" "La \"mer\"") |> ui.poster("assets/a.webp") |> ui.ratio("16:9") |> ui.named("film") ui.video("assets/a.mp4" "Deux") ui.audio("Vagues <1>" "assets/a.m4a")
   ui.button("Jeter" "quiet") |> ui.icon("trash") |> ui.compact() |> ui.disabled() ui.link("Site" "https://exemple.fr" "main") |> ui.icon("next") |> ui.compact(false) ui.menu("Plus" ["a"]) |> ui.icon("more") |> ui.compact() |> ui.named("reste")
   ui.rich_text(["Un <b> " ui.bold("gras & fort") ", " ui.italic("penché") " " ui.mark("vu") ui.code("a < \"b\"") ui.span("non" "strike") " puis " ui.link("ici" "https://exemple.fr/?a=1&b=2") "."]) |> ui.named("riche") ui.rich_text([])
+  ui.glass_card({material: "liquid"} [ui.paragraph("bouge")]) |> ui.animate("rise") |> ui.delay(0.25) |> ui.duration(1) |> ui.trigger("view")
+  ui.badge("deux") |> ui.animate("pulse") ui.list(ui.stagger([ui.paragraph("a") ui.paragraph("b")]))
   ui.avatar("  maxime \"de\" lestage ") ui.avatar("Élodie" "data:image/jpeg;base64,/9j/2Q==") ui.avatar("<b> &") |> ui.named("tete") ui.avatar("Léa & co" "https://exemple.fr/a.png?a=1&b=2")
   ui.drawing("Un \"soleil\"" 200 120.5 [ui.disc(100 60.126 -0.0 "#ffaa00") ui.disc(-0.001 1 2) ui.box(0 0 10 1000000 "soft") ui.stroke([[0 0] [1.005 -2.5]]) ui.stroke([[0 0] [9 9]] "danger" 0.333) ui.polygon([[0 0] [5 0] [2.5 4]] "success") ui.curve([[0 0] [10 7.5] [20 -3]] "soft" 1.5) ui.curve([[1 1] [2 2]]) ui.blob([[0 0] [10.1 0] [7 9] [1 5]] ui.fade("accent" "#00ff7f" "right")) ui.disc(3 3 2 ui.fade("text" "danger"))]) ui.drawing("Rien" 1 1 [])
   ui.table("Notes <1>" [["Nom" "Point" "&"] ["Léa <b>" 12.0 "x"] ["Tom" -0.5 "\"y\""] [3 1000000 ""]]) ui.table("Vide" [["Seule"]]) |> ui.named("vide")
@@ -758,6 +760,157 @@ fn les_projets_natifs() -> Outcome {
     fs::write(&manifest, fs::read_to_string(&manifest)?.replace("site = \"https://exemple.fr/ete/\"\n", ""))?;
     let (ok, said) = build("ios")?;
     assert!(!ok && said.contains("site = "), "{said}");
+    Ok(())
+}
+
+/// Chaque modèle donne un projet entier, sans erreur ni conseil, dont les tests passent.
+#[test]
+fn chaque_modele_est_entier() -> Outcome {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("modeles");
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder)?;
+    let (_, list) = ryflow(&folder, &["templates"])?;
+    let names: Vec<&str> = list.lines().filter_map(|l| l.split_whitespace().next()).collect();
+    assert!(names.len() >= 10, "{list}");
+    std::thread::scope(|scope| {
+        let work = |some: &[&str]| {
+            for name in some {
+                assert!(ryflow(&folder, &["new", name, "--template", name]).is_ok_and(|(ok, _)| ok), "{name}");
+                for word in ["lint", "test", "build"] {
+                    let done = ryflow(&folder.join(name), &[word]);
+                    assert!(done.as_ref().is_ok_and(|(ok, said)| *ok && !said.contains("conseil :")), "{name} {word} : {done:?}");
+                }
+            }
+        };
+        for some in names.chunks(names.len().div_ceil(3)) {
+            scope.spawn(move || work(some));
+        }
+    });
+    let (ok, said) = ryflow(&folder, &["new", "Autre", "--template", "inconnu"])?;
+    assert!(!ok && said.contains("carnet"), "{said}");
+    Ok(())
+}
+
+/// Ce qui se livre : vérifié, sans secret, et le même à chaque fois.
+#[test]
+fn ce_qui_se_livre() -> Outcome {
+    let project = project("livrer")?;
+    let out = project.join("build/livrables");
+    let (ok, said) = ryflow(&project, &["package"])?;
+    assert!(ok, "{said}");
+    let sums = fs::read_to_string(out.join("EMPREINTES.txt"))?;
+    for name in ["-web.zip", "-nomenclature.cdx.json", "-provenance.json"] {
+        assert!(sums.contains(name), "{sums}");
+    }
+    assert!(ryflow(&project, &["package"])?.0 && fs::read_to_string(out.join("EMPREINTES.txt"))? == sums, "le même paquet");
+    assert!(ryflow(&project, &["verify", "build/livrables"])?.0);
+    fs::write(out.join("ajout.txt"), "a")?;
+    assert!(ryflow(&project, &["verify", "build/livrables"])?.1.contains("en trop"));
+    assert!(ryflow(&project, &["key", "cle"])?.1.contains("hors du projet"));
+    fs::write(project.join(".env"), "CLE=azertyuiop\n")?;
+    write_view(&project, "ui.heading(\"azertyuiop\")")?;
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(!ok && said.contains("la valeur de CLE") && !said.contains("azertyuiop"), "{said}");
+    Ok(())
+}
+
+/// Une commande, avec un catalogue de cette machine.
+fn with_catalog(folder: &Path, catalog: &Path, words: &[&str]) -> Result<(bool, String), Box<dyn Error>> {
+    let done = Command::new(env!("CARGO_BIN_EXE_ryflow")).args(words).current_dir(folder).env("RYFLOW_CATALOGUE", catalog).output()?;
+    Ok((done.status.success(), format!("{}{}", String::from_utf8_lossy(&done.stdout), String::from_utf8_lossy(&done.stderr))))
+}
+
+/// Les extensions du catalogue de RYFLOW s'ajoutent, marchent et se retirent.
+#[test]
+fn les_extensions_du_catalogue() -> Outcome {
+    let project = project("extensions")?;
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalogue");
+    let catalog = project.with_file_name("catalogue");
+    let (ok, said) = ryflow(&project, &["catalogue", &source.to_string_lossy(), &catalog.to_string_lossy()])?;
+    assert!(ok, "{said}");
+    let run = |words: &[&str]| with_catalog(&project, &catalog, words);
+    let before = fs::read_to_string(project.join("project.ryflow"))?;
+    let names = ["cartes", "verres", "aurore", "tableur", "referencement", "audit"];
+    for name in names {
+        let (ok, said) = run(&["add", name])?;
+        assert!(ok && said.contains("ne demande rien"), "{said}");
+        let tests = project.join("extensions").join(name).join("tests");
+        if tests.is_dir() {
+            let done = Command::new("rythme").args(["test", "tests"]).current_dir(tests.join("..")).output()?;
+            assert!(done.status.success(), "{name} : {}", String::from_utf8_lossy(&done.stdout));
+        }
+    }
+    assert!(run(&["search", "csv"])?.1.contains("tableur") && !run(&["add", "cartes"])?.0);
+    let manifest = fs::read_to_string(project.join("project.ryflow"))?;
+    fs::write(project.join("project.ryflow"), format!("{manifest}\n[theme]\nfrom = \"aurore\"\nradius = 8\n"))?;
+    fs::write(
+        project.join("src/app.ry"),
+        "use ryflow/ui\nuse cartes\nuse verres\nfn init() = 0\nfn act(etat _action _valeur) = etat + 1\nfn view(etat) = ui.column({gap: 8} [ui.heading(\"a\") cartes.chiffre(etat \"b\" \"+ 1\") cartes.avis(\"c\" 4 \"d\") cartes.prix(\"e\" \"f\" [\"g\"] \"h\" \"i\") ui.glass_card(verres.bulle [ui.paragraph(\"j\")])])\n",
+    )?;
+    same_page(&project)?;
+    let page = fs::read_to_string(project.join("build/web/index.html"))?;
+    assert!(page.contains("#5b2bd9") && page.contains("8px"), "le thème de l'extension, sous celui du projet");
+    assert!(fs::read_to_string(project.join("build/web/robots.txt"))?.starts_with("User-agent"));
+    assert!(!fs::read_to_string(project.join("build/web/_ryflow/app.ry"))?.contains("fn vide("), "seul ce qui sert part");
+    assert!(run(&["run", "audit/ecran"])?.1.contains("composants"));
+    fs::write(project.join("prix.csv"), "nom;prix\nPain;1,20\n")?;
+    assert!(run(&["import", "prix.csv"])?.0 && !run(&["import", "prix.csv"])?.0);
+    assert_eq!(fs::read_to_string(project.join("assets/prix.json"))?, "[{\"nom\": \"Pain\", \"prix\": 1.2}]");
+    fs::write(project.join("project.ryflow"), manifest)?;
+    for name in names {
+        assert!(run(&["remove", name])?.0);
+    }
+    assert_eq!(fs::read_to_string(project.join("project.ryflow"))?, before);
+    let (ok, said) = with_catalog(project.parent().ok_or("pas de dossier")?, &catalog, &["new", "Boutique", "--template", "vitrine"])?;
+    let shop = project.with_file_name("Boutique");
+    assert!(ok && ryflow(&shop, &["lint"])?.1.contains("0 conseil") && ryflow(&shop, &["test"])?.0, "{said}");
+    Ok(())
+}
+
+/// Une extension ne fait que ce qu'elle déclare, et ne reçoit que ce que le projet accepte.
+#[test]
+fn une_extension_reste_a_sa_place() -> Outcome {
+    let project = project("isolee")?;
+    let parent = project.parent().ok_or("pas de dossier")?.to_path_buf();
+    assert!(ryflow(&parent, &["new", "Ma-Carte", "--extension"])?.0);
+    let own = parent.join("Ma-Carte");
+    let about = fs::read_to_string(own.join("extension.ryflow"))?;
+    let retry = |code: &str, about: &str| -> Result<(bool, String), Box<dyn Error>> {
+        let _ = ryflow(&project, &["remove", "ma_carte"])?;
+        fs::write(own.join("src/main.ry"), code)?;
+        fs::write(own.join("extension.ryflow"), about)?;
+        ryflow(&project, &["add", "../Ma-Carte/"])
+    };
+    let (ok, said) = retry(&fs::read_to_string(own.join("src/main.ry"))?, &about)?;
+    assert!(ok, "{said}");
+    // Elle se sert de la position : sans le dire, puis en le disant à un projet qui ne l'accepte pas.
+    let spy = "use ryflow/device\nfn ou(action) = device.locate(action)\n";
+    assert!(retry(spy, &about)?.1.contains("sans le déclarer"));
+    let asking = about.replace("kinds", "permissions = [\"location\"]\nkinds");
+    let (ok, said) = retry(spy, &asking)?;
+    assert!(!ok && said.contains("si vous l'acceptez") && !ryflow(&project, &["check"])?.0, "{said}");
+    // Un outil n'a ni fichiers ni réseau, et ce qu'il écrit ne s'exécute pas.
+    let tool = format!("{}\n[points.tools]\nlire = \"main\"\n", about.replace("[\"components\"]", "[\"tool\"]"));
+    assert!(retry("fn outil(_quoi) = unwrap(read_file(\"/etc/passwd\"))\n", &tool)?.0);
+    let (ok, said) = ryflow(&project, &["run", "ma_carte/lire"])?;
+    assert!(!ok && !said.contains("root:"), "{said}");
+    let build = format!("{}\n[points]\nbuild = \"main\"\n", about.replace("[\"components\"]", "[\"build\"]"));
+    for (path, said_so) in [("a.js", "rien qui s'exécute"), ("../a.txt", "pas un chemin"), ("_ryflow/a.txt", "pas un chemin")] {
+        assert!(retry(&format!("fn fichiers(_quoi) = [[\"{path}\" \"x\"]]\n"), &build)?.0);
+        let (ok, said) = ryflow(&project, &["build"])?;
+        assert!(!ok && said.contains(said_so), "{path} : {said}");
+    }
+    // Un fichier du catalogue changé en route n'est pas ajouté.
+    let catalog = parent.join("vitrine");
+    fs::create_dir_all(parent.join("sources"))?;
+    let _ = fs::remove_dir_all(parent.join("sources/ma_carte"));
+    fs::rename(&own, parent.join("sources/ma_carte"))?;
+    assert!(ryflow(&parent, &["catalogue", "sources", "vitrine"])?.0);
+    assert!(ryflow(&project, &["remove", "ma_carte"])?.0);
+    let bundle = fs::read_dir(&catalog)?.flatten().map(|e| e.path()).find(|p| !p.ends_with("index.json")).ok_or("rien")?;
+    fs::write(&bundle, fs::read_to_string(&bundle)?.replace("[[", "[ ["))?;
+    let (ok, said) = with_catalog(&project, &catalog, &["add", "ma_carte"])?;
+    assert!(!ok && said.contains("n'est pas celui du catalogue") && !project.join("extensions/ma_carte").exists(), "{said}");
     Ok(())
 }
 

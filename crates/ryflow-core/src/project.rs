@@ -1,4 +1,4 @@
-use crate::{AppId, Error, Manifest, Result, folder_name};
+use crate::{AppId, Dependency, Error, Manifest, Result, folder_name};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -24,7 +24,42 @@ impl Project {
         let path = root.join(MANIFEST_FILE);
         let text = fs::read_to_string(&path).map_err(|e| Error::io(&path, e))?;
         let manifest = Manifest::parse(&text, Path::new(MANIFEST_FILE))?;
+        let manifest = match &manifest.theme.from {
+            Some(name) => Project::themed(&root, &text, name, &manifest)?,
+            None => manifest,
+        };
         Ok(Project { root, manifest })
+    }
+
+    /// Le même manifeste, avec le thème d'une extension sous celui du projet.
+    fn themed(root: &Path, text: &str, name: &str, manifest: &Manifest) -> Result<Manifest> {
+        let wrong = |message: String| Error::Manifest { path: PathBuf::from(MANIFEST_FILE), message };
+        let Some(Dependency::Path { path }) = manifest.dependencies.get(name) else {
+            return Err(wrong(format!("theme.from : le projet n'a pas d'extension `{name}` ; `ryflow add {name}` l'ajoute")));
+        };
+        let folder = root.join(path);
+        let read = |path: PathBuf| -> Result<toml::Table> {
+            let text = fs::read_to_string(&path).map_err(|e| Error::io(&path, e))?;
+            text.parse().map_err(|e: toml::de::Error| Error::Manifest { path, message: e.to_string() })
+        };
+        let about = read(folder.join("extension.ryflow"))?;
+        let file = about.get("points").and_then(|p| p.get("theme")).and_then(|t| t.as_str()).filter(|f| !f.contains(".."));
+        let file = file.ok_or_else(|| wrong(format!("theme.from : l'extension `{name}` n'a pas de thème")))?;
+        fn under(base: &mut toml::Table, own: &toml::Table) {
+            for (key, value) in own {
+                match (base.get_mut(key), value) {
+                    (Some(toml::Value::Table(b)), toml::Value::Table(o)) => under(b, o),
+                    _ => drop(base.insert(key.clone(), value.clone())),
+                }
+            }
+        }
+        let mut theme = read(folder.join(file))?;
+        let mut all: toml::Table = text.parse().map_err(|e: toml::de::Error| wrong(e.to_string()))?;
+        if let Some(toml::Value::Table(own)) = all.get("theme") {
+            under(&mut theme, own);
+        }
+        all.insert("theme".to_string(), toml::Value::Table(theme));
+        Manifest::parse(&toml::to_string(&all).map_err(|e| wrong(e.to_string()))?, Path::new(MANIFEST_FILE))
     }
 
     /// Crée un projet dans un dossier neuf, `parent/name`. `files` sont ses

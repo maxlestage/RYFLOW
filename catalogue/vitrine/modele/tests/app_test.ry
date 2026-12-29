@@ -1,0 +1,13 @@
+use ../src/app
+
+fn _faire(actions) = fold(actions app.init() fn(etat [action valeur]) = app.act(etat action valeur))
+
+test "le total suit le panier"
+  assert_eq(app.total(_faire([["ajouter" "cafe"] ["ajouter" "cafe"] ["ajouter" "the"]])) 23)
+  assert_eq(_faire([["ajouter" "cafe"] ["enlever" "cafe"]]).panier {})
+end
+
+test "commander vide le panier"
+  apres = _faire([["ajouter" "miel"] ["commander" ()]])
+  assert(apres.merci and apres.panier == {})
+end

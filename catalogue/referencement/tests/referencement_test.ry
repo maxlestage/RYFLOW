@@ -1,0 +1,8 @@
+use ../src/main as referencement
+
+test "sans adresse, pas de plan"
+  sans = referencement.fichiers({application: {name: "A" version: "1.0.0" site: ""} ecrans: []})
+  assert_eq(sans |> map(fn(f) = f[0]) ["robots.txt" "humans.txt"])
+  avec = referencement.fichiers({application: {name: "A" version: "1.0.0" site: "https://a.fr/"} ecrans: []})
+  assert(contains(avec[2][1] "https://a.fr/"))
+end

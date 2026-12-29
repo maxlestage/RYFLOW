@@ -1,0 +1,7 @@
+format = 1
+id = "verres"
+name = "Verres"
+version = "1.0.0"
+ryflow = "0.1"
+description = "Six verres réglés avec soin : givre, bulle, encre, aurore, brume et loupe."
+kinds = ["materials"]

@@ -1,3 +1,4 @@
+use crate::catalog::COMMON;
 use crate::{Node, Value};
 
 /// Le code RYTHME d'un arbre : les fonctions de `ryflow/ui`, une par composant.
@@ -35,7 +36,7 @@ fn node(out: &mut String, n: &Node, prefix: &str, depth: usize) {
         out.push(']');
     }
     out.push(')');
-    for prop in spec.props.iter().filter(|p| p.after) {
+    for prop in spec.props.iter().chain(COMMON).filter(|p| p.after) {
         if let Some(v) = n.props.get(prop.name) {
             out.push_str(&format!(" |> {prefix}.{}({})", prop.name, value(v)));
         }

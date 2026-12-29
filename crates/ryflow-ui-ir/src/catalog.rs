@@ -164,6 +164,15 @@ pub const ICONS: &[&str] = &[
     "sun", "moon", "more",
 ];
 const ICON: PropSpec = after("icon", Shape::Choice(ICONS));
+/// Les mouvements : ceux qui amènent un composant, ceux qui attirent l'œil, ceux qui durent.
+pub const ANIMATIONS: &[&str] = &["fade", "rise", "drop", "left", "right", "zoom", "flip", "bounce", "shake", "pulse", "float", "spin"];
+/// Ce que tout composant accepte : son mouvement, et quand il commence.
+pub const COMMON: &[PropSpec] = &[
+    after("animate", Shape::Choice(ANIMATIONS)),
+    after("delay", Shape::Number(0.0, 10.0)),
+    after("duration", Shape::Number(0.05, 20.0)),
+    after("trigger", Shape::Choice(&["now", "view"])),
+];
 const COMPACT: PropSpec = after("compact", Shape::Bool);
 /// Le style d'un morceau de texte ; ordinaire sans rien dire.
 const STYLES: &[&str] = &["strong", "emphasis", "mark", "code", "strike"];

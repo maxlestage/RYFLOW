@@ -1,0 +1,56 @@
+use ryflow/ui
+
+fn init() = {screen: [] theme: "system" saisie: "" jours: 0 sur: false habitudes: [{nom: "Lire" fait: true} {nom: "Marcher" fait: false}]}
+
+fn _coche(etat fait) = {..etat habitudes: etat.habitudes |> map(fn(x) = {..x fait: fait})}
+
+fn act(etat action valeur) = match action
+  "cocher" -> do
+    [nom fait] = valeur
+    {..etat habitudes: etat.habitudes |> map(fn(x) = if x.nom == nom then {..x fait: fait} else x)}
+  end
+  "journee" -> match valeur
+    "tout" -> _coche(etat true)
+    _ -> {.._coche(etat false) jours: etat.jours + 1}
+  end
+  "ecrire" -> {..etat saisie: valeur}
+  "ajouter" -> do
+    nom = trim(etat.saisie)
+    if nom == "" or any(etat.habitudes fn(x) = x.nom == nom) then etat
+    else {..etat saisie: "" habitudes: etat.habitudes + [{nom: nom fait: false}]}
+  end
+  "couleurs" -> {..etat theme: valeur}
+  "demander" -> {..etat sur: valeur}
+  "effacer" -> {..etat sur: false jours: 0 habitudes: []}
+  _ -> etat
+end
+
+fn keep(etat) = {theme: etat.theme jours: etat.jours habitudes: etat.habitudes}
+
+fn _barre() = ui.tab_bar([ui.link("Aujourd'hui" "/") |> ui.icon("check") ui.link("Réglages" "/reglages") |> ui.icon("settings")])
+
+fn _jour(etat) = ui.column({gap: 16} [
+  ui.heading("Aujourd'hui")
+  ui.badge("Jours terminés : {etat.jours}" "accent")
+  ui.progress("La journée" (if etat.habitudes == [] then 0 else count(etat.habitudes fn(x) = x.fait) / len(etat.habitudes)))
+  ui.glass_card({material: "liquid"} etat.habitudes |> map(fn(x) = ui.toggle(x.nom x.fait) |> ui.on_change("cocher" x.nom)))
+  ui.menu("Ma journée" [["tout" "Tout cocher"] ["demain" "Commencer un nouveau jour"]]) |> ui.on_change("journee")
+  _barre()
+])
+
+fn _reglages(etat) = ui.column({gap: 16} [
+  ui.heading("Réglages")
+  ui.field("Nouvelle habitude" etat.saisie) |> ui.on_change("ecrire") |> ui.on_submit("ajouter")
+  ui.button("Ajouter") |> ui.on_press("ajouter")
+  ui.choice("Couleurs" [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"]] etat.theme) |> ui.on_change("couleurs")
+  ui.button("Tout effacer" "quiet") |> ui.on_press("demander" true)
+  _barre()
+  ..(if etat.sur then [
+    ui.dialog("Tout effacer ?" [
+      ui.button("Tout effacer") |> ui.on_press("effacer")
+      ui.button("Garder" "quiet") |> ui.on_press("demander" false)
+    ]) |> ui.on_close("demander" false)
+  ] else [])
+])
+
+fn view(etat) = if etat.screen == ["reglages"] then _reglages(etat) else _jour(etat)
