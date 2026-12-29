@@ -4,10 +4,10 @@
 document.addEventListener("touchstart", () => {}, { passive: true });
 
 // Une fenêtre, un menu ou une bulle sort du bouton que l'on vient de toucher :
-// le panneau grandit depuis lui, comme une goutte qui s'étire.
+// le panneau grandit depuis lui, comme une goutte qui s'étire, et y rentre en se fermant.
 {
   const sage = matchMedia("(prefers-reduced-motion: reduce)");
-  let bouton = null, place = null, heure = 0;
+  let bouton = null, place = null, heure = 0, ecran = "", vue = null;
   const SOUPLE = "cubic-bezier(.4,.45,.3,1)";
   // Le panneau, ramené sur le bouton : son centre, et une taille proche de la sienne.
   const chez = (panneau, de) => {
@@ -33,22 +33,73 @@ document.addEventListener("touchstart", () => {}, { passive: true });
       { duration: 500, easing: SOUPLE },
     );
   }
+  // Le panneau fermé n'est plus là : c'est sa copie, muette et intouchable, qui rentre.
+  function rentrer(panneau, a, vers) {
+    if (!a.width || sage.matches) return;
+    const copie = panneau.cloneNode(true), dehors = document.createElement("div");
+    for (const e of [copie, ...copie.querySelectorAll("*")])
+      for (const nom of ["name", "autofocus", "autoplay", ...(e.closest("svg") ? [] : ["id"])]) e.removeAttribute(nom);
+    dehors.className = "r-sortie";
+    dehors.inert = true;
+    dehors.setAttribute("aria-hidden", "true");
+    const voile = dehors.appendChild(document.createElement("i"));
+    if (panneau.matches(".r-dialog")) dehors.append(copie);
+    else {
+      dehors.className += " " + panneau.closest(".r-menu").className;
+      const cadre = dehors.appendChild(document.createElement("div"));
+      cadre.setAttribute("popover", "manual");
+      cadre.append(copie);
+    }
+    Object.assign(copie.style, { position: "absolute", left: a.left + "px", top: a.top + "px", width: a.width + "px", height: a.height + "px", maxHeight: "none", margin: 0, overflow: "hidden" });
+    document.body.append(dehors);
+    copie.scrollTop = a.defile;
+    // Sans bouton où rentrer, la copie s'efface sur place.
+    const fin = vers && vers.width ? chez(copie, vers) : { translate: "0 12px", scale: "0.96 0.96" };
+    const reglage = { duration: 280, easing: "cubic-bezier(.45,.05,.5,.95)", fill: "both" };
+    voile.animate([{ opacity: 1 }, { opacity: 0 }], reglage);
+    const anime = copie.animate(
+      [{ translate: "0 0", scale: "1 1", opacity: 1 }, { opacity: 0.9, offset: 0.55 }, { translate: fin.translate, scale: fin.scale, opacity: 0 }],
+      reglage,
+    );
+    anime.onfinish = anime.oncancel = () => dehors.remove();
+  }
+  const oublier = () => document.querySelectorAll(".r-sortie").forEach((e) => e.remove());
+  const cadrer = (e) => {
+    const { left, top, width, height } = e.getBoundingClientRect();
+    return { left, top, width, height, defile: e.scrollTop };
+  };
+  // Où est la fenêtre, noté juste avant le geste qui peut la fermer.
+  const noter = () => {
+    const fenetre = document.querySelector(".r-voile > .r-dialog");
+    if (fenetre) vue = { fenetre, a: cadrer(fenetre) };
+  };
+  for (const nom of ["click", "keydown", "popstate"]) window.addEventListener(nom, noter, { passive: true, capture: true });
+  const retour = () => {
+    if (!bouton || ecran !== location.href) return null;
+    const b = bouton.isConnected ? bouton : bouton.id && document.getElementById(bouton.id), menu = b && b.closest(".r-menu > [popover]");
+    return b && (menu ? menu.previousElementSibling : b).getBoundingClientRect();
+  };
   const recent = () => bouton && !sage.matches && performance.now() - heure < 700;
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button, a[href]");
-    if (b && !b.matches(".r-dehors") && !b.closest(".r-dialog")) [bouton, place, heure] = [b, b.getBoundingClientRect(), performance.now()];
+    if (b && !b.matches(".r-dehors") && !b.closest(".r-dialog")) [bouton, place, heure, ecran] = [b, b.getBoundingClientRect(), performance.now(), location.href];
   }, true);
   document.addEventListener("beforetoggle", (e) => {
     const panneau = e.target.matches(".r-menu > [popover]") && e.target.lastElementChild, b = e.target.previousElementSibling;
     if (!panneau || sage.matches) return;
-    if (e.newState === "open") requestAnimationFrame(() => e.target.matches(":popover-open") && sortir(panneau, b.getBoundingClientRect()));
+    if (e.newState !== "open") return rentrer(panneau, cadrer(panneau), b.getBoundingClientRect());
+    oublier();
+    requestAnimationFrame(() => e.target.matches(":popover-open") && sortir(panneau, b.getBoundingClientRect()));
   }, true);
   new MutationObserver((tout) => {
+    const ferme = vue && !vue.fenetre.isConnected && vue;
+    if (ferme) vue = null;
+    if (ferme && !document.querySelector(".r-voile")) return rentrer(ferme.fenetre, ferme.a, retour());
     if (!recent()) return;
     for (const { addedNodes } of tout)
       for (const n of addedNodes) {
         const fenetre = n.nodeType === 1 && (n.matches(".r-voile") ? n : n.querySelector(".r-voile"));
-        if (fenetre) return sortir(fenetre.querySelector(".r-dialog"), place);
+        if (fenetre) return oublier(), sortir(fenetre.querySelector(".r-dialog"), place);
       }
   }).observe(document.body, { childList: true, subtree: true });
 }
