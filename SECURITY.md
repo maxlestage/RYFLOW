@@ -18,6 +18,8 @@ Ouvrez un avis privé dans l'onglet **Security** du dépôt (« Report a vulnera
 | Le catalogue | se lit en https, et l'empreinte de chaque extension est vérifiée avant de l'ajouter |
 | Les livrables | sont identiques à chaque construction, avec leur nomenclature (CycloneDX) et leurs empreintes ; `ryflow key` et `RYFLOW_SIGNING_KEY` les signent (Ed25519) |
 | Les applications iOS et Android | n'ouvrent que leurs propres fichiers ; un lien s'ouvre dans le navigateur ; aucun trafic en clair |
+| Les mises à jour à distance | ne sont prises que signées par votre clé (ECDSA P-256), pour la même application et plus récentes ; chaque fichier est vérifié, et une version qui ne démarre pas rend sa place |
+| Le coffre d'un téléphone | chiffre les secrets avec une clé que le système garde (trousseau d'iOS, Keystore d'Android) ; un mot de passe de compte n'y va jamais, ni dans l'état |
 | Les opérations sensibles | extensions, imports, constructions, livrables, clés et Studio sont notés dans `.ryflow/journal.log` : la date, la commande et son issue, jamais un secret. Il reste sur votre machine |
 | Le Studio | n'écoute que cette machine, demande un mot que seule sa page connaît, et n'ouvre aucun fichier hors du projet |
 

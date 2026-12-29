@@ -16,12 +16,15 @@
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>RyflowPermissions</key><array>{{permis}}</array>
+    <key>RyflowHost</key><string>{{maj_hote}}</string>
     <key>RyflowSite</key><string>{{site}}</string>
+    <key>RyflowUpdates</key><string>{{maj_adresse}}</string>
+    <key>RyflowUpdatesKey</key><string>{{maj_cle}}</string>
     <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
     <key>UILaunchScreen</key><dict><key>UIColorName</key><string>Fond</string></dict>
     <key>UISupportedInterfaceOrientations</key>
     <array>{{tenue}}</array>
     <key>UISupportedInterfaceOrientations~ipad</key>
     <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
-{{raisons}}</dict>
+{{raisons}}{{clair}}</dict>
 </plist>

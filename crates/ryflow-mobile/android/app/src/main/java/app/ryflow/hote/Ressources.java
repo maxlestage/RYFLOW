@@ -4,6 +4,8 @@ import android.content.res.AssetManager;
 import android.webkit.WebResourceResponse;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -22,7 +24,7 @@ final class Ressources {
 
     private Ressources() {}
 
-    static WebResourceResponse lire(AssetManager fichiers, String chemin, String morceau) {
+    static WebResourceResponse lire(AssetManager fichiers, File recue, String chemin, String morceau) {
         String nom = chemin == null || chemin.equals("/") ? "/index.html" : chemin;
         String genre = GENRES.getOrDefault(nom.substring(nom.lastIndexOf('.') + 1), "application/octet-stream");
         String lettres = genre.startsWith("text/") || genre.endsWith("json") ? "utf-8" : null;
@@ -30,8 +32,8 @@ final class Ressources {
         entetes.put("Cache-Control", "no-cache");
         entetes.put("Permissions-Policy", "{{policy}}");
         try {
-            // Le système refuse lui-même de sortir de ce dossier.
-            InputStream contenu = fichiers.open("web" + nom);
+            // Le système refuse lui-même de sortir du dossier de l'application ; ici, c'est à nous de le faire.
+            InputStream contenu = recue == null ? fichiers.open("web" + nom) : new FileInputStream(dedans(recue, nom));
             if (morceau == null || !morceau.matches("bytes=\\d{1,9}-\\d{0,9}")) {
                 return new WebResourceResponse(genre, lettres, 200, "OK", entetes, contenu);
             }
@@ -49,6 +51,14 @@ final class Ressources {
         } catch (IOException absent) {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", entetes, vide());
         }
+    }
+
+    private static File dedans(File dossier, String nom) throws IOException {
+        File la = new File(dossier, nom);
+        if (!la.getCanonicalPath().startsWith(dossier.getCanonicalPath() + File.separator)) {
+            throw new IOException(nom);
+        }
+        return la;
     }
 
     static byte[] tout(InputStream contenu) throws IOException {

@@ -14,7 +14,7 @@ mod version;
 pub use error::{Error, Result};
 pub use ids::{AppId, folder_name};
 pub use manifest::{
-    App, Build, Dependency, MANIFEST_FORMAT, Manifest, Network, Orientation, Permissions, Profile, Targets, Theme, set_line,
+    App, Build, Dependency, MANIFEST_FORMAT, Manifest, Network, Orientation, Permissions, Profile, Targets, Theme, Updates, set_line,
 };
 pub use project::{BUILD_FOLDER, MANIFEST_FILE, Project};
 pub use style::{Backdrop, Color, Colors, DARK, Font, LIGHT, Material, Palette, Shadow, Style};

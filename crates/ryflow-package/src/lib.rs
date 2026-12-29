@@ -5,7 +5,7 @@ mod secrets;
 mod sign;
 
 pub use secrets::leaks;
-pub use sign::{Key, PublicKey};
+pub use sign::{Key, PublicKey, UpdateKey};
 
 use ryflow_core::{Dependency, Error, Project, Result, VERSION};
 use serde_json::{Value, json};

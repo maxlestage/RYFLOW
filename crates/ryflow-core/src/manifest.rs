@@ -26,6 +26,9 @@ pub struct Manifest {
     /// Les serveurs à qui l'application parle.
     #[serde(default)]
     pub network: Network,
+    /// Les mises à jour qui ne passent pas par un magasin.
+    #[serde(default, skip_serializing_if = "Updates::is_off")]
+    pub updates: Updates,
     /// Ses couleurs, ses arrondis et sa police.
     #[serde(default, skip_serializing_if = "is_default")]
     pub theme: Style,
@@ -180,6 +183,50 @@ pub struct Network {
     pub servers: Vec<String>,
 }
 
+/// Les mises à jour à distance d'une application iOS ou Android.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Updates {
+    /// Le dossier où l'application les cherche, comme `https://exemple.fr/maj/`.
+    pub address: String,
+    /// La clé publique de celui qui les signe, donnée par `ryflow key`.
+    pub key: String,
+}
+
+/// Le début de l'adresse d'un serveur de cette machine.
+const LOCAL: &str = "http://localhost:";
+
+impl Updates {
+    /// L'application ne se met à jour que par son magasin.
+    pub fn is_off(&self) -> bool {
+        self.address.is_empty()
+    }
+
+    /// Un serveur de cette machine, pour essayer.
+    pub fn is_local(&self) -> bool {
+        self.address.starts_with(LOCAL)
+    }
+
+    fn validate(&self) -> Result<()> {
+        if *self == Updates::default() {
+            return Ok(());
+        }
+        let port = self.address.strip_prefix(LOCAL).and_then(|rest| rest.strip_suffix('/'));
+        if !is_site(&self.address) && port.and_then(|p| p.parse::<u16>().ok()).is_none() {
+            return Err(Error::Invalid(format!(
+                "updates.address : « {} » n'est pas l'adresse d'un dossier, comme https://exemple.fr/maj/, avec la barre de fin",
+                self.address
+            )));
+        }
+        // Une clé P-256, dans son enveloppe : son début est toujours le même.
+        let hex = |b: u8| b.is_ascii_digit() || (b'a'..=b'f').contains(&b);
+        if self.key.len() != 182 || !self.key.starts_with("3059301306072a8648ce3d0201") || !self.key.bytes().all(hex) {
+            return Err(Error::Invalid("updates.key : la clé des mises à jour est celle que montre `ryflow key FICHIER`".to_string()));
+        }
+        Ok(())
+    }
+}
+
 /// Les réglages de compilation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -258,6 +305,7 @@ impl Manifest {
             targets: Targets { web: true, ios: true, android: true },
             permissions: Permissions::default(),
             network: Network::default(),
+            updates: Updates::default(),
             theme: Style::default(),
             dependencies: BTreeMap::new(),
             build: Build::default(),
@@ -304,6 +352,7 @@ impl Manifest {
                 self.app.site
             )));
         }
+        self.updates.validate()?;
         if let Some(wrong) = self.network.servers.iter().find(|s| !is_server(s)) {
             return Err(Error::Invalid(format!("network.servers : « {wrong} » n'est pas le nom d'un serveur, comme api.exemple.fr")));
         }

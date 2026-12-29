@@ -1,4 +1,4 @@
-use crate::{Template, colors, mirror, number, write, xml};
+use crate::{Template, colors, host, mirror, number, write, xml};
 use ryflow_core::{Color, Error, Orientation, Project, Result};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,7 +10,7 @@ macro_rules! templates {
     ($($path:literal),* $(,)?) => { [$(($path, include_str!(concat!("../android/", $path)))),*] };
 }
 
-const FILES: [Template; 17] = templates![
+pub(crate) const FILES: [Template; 18] = templates![
     "settings.gradle.kts",
     "build.gradle.kts",
     "gradle.properties",
@@ -19,6 +19,7 @@ const FILES: [Template; 17] = templates![
     "app/src/main/AndroidManifest.xml",
     "app/src/main/java/app/ryflow/hote/Application.java",
     "app/src/main/java/app/ryflow/hote/Coffre.java",
+    "app/src/main/java/app/ryflow/hote/MiseAJour.java",
     "app/src/main/java/app/ryflow/hote/Partage.java",
     "app/src/main/java/app/ryflow/hote/Rappel.java",
     "app/src/main/java/app/ryflow/hote/Ressources.java",
@@ -45,6 +46,7 @@ const SHAPED: &str = "<?xml version=\"1.0\" encoding=\"utf-8\"?>
 pub fn android(project: &Project, web: &Path, icon: Option<(&Path, Color)>) -> Result<PathBuf> {
     let app = &project.manifest.app;
     let asked = project.manifest.permissions;
+    let updates = &project.manifest.updates;
     let [light, dark, accent] = colors(&project.manifest);
     let permission = |yes: bool, names: &[&str]| -> String {
         if !yes {
@@ -97,6 +99,18 @@ pub fn android(project: &Project, web: &Path, icon: Option<(&Path, Color)>) -> R
                 Orientation::Landscape => "sensorLandscape",
             }
             .to_string(),
+        ),
+        ("maj_adresse", updates.address.clone()),
+        ("maj_cle", updates.key.clone()),
+        ("maj_hote", host(project)),
+        (
+            "clair",
+            // Un serveur de cette machine, pour essayer ; jamais dans une application publiée.
+            if updates.is_local() {
+                "<domain-config cleartextTrafficPermitted=\"true\"><domain>localhost</domain></domain-config>".to_string()
+            } else {
+                String::new()
+            },
         ),
         ("icone_fond", icon.map_or(accent, |(_, around)| around).to_string()),
     ];

@@ -62,6 +62,8 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate {
 
     private let premier: String
     private let pont = Pont()
+    private let fichiers = Fichiers()
+    private var visites = 0
     private(set) lazy var vue = WKWebView(frame: .zero, configuration: reglages())
 
     init(ecran: String) {
@@ -74,7 +76,7 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate {
 
     private func reglages() -> WKWebViewConfiguration {
         let reglages = WKWebViewConfiguration()
-        reglages.setURLSchemeHandler(Fichiers(), forURLScheme: "ryflow")
+        reglages.setURLSchemeHandler(fichiers, forURLScheme: "ryflow")
         reglages.userContentController.addScriptMessageHandler(pont, contentWorld: .page, name: "ryflow")
         reglages.allowsInlineMediaPlayback = true
         return reglages
@@ -136,9 +138,35 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate {
         charger(vue.url?.fragment(percentEncoded: true).map { "#" + $0 } ?? "")
     }
 
+    func webView(_ vue: WKWebView, didFinish navigation: WKNavigation!) {
+        visites += 1
+        let visite = visites
+        Task { await demarrer(visite) }
+        #if DEBUG
+        essayer()
+        #endif
+    }
+
+    /// Une interface qui vit est la bonne ; une interface reçue qui ne démarre pas en vingt secondes rend sa place.
+    private func demarrer(_ visite: Int) async {
+        let vit = "return document.querySelector('[data-src]') === null || document.querySelector('[data-live]') !== null"
+        for _ in 0..<40 {
+            if (try? await vue.callAsyncJavaScript(vit, arguments: [:], in: nil, contentWorld: .defaultClient)) as? Bool == true {
+                MiseAJour.vivante()
+                await MiseAJour.chercher(avant: fichiers.racine)
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+            guard visite == visites else { return }
+        }
+        guard fichiers.racine != MiseAJour.interne, UIApplication.shared.applicationState == .active else { return }
+        fichiers.racine = MiseAJour.abandonner()
+        charger("")
+    }
+
     #if DEBUG
     /// Les essais : `-ryflowEssai "du JavaScript"` s'exécute quand l'application vit, et dit son résultat.
-    func webView(_ vue: WKWebView, didFinish navigation: WKNavigation!) {
+    private func essayer() {
         guard let essai = UserDefaults.standard.string(forKey: "ryflowEssai") else { return }
         Task {
             let dit = try? await vue.callAsyncJavaScript(essai, arguments: [:], in: nil, contentWorld: .page)
@@ -158,14 +186,15 @@ final class Fichiers: NSObject, WKURLSchemeHandler {
         "jpeg": "image/jpeg", "webp": "image/webp", "avif": "image/avif", "gif": "image/gif", "mp4": "video/mp4",
         "mp3": "audio/mpeg", "m4a": "audio/mp4", "woff2": "font/woff2", "ttf": "font/ttf", "otf": "font/otf",
     ]
-    private let racine = Bundle.main.bundleURL.appending(path: "web").standardizedFileURL
+    /// Celle rangée dans l'application, ou une plus récente reçue depuis.
+    var racine = MiseAJour.dossier()
 
     func webView(_ vue: WKWebView, start tache: any WKURLSchemeTask) {
         guard let adresse = tache.request.url else { return }
         let chemin = adresse.path(percentEncoded: false)
         let fichier = racine.appending(path: chemin == "/" ? "index.html" : chemin).standardizedFileURL
         // Rien ne sort du dossier de l'interface.
-        guard fichier.path().hasPrefix(racine.path()), let tout = try? Data(contentsOf: fichier, options: .mappedIfSafe) else {
+        guard fichier.path().hasPrefix(racine.path() + "/"), let tout = try? Data(contentsOf: fichier, options: .mappedIfSafe) else {
             repondre(tache, adresse, 404, [:], Data())
             return
         }

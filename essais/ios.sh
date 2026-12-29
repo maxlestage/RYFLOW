@@ -1,6 +1,6 @@
 #!/bin/bash
 # L'exemple « appareil », dans le simulateur d'un iPhone : chaque capacité, par son hôte natif.
-#   essais/ios.sh APPLICATION.app DOSSIER_DES_CAPTURES
+#   essais/ios.sh APPLICATION.app DOSSIER_DES_CAPTURES [MISES_À_JOUR]
 set -euo pipefail
 # Rien n'attend sans fin : une commande du simulateur a 60 secondes, son démarrage 6 minutes.
 borne() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }
@@ -65,5 +65,24 @@ verifier "un écran, puis le retour" 'true true' "$vu"
 simulateur openurl "$telephone" "$id:/rappel" || true
 sleep 3
 simulateur io "$telephone" screenshot "$2/ios-2.png" || echo "pas de capture"
+# Les mises à jour à distance, écrites par essais/miseajour.sh : le simulateur les prend sur cette machine.
+if [ -n "${3:-}" ]; then
+  mkdir -p "$3/serveur"
+  python3 -m http.server 8099 --bind 127.0.0.1 --directory "$3/serveur" > "$2/miseajour.txt" 2>&1 &
+  serveur=$!
+  version="$debut await dort(ATTENTE); return document.querySelector('#info').innerText"
+  recevoir() { rm -rf "$2/serveur/"*; cp -r "$2/$1/." "$2/serveur/"; essai "${version/ATTENTE/8000}" > /dev/null; }
+  recevoir fausse "$3"
+  vu=$(essai "${version/ATTENTE/500}")
+  verifier "une version signée par un autre est refusée" '· 0[.]1[.]0' "$vu"
+  recevoir bonne "$3"
+  vu=$(essai "${version/ATTENTE/500}")
+  verifier "une version de l'auteur se montre à l'ouverture suivante" '· 0[.]2[.]0' "$vu"
+  recevoir cassee "$3"
+  essai "await new Promise((f) => setTimeout(f, 26000)); return 'attendu'" > /dev/null
+  vu=$(essai "${version/ATTENTE/500}")
+  verifier "une version qui ne démarre pas rend sa place à la précédente" '· 0[.]2[.]0' "$vu"
+  kill $serveur 2> /dev/null || true
+fi
 if [ $echecs -gt 0 ]; then echo "$echecs échec(s)"; exit 1; fi
 echo "iOS : tout marche"

@@ -77,16 +77,18 @@ jobs:
 
       # Le premier essai télécharge les paquets : un dépôt débordé (429) mérite d'attendre un peu.
       - name: Construire l'application, pour l'essayer et pour la publier
-        working-directory: exemples/appareil
         run: |
+          bash essais/miseajour.sh maj
+          cd maj/appareil
           ../../target/release/ryflow doctor
           for attente in 60 120 0; do
             ../../target/release/ryflow build --target ${{ matrix.cible }} --profile debug && break
             [ "$attente" = 0 ] && exit 1
             sleep "$attente"
           done
+          cd ../../exemples/appareil
           ../../target/release/ryflow build --target ${{ matrix.cible }}
-          ls -la build/livrables
+          ls -la build/livrables ../../maj/appareil/build/livrables
 
       - name: Essayer dans un émulateur Android
         if: matrix.cible == 'android'
@@ -100,7 +102,12 @@ jobs:
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           image="system-images;android-${{ matrix.api }};google_apis;x86_64"
-          (yes || true) | sdkmanager --install emulator "$image" > /dev/null
+          # Google coupe parfois un téléchargement : on le reprend.
+          for attente in 20 60 0; do
+            (yes || true) | sdkmanager --install emulator "$image" > /dev/null && break
+            [ "$attente" = 0 ] && exit 1
+            sleep "$attente"
+          done
           echo no | avdmanager create avd --force --name essai --package "$image" --device pixel_7
           emulator -list-avds
           npm install --no-save --prefix essais playwright-core
@@ -115,13 +122,13 @@ jobs:
               sleep 5
             done
             timeout 30 adb shell settings put global window_animation_scale 0
-            timeout 180 adb install -r exemples/appareil/build/livrables/*-essai.apk || return 1
+            timeout 180 adb install -r maj/appareil/build/livrables/*-essai.apk || return 1
             # Suivi dès le début : un système figé ne le donnerait plus.
             adb logcat -b main,system,crash,kernel > captures/journal.txt 2>&1 &
           }
           # Un contrôle raté est un échec. On ne recommence, une fois, que si Android lui-même ne répond plus.
           for tour in 1 2; do
-            if allumer && node essais/android.mjs captures; then exit 0; fi
+            if allumer && node essais/android.mjs captures maj; then exit 0; fi
             vivant=$(timeout 20 adb shell echo oui 2>/dev/null | tr -d '\r' || true)
             echo "--- l'émulateur"; tail -25 captures/emulateur.log
             echo "--- l'application"; grep -E "ryflow|FATAL|ANR|lowmemorykiller" captures/journal.txt | tail -40 | cut -c1-250 || true
@@ -141,7 +148,7 @@ jobs:
         timeout-minutes: 20
         run: |
           mkdir -p captures
-          bash essais/ios.sh exemples/appareil/build/livrables/*-simulateur.app captures
+          bash essais/ios.sh maj/appareil/build/livrables/*-simulateur.app captures maj
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -150,5 +157,6 @@ jobs:
           path: |
             captures
             exemples/appareil/build/livrables
+            maj/appareil/build/livrables
           retention-days: 7
           if-no-files-found: ignore

@@ -1,8 +1,10 @@
 // L'exemple « appareil », dans un vrai Android : chaque capacité, par son hôte natif.
-//   node essais/android.mjs DOSSIER_DES_CAPTURES      (un émulateur ou un téléphone branché, l'application installée)
+//   node essais/android.mjs DOSSIER_DES_CAPTURES [MISES_À_JOUR]      (un émulateur ou un téléphone branché, l'application installée)
 import { _android as android } from "playwright-core";
 import { execFile, execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFile, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { join, normalize } from "node:path";
 
 const ID = "app.ryflow.appareil", ou = process.argv[2] ?? ".";
 // Rien n'attend sans fin : une commande a 40 secondes, une étape 90, et tout l'essai 10 minutes.
@@ -121,5 +123,44 @@ for (; tours < 10; tours++) {
   console.log(`  aller-retour ${tours + 1}`);
 }
 dit("dix allers-retours", tours === 10, tours);
+// Les mises à jour à distance, écrites par essais/miseajour.sh : le téléphone les prend sur cette machine.
+if (process.argv[3]) {
+  let version = "";
+  const pris = [];
+  const serveur = createServer((demande, reponse) => {
+    pris.push(demande.url);
+    readFile(join(process.argv[3], version, normalize(demande.url)), (absent, tout) => (reponse.writeHead(absent ? 404 : 200), reponse.end(tout)));
+  }).listen(8099);
+  adb("reverse", "tcp:8099", "tcp:8099");
+  const lue = async (page) => (await page.innerText("#info")).match(/\d+\.\d+\.\d+$/)?.[0];
+  const memoire = () => {
+    try {
+      return adb("shell", "run-as", ID, "cat", "shared_prefs/miseajour.xml");
+    } catch {
+      return "";
+    }
+  };
+  // Une version se reçoit à une ouverture, et se montre à la suivante.
+  const recevoir = async (nom, motif) => {
+    version = nom;
+    pris.length = 0;
+    await ouvrir();
+    for (let i = 0; i < 20 && !motif.test(memoire()); i++) await attendre(1000);
+  };
+  await recevoir("fausse", /"numero" value="3000"/);
+  vu = [await lue(await ouvrir()), pris.includes("/miseajour.txt"), memoire()];
+  dit("une version signée par un autre est refusée", vu[0] === "0.1.0" && vu[1] && !vu[2].includes('"3000"'), vu);
+  await recevoir("bonne", /"numero" value="2000"/);
+  vu = [await lue(await ouvrir()), pris.length];
+  dit("une version de l'auteur se montre à l'ouverture suivante", vu[0] === "0.2.0", [vu, memoire()]);
+  console.log(`  ${pris.length} demandes : ce qui n'a pas changé ne se retélécharge pas`);
+  await recevoir("cassee", /"numero" value="4000"/);
+  adb("shell", "am", "force-stop", ID);
+  adb("shell", "am", "start", "-n", `${ID}/app.ryflow.hote.Application`);
+  for (let i = 0; i < 45 && !/"refusee" value="4000"/.test(memoire()); i++) await attendre(1000);
+  vu = [await lue(await ouvrir()), memoire()];
+  dit("une version qui ne démarre pas rend sa place à la précédente", vu[0] === "0.2.0" && vu[1].includes('"refusee" value="4000"'), vu);
+  serveur.close();
+}
 console.log(erreurs.length ? `${erreurs.length} échec(s)` : "Android : tout marche");
 process.exit(erreurs.length ? 1 : 0);

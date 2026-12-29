@@ -1,7 +1,9 @@
 //! Une signature Ed25519 : une clé privée, gardée hors du projet, et sa clé publique, à montrer.
 
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+use p256::pkcs8::EncodePublicKey;
 use ryflow_core::{Error, Result};
+use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -47,9 +49,34 @@ impl Key {
         PublicKey(self.0.verifying_key())
     }
 
+    /// La clé des mises à jour à distance : une autre, tirée de celle-ci, que tous les téléphones
+    /// savent vérifier eux-mêmes.
+    pub fn updates(&self) -> Result<UpdateKey> {
+        let seed = Sha256::new().chain_update(b"ryflow mises a jour\0").chain_update(self.0.to_bytes()).finalize();
+        let wrong = |_| Error::Invalid("cette clé ne peut pas signer de mise à jour : faites-en une autre".to_string());
+        p256::ecdsa::SigningKey::from_slice(&seed).map(UpdateKey).map_err(wrong)
+    }
+
     /// La signature d'un contenu, en texte.
     pub fn sign(&self, content: &[u8]) -> String {
         format!("{}\n", hex(&self.0.sign(content).to_bytes()))
+    }
+}
+
+/// La clé qui signe les mises à jour à distance.
+pub struct UpdateKey(p256::ecdsa::SigningKey);
+
+impl UpdateKey {
+    /// Sa clé publique, comme l'attend `[updates]` de `project.ryflow`.
+    pub fn public(&self) -> Result<String> {
+        let wrong = |_| Error::Invalid("cette clé publique ne s'écrit pas".to_string());
+        self.0.verifying_key().to_public_key_der().map(|der| hex(der.as_bytes())).map_err(wrong)
+    }
+
+    /// La signature d'un contenu, en texte.
+    pub fn sign(&self, content: &[u8]) -> String {
+        let signature: p256::ecdsa::DerSignature = self.0.sign(content);
+        hex(signature.as_bytes())
     }
 }
 

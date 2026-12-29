@@ -6,7 +6,9 @@ async function ryflowAppareil(adresse, init) {
   try {
     // Dans une application iOS ou Android, `pont.js` est là, et l'hôte natif répond le premier.
     const sait = typeof ryflowHote === "function" ? await ryflowHote("sait") : null;
-    return rend(await (sait && sait.includes(quoi) ? ryflowHote(quoi, contenu) : ryflowSait[quoi](contenu)));
+    const dit = await (sait && sait.includes(quoi) ? ryflowHote(quoi, contenu) : ryflowSait[quoi](contenu));
+    // Mise à jour à distance, l'interface est plus récente que son hôte : c'est sa version que l'on voit.
+    return rend(quoi === "info" ? { ...dit, version: RYFLOW.version } : dit);
   } catch (err) {
     const raisons = { AbortError: "cancelled", QuotaExceededError: "full", NotAllowedError: "refused", TimeoutError: "timeout" };
     return rend({ error: err.raison || raisons[err.name] || "unavailable" }, 400);

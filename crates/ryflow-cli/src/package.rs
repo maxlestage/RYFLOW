@@ -8,18 +8,13 @@ use std::fs;
 use std::path::Path;
 
 /// Où est la clé qui signe : dans l'environnement, jamais dans le projet.
-const KEY: &str = "RYFLOW_SIGNING_KEY";
+pub const KEY: &str = "RYFLOW_SIGNING_KEY";
 
 /// Vérifie, construit et range chaque cible du projet, avec sa nomenclature et ses empreintes.
 pub fn package(project: &Project) -> Result<()> {
     let app = &project.manifest.app;
     let key = std::env::var_os(KEY).map(|p| Key::read(Path::new(&p))).transpose()?;
-    let document = ryflow_rythme::interface(project)?;
-    ryflow_rythme::tour(project, &document)?;
-    let tests = ryflow_rythme::test(project)?;
-    if project.root().join("tests").is_dir() && !tests.ok {
-        return Err(Error::Program(format!("{}{}\ndes tests échouent : rien n'est livré", tests.stdout, tests.stderr).trim().to_string()));
-    }
+    prove(project)?;
     let chosen = project.manifest.build.profile;
     let profile = if chosen.is_release() { chosen } else { Profile::Release };
     let out = project.root().join(DELIVERY);
@@ -65,6 +60,17 @@ pub fn package(project: &Project) -> Result<()> {
     Ok(())
 }
 
+/// Rien ne part vers les gens sans avoir été vérifié.
+pub fn prove(project: &Project) -> Result<()> {
+    let document = ryflow_rythme::interface(project)?;
+    ryflow_rythme::tour(project, &document)?;
+    let tests = ryflow_rythme::test(project)?;
+    if project.root().join("tests").is_dir() && !tests.ok {
+        return Err(Error::Program(format!("{}{}\ndes tests échouent : rien n'est livré", tests.stdout, tests.stderr).trim().to_string()));
+    }
+    Ok(())
+}
+
 /// Relit un dossier, puis le met dans une archive.
 fn ship(project: &Project, folder: &str, to: &Path) -> Result<()> {
     let from = project.root().join(folder);
@@ -94,6 +100,11 @@ pub fn key(path: &Path) -> Result<()> {
         return Err(Error::Invalid("gardez cette clé hors du projet : elle partirait avec lui".to_string()));
     }
     let key = Key::create(path)?;
-    println!("✓ {} : la clé privée, à garder pour vous\nclé publique, à montrer : {}", path.display(), key.public());
+    println!(
+        "✓ {} : la clé privée, à garder pour vous\nclé publique, à montrer : {}\nclé des mises à jour, pour [updates] : {}",
+        path.display(),
+        key.public(),
+        key.updates()?.public()?
+    );
     Ok(())
 }

@@ -12,6 +12,7 @@ mod receive;
 mod server;
 mod studio;
 mod templates;
+mod update;
 mod visual;
 mod web;
 
@@ -42,6 +43,7 @@ const HELP: &str = "RYFLOW — Build Beyond Limits.
   ryflow new NOM --extension  crée une extension ; `ryflow catalogue DE VERS` en fait un catalogue
   ryflow preview [--port N]   construit comme pour publier, et sert le résultat ici et sur le réseau local
   ryflow package              met dans build/livrables/ tout ce qui se livre, avec sa nomenclature et ses empreintes
+  ryflow update               écrit dans build/miseajour/ une version que les applications installées prendront seules
   ryflow key FICHIER          crée une clé de signature, hors du projet
   ryflow verify DOSSIER       vérifie des livrables ; --key CLÉ_PUBLIQUE vérifie aussi leur signature
   ryflow ir [--rythme]        montre l'UI IR, en JSON ou en code RYTHME
@@ -99,6 +101,7 @@ fn command(words: &[&str]) -> Result<()> {
         ["import", path] => return extensions::import(&open()?, Path::new(path)),
         ["catalogue", from, to] => return extensions::index(Path::new(from), Path::new(to)),
         ["templates"] => print!("{}", templates::list()),
+        ["update"] => return update::update(&open()?),
         ["package"] => return package::package(&open()?),
         ["verify", folder] => return package::verify(Path::new(folder), None),
         ["verify", folder, "--key", key] | ["verify", "--key", key, folder] => return package::verify(Path::new(folder), Some(key)),

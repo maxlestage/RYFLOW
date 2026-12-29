@@ -11,11 +11,26 @@ pub use android::{ANDROID_FOLDER, android};
 pub use ios::{IOS_FOLDER, ios};
 
 use ryflow_core::{Color, DARK, Error, LIGHT, Manifest, Project, Result, Version};
+use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::Path;
 
 /// Un fichier d'un projet natif : son chemin et son texte, où `{{nom}}` attend une valeur.
 type Template = (&'static str, &'static str);
+
+/// Ce que l'hôte natif d'une application sait faire, en une empreinte : elle change avec RYFLOW, avec
+/// les permissions et avec la tenue. Une mise à jour à distance n'ouvre que l'hôte pour lequel elle
+/// est faite ; les autres passent par le magasin.
+pub fn host(project: &Project) -> String {
+    let manifest = &project.manifest;
+    let mut hash = Sha256::new();
+    for (path, text) in android::FILES.iter().chain(&ios::FILES) {
+        hash.update(path);
+        hash.update(text);
+    }
+    hash.update(format!("{:?} {:?} {}", manifest.permissions, manifest.app.orientation, manifest.app.site));
+    hash.finalize().iter().take(8).map(|b| format!("{b:02x}")).collect()
+}
 
 /// Remplace chaque `{{nom}}`. Un nom sans valeur est une faute de RYFLOW, pas du projet.
 fn fill(text: &str, values: &[(&str, String)]) -> Result<String> {
@@ -69,7 +84,7 @@ fn xml(text: &str) -> String {
 }
 
 /// Le numéro qui grandit avec la version, comme le demandent les magasins.
-fn number(version: Version) -> Result<u32> {
+pub fn number(version: Version) -> Result<u32> {
     let Version { major, minor, patch } = version;
     let number = (major < 2000 && minor < 1000 && patch < 1000)
         .then_some(major * 1_000_000 + minor * 1000 + patch)

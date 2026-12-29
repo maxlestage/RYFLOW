@@ -63,6 +63,27 @@ Aucune clé ne s'écrit dans le projet.
 
 Sans clé, l'APK publié et l'application iOS se construisent, mais ne s'installent pas sur un appareil.
 
+## Mettre à jour sans repasser par un magasin
+
+Une correction de l'interface peut aller droit sur les téléphones :
+
+```sh
+ryflow key ~/ma-cle                              # une fois ; elle montre la clé à écrire sous [updates]
+RYFLOW_SIGNING_KEY=~/ma-cle ryflow update        # écrit build/miseajour/, à mettre à cette adresse
+```
+
+```toml
+[updates]
+address = "https://exemple.fr/maj/"              # un hébergement de fichiers suffit
+key = "3059…"                                    # la clé publique : elle vérifie, et ne signe pas
+```
+
+- L'application la cherche à son ouverture, et la montre à la suivante. Ce qui n'a pas changé ne se retélécharge pas.
+- Elle n'est prise que si elle est signée par vous, faite pour cette application, et plus récente : augmentez `app.version`.
+- Si elle ne démarre pas, en vingt secondes ou en deux ouvertures, le téléphone revient à la précédente et ne la reprend plus. Pour revenir en arrière vous-même, publiez l'ancien code sous une version plus haute.
+- Une nouvelle permission, une autre tenue ou une nouvelle version de RYFLOW change l'application native : celle-là passe par le magasin, et les téléphones qui ne l'ont pas encore ignorent la mise à jour.
+- Gardez la clé : sans elle, il faut republier l'application pour en changer. Les magasins acceptent les corrections, pas une application devenue autre chose.
+
 ## Ce que fait l'hôte
 
 - Les liens `fr.exemple.carnet:/note/3` ouvrent l'écran `#/note/3`. Avec `site`, les liens https aussi, si votre serveur le confirme (`assetlinks.json` pour Android).
@@ -73,4 +94,4 @@ Sans clé, l'APK publié et l'application iOS se construisent, mais ne s'install
 
 ## Ce qui est essayé
 
-À chaque changement, `exemples/appareil` est construite pour les deux plateformes, puis essayée dans un émulateur Android et un simulateur d'iPhone : permissions, position, son, copie, notification, rappel, coffre, base de données, lien, retour. L'émulateur de ces essais n'a pas de carte graphique : le verre y est opaque, et son dessin n'est donc pas essayé sur Android. La signature d'Apple et la connexion d'un compte ne sont pas encore essayées dans ces applications. Un simulateur ne remplace pas un vrai appareil, surtout pour le verre, la vibration, l'appareil photo et la fluidité.
+À chaque changement, `exemples/appareil` est construite pour les deux plateformes, puis essayée dans un émulateur Android et un simulateur d'iPhone : permissions, position, son, copie, notification, rappel, coffre, base de données, lien, retour, puis trois mises à jour à distance : la bonne, celle d'un autre et une qui ne démarre pas. L'émulateur de ces essais n'a pas de carte graphique : le verre y est opaque, et son dessin n'est donc pas essayé sur Android. La signature d'Apple et la connexion d'un compte ne sont pas encore essayées dans ces applications. Un simulateur ne remplace pas un vrai appareil, surtout pour le verre, la vibration, l'appareil photo et la fluidité.

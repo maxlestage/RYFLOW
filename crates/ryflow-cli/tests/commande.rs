@@ -828,6 +828,82 @@ fn ce_qui_se_livre() -> Outcome {
     Ok(())
 }
 
+/// Une application dessinée sur un téléphone arrive par un lien.
+#[test]
+fn un_lien_devient_un_projet() -> Outcome {
+    // ["Été 2","use ryflow/ui\nuse ryflow/device\n…"], avec `device.locate(` dedans.
+    let link = "https://exemple.fr/#/recevoir/WyLDiXTDqSAyIiwidXNlIHJ5Zmxvdy91aVxudXNlIHJ5Zmxvdy9kZXZpY2VcbnVzZSByeWZsb3cvbmV0XG5mbiBpbml0KCkgPSB7bG86ICgpfVxuZm4gYWN0KGV0YXQgYWN0aW9uIHZhbGV1cikgPSBpZiBhY3Rpb24gPT0gXCJvdVwiIHRoZW4gbmV0LndpdGgoZXRhdCBbZGV2aWNlLmxvY2F0ZShcImljaVwiKV0pIGVsc2Ugey4uZXRhdCBsbzogdmFsZXVyfVxuZm4gdmlldyhfZXRhdCkgPSB1aS5idXR0b24oXCJPw7kgP1wiKSB8PiB1aS5vbl9wcmVzcyhcIm91XCIpXG4iXQ";
+    let folder = std::env::temp_dir().join(format!("ryflow-lien-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder)?;
+    let (ok, said) = ryflow(&folder, &["receive", link, "--id", "fr.exemple.ete", "--version", "1.2.0"])?;
+    assert!(ok, "{said}");
+    let project = folder.join("Ete2");
+    let manifest = fs::read_to_string(project.join("project.ryflow"))?;
+    for expected in ["\"Été 2\"", "fr.exemple.ete", "1.2.0", "location = true", "camera = false"] {
+        assert!(manifest.contains(expected), "{expected} : {manifest}");
+    }
+    assert!(project.join("assets/icone.png").is_file());
+    let (ok, said) = ryflow(&project, &["check"])?;
+    assert!(ok, "{said}");
+    assert!(ryflow(&project, &["test"])?.0);
+    assert!(!ryflow(&folder, &["receive", "https://exemple.fr/"])?.0);
+    Ok(())
+}
+
+/// Une mise à jour à distance est signée, entière, et faite pour cette application.
+#[test]
+fn une_mise_a_jour_se_signe() -> Outcome {
+    let project = project("maj")?;
+    let key = project.with_extension("cle");
+    let _ = fs::remove_file(&key);
+    let (ok, said) = ryflow(&project, &["key", &key.to_string_lossy()])?;
+    assert!(ok, "{said}");
+    let public = said.lines().find_map(|l| l.strip_prefix("clé des mises à jour, pour [updates] : ")).unwrap_or_default().to_string();
+    let update = || -> Result<(bool, String), Box<dyn Error>> {
+        let done =
+            Command::new(env!("CARGO_BIN_EXE_ryflow")).arg("update").current_dir(&project).env("RYFLOW_SIGNING_KEY", &key).output()?;
+        Ok((done.status.success(), format!("{}{}", String::from_utf8_lossy(&done.stdout), String::from_utf8_lossy(&done.stderr))))
+    };
+    let (ok, said) = update()?;
+    assert!(!ok && said.contains("[updates]") && said.contains(&public), "{said}");
+    let manifest = fs::read_to_string(project.join("project.ryflow"))?;
+    let write = |address: &str, key: &str| {
+        fs::write(project.join("project.ryflow"), format!("{manifest}\n[updates]\naddress = \"{address}\"\nkey = \"{key}\"\n"))
+    };
+    for (address, key) in [("http://exemple.fr/", public.as_str()), ("https://exemple.fr/maj", &public), ("https://exemple.fr/maj/", "abc")]
+    {
+        write(address, key)?;
+        assert!(ryflow(&project, &["check"])?.1.contains("updates."), "{address} {key}");
+    }
+    write("https://exemple.fr/maj/", &public)?;
+    let (ok, said) = update()?;
+    assert!(ok, "{said}");
+    let list = fs::read_to_string(project.join("build/miseajour/miseajour.txt"))?;
+    let (signature, content) = list.split_once('\n').unwrap_or_default();
+    assert!(signature.len() > 130 && signature.bytes().all(|b| b.is_ascii_hexdigit()));
+    let content: serde_json::Value = serde_json::from_str(content)?;
+    let files = content["files"].as_array().map(Vec::as_slice).unwrap_or_default();
+    assert!(files.iter().any(|f| f["path"] == "index.html"));
+    for file in files {
+        let bytes = fs::read(project.join("build/miseajour/f").join(file["sha256"].as_str().unwrap_or_default()))?;
+        assert_eq!(file["size"], bytes.len());
+    }
+    // L'hôte construit maintenant attend bien cette mise à jour-là.
+    assert!(ryflow(&project, &["build", "--target", "ios"])?.0);
+    let info = fs::read_to_string(project.join("build/ios/Info.plist"))?;
+    assert!(
+        info.contains(content["host"].as_str().unwrap_or("?")) && info.contains(&public) && !info.contains("NSAllowsLocalNetworking"),
+        "{info}"
+    );
+    let (ok, again) = update()?;
+    assert!(ok && fs::read_to_string(project.join("build/miseajour/miseajour.txt"))? == list, "la même : {again}");
+    // Une adresse de cette machine ne se publie pas.
+    write("http://localhost:8099/", &public)?;
+    assert!(!ryflow(&project, &["build", "--target", "ios", "--profile", "release"])?.0);
+    Ok(())
+}
+
 /// Une commande, avec un catalogue de cette machine.
 fn with_catalog(folder: &Path, catalog: &Path, words: &[&str]) -> Result<(bool, String), Box<dyn Error>> {
     let done = Command::new(env!("CARGO_BIN_EXE_ryflow")).args(words).current_dir(folder).env("RYFLOW_CATALOGUE", catalog).output()?;

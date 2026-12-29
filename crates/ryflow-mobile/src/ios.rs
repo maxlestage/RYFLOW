@@ -1,4 +1,4 @@
-use crate::{Template, colors, mirror, number, write, xml};
+use crate::{Template, colors, host, mirror, number, write, xml};
 use ryflow_core::{Color, Error, Orientation, Project, Result};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,10 +10,11 @@ macro_rules! templates {
     ($($path:literal),* $(,)?) => { [$(($path, include_str!(concat!("../ios/", $path)))),*] };
 }
 
-const FILES: [Template; 9] = templates![
+pub(crate) const FILES: [Template; 10] = templates![
     "Info.plist",
     "Application.xcodeproj/project.pbxproj",
     "Application/Application.swift",
+    "Application/MiseAJour.swift",
     "Application/Pont.swift",
     "Application/PrivacyInfo.xcprivacy",
     "Application/Assets.xcassets/Contents.json",
@@ -45,6 +46,7 @@ fn reason(language: &str, name: &str, what: &str) -> String {
 pub fn ios(project: &Project, web: &Path, icon: Option<&Path>) -> Result<PathBuf> {
     let app = &project.manifest.app;
     let asked = project.manifest.permissions;
+    let updates = &project.manifest.updates;
     let [light, dark, accent] = colors(&project.manifest);
     let language = app.language.as_str();
     let reasons: String = [
@@ -99,6 +101,18 @@ pub fn ios(project: &Project, web: &Path, icon: Option<&Path>) -> Result<PathBuf
             .collect(),
         ),
         ("raisons", reasons),
+        ("maj_adresse", updates.address.clone()),
+        ("maj_cle", updates.key.clone()),
+        ("maj_hote", host(project)),
+        (
+            "clair",
+            // Un serveur de cette machine, pour essayer ; jamais dans une application publiée.
+            if updates.is_local() {
+                "    <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>\n".to_string()
+            } else {
+                String::new()
+            },
+        ),
         ("reglages", settings),
         ("fond_clair", part(light)),
         ("fond_sombre", part(dark)),

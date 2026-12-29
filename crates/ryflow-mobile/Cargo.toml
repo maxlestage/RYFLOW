@@ -13,3 +13,4 @@ workspace = true
 
 [dependencies]
 ryflow-core.workspace = true
+sha2 = "0.11.3"

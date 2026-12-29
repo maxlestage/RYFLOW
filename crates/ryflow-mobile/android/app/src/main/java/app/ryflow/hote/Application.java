@@ -86,6 +86,9 @@ public final class Application extends Activity {
     private final Map<Integer, Suite> attentes = new HashMap<>();
     private int numero = 100;
     private FrameLayout cadre;
+    /** L'interface à montrer quand une mise à jour est là ; rien pour celle de l'application. */
+    private volatile File interfaceRecue;
+    private boolean devant;
     private WebView page;
     private ValueCallback<Uri[]> choix;
     private File prise;
@@ -113,6 +116,7 @@ public final class Application extends Activity {
     }
 
     private void ouvrir(Bundle avant) {
+        interfaceRecue = MiseAJour.dossier(this);
         page = new WebView(this);
         page.setBackgroundColor(0);
         page.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -168,8 +172,29 @@ public final class Application extends Activity {
         page.saveState(etat);
     }
 
+    /** Une interface qui vit est la bonne ; une interface reçue qui ne démarre pas en vingt secondes rend sa place. */
+    private void demarrer(WebView vue, int reste) {
+        if (vue != page || isDestroyed()) {
+            return;
+        }
+        vue.evaluateJavascript("document.querySelector('[data-src]')===null||document.querySelector('[data-live]')!==null", vit -> {
+            if ("true".equals(vit)) {
+                MiseAJour.vivante(this);
+                MiseAJour.chercher(getApplicationContext());
+            } else if (reste > 0) {
+                vue.postDelayed(() -> demarrer(vue, reste - 1), 500);
+            } else if (devant && vue == page && interfaceRecue != null) {
+                MiseAJour.abandonner(this);
+                cadre.removeAllViews();
+                vue.destroy();
+                ouvrir(null);
+            }
+        });
+    }
+
     @Override
     protected void onPause() {
+        devant = false;
         page.onPause();
         super.onPause();
     }
@@ -177,6 +202,7 @@ public final class Application extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        devant = true;
         page.onResume();
         if (partie) {
             partie = false;
@@ -232,9 +258,14 @@ public final class Application extends Activity {
 
     private final class Fichiers extends WebViewClient {
         @Override
+        public void onPageFinished(WebView vue, String adresse) {
+            demarrer(vue, 40);
+        }
+
+        @Override
         public WebResourceResponse shouldInterceptRequest(WebView vue, WebResourceRequest demande) {
             Uri adresse = demande.getUrl();
-            return adresse.toString().startsWith(ORIGINE + "/") ? Ressources.lire(getAssets(), adresse.getPath(), demande.getRequestHeaders().get("Range")) : null;
+            return adresse.toString().startsWith(ORIGINE + "/") ? Ressources.lire(getAssets(), interfaceRecue, adresse.getPath(), demande.getRequestHeaders().get("Range")) : null;
         }
 
         @Override

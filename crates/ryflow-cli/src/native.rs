@@ -38,6 +38,11 @@ pub fn build(project: &Project, platform: Platform, profile: Profile) -> Result<
             "cette application a un serveur : écrivez `site = \"https://…/\"` sous [app], l'adresse où elle le trouvera".to_string(),
         ));
     }
+    if manifest.updates.is_local() && profile.is_release() {
+        return Err(Error::Invalid(
+            "updates.address est sur cette machine : c'est bon pour essayer (--profile debug), pas pour publier".to_string(),
+        ));
+    }
     let page = web::build(project, profile, web::Purpose::Native)?;
     let web = page.parent().unwrap_or(project.root()).to_path_buf();
     let icon = Some(project.root().join(offline::ICON)).filter(|p| p.is_file());
