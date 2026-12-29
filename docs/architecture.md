@@ -16,9 +16,17 @@ src/app.ry ──rythme──▶ JSON ──▶ UI IR vérifiée ──▶ rendu
 | `ryflow-ui-ir` | l'arbre d'une interface, le catalogue des composants, la vérification, l'écriture en RYTHME | RYTHME comme programme, les plateformes |
 | `ryflow-rythme` | exécute `src/app.ry` et en reçoit l'UI IR ; contient `ryflow/ui.ry` | le rendu |
 | `ryflow-render-web` | l'UI IR en HTML sémantique et en CSS | le projet, le disque |
-| `ryflow-cli` | la commande `ryflow` | |
+| `ryflow-editor` | lit et change le code d'une interface, un composant à la fois | le disque, les plateformes |
+| `ryflow-assets` | allège les images et les scripts, et ôte leurs notes aux photos | les interfaces |
+| `ryflow-mobile` | écrit les projets Gradle et Xcode, avec leurs hôtes natifs | les outils de Google et d'Apple |
+| `ryflow-package` | archives, nomenclature, empreintes, signature, recherche de secrets | les interfaces |
+| `ryflow-extensions` | ce qu'une extension ajoute et a le droit de faire ; le catalogue | le rendu |
+| `ryflow-studio-web` | l'éditeur du Studio, en WebAssembly, pour le site | le disque |
+| `ryflow-cli` | la commande `ryflow`, les outils de `dev` et le Studio | |
 
-Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du cahier des charges viendront avec leur premier usage.
+Une crate n'est séparée que lorsque son rôle est stable. Les autres rôles du cahier des charges vivent dans celles-ci.
+
+À lire aussi : [les extensions](extensions.md), [iOS et Android](mobile.md), [le Studio](studio.md), [les tests et la vitesse](tests.md), [la sécurité](../SECURITY.md).
 
 ## Le contrat avec RYTHME
 
@@ -35,7 +43,7 @@ Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du
 - `valeur` est ce que l'événement donne : `()` pour un bouton, le texte d'un champ, `true` ou `false` pour un interrupteur. `ui.on_press("supprimer" 3)` donne `3` ; `ui.on_change("cocher" 3)` donne `[3 true]`.
 - Chaque fonction de `ryflow/ui` rend un simple enregistrement : `{kind props events children id}`.
 - RYFLOW exécute le code avec `rythme run --sandbox` : sans fichiers, réseau, variables d'environnement ni autres programmes, et 30 secondes au plus.
-- Le code réécrit depuis l'UI IR redonne exactement la même UI IR : un test le vérifie. L'éditeur visuel reposera dessus.
+- Le code réécrit depuis l'UI IR redonne exactement la même UI IR : un test le vérifie. L'éditeur visuel, lui, change le code sur place.
 
 - Ce que `keep` rend est écrit dans le navigateur (`localStorage`, sous l'identifiant de l'application) dès qu'il change, et revient dans l'état à l'ouverture. Un champ que `init` n'a plus, ou d'une autre sorte, est laissé. `ryflow check` vérifie que tout pourra revenir.
 - `ryflow check` visite l'application : il suit les liens d'écran en écran (200 au plus), lance une fois chaque action de chacun et vérifie ce qui suit.
@@ -165,6 +173,27 @@ end
 - `raison` est `"cancelled"` quand la personne referme le menu, `"unavailable"` quand l'appareil ne sait pas faire : tous les ordinateurs n'ont pas ce menu, prévoyez la copie.
 - Un navigateur n'accepte qu'à la suite d'un geste, et en https. Demandez-le depuis un bouton.
 
+## Le reste de l'appareil
+
+```rythme
+"situer" -> net.with(etat [device.locate("ici")])
+"ici" -> match valeur
+  Ok(ou) -> {..etat latitude: ou.latitude longitude: ou.longitude}
+  Err(raison) -> {..etat raison: raison}
+end
+```
+
+| Demande | `Ok(...)` | Permission |
+| --- | --- | --- |
+| `device.locate(action)` | `{latitude longitude accuracy}` | `location` |
+| `device.notify({title text to after id} action)` | `true` ; `after` secondes plus tard, trente jours au plus | `notifications` |
+| `device.record(secondes action)` | un son, pour `ui.audio` et `keep` | `microphone` |
+| `device.can(action)` | ce que l'appareil sait faire : `"yes"`, `"ask"` ou `"no"` pour `share copy photo haptic locate notify record online` | |
+| `device.resumed(action)` | `true`, quand la personne revient à l'application | |
+| `device.haptic("success")`, `device.forget("id")` | rien ne revient | |
+
+La même fonction marche dans un navigateur, sur iOS et sur Android. `raison` est `"refused"` sans permission. Dans un navigateur, une notification différée n'attend que tant que la page est ouverte ; Safari n'a pas de vibration.
+
 ## Prendre une photo
 
 ```rythme
@@ -276,6 +305,11 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `popover` | étiquette, des composants : un bouton discret les montre par-dessus l'écran ; toucher à côté les referme | |
 | `list` | des composants, séparés par un trait | |
 | `dialog` | titre, des composants ; une à la fois, dans le premier composant | `on_close` |
+
+Tout composant accepte aussi, avec `|>` :
+
+- `ui.animate("rise")` : un mouvement, parmi `fade`, `rise`, `drop`, `left`, `right`, `zoom`, `flip`, `bounce`, `shake`, `pulse`, `float` et `spin` ; `ui.delay(0.2)` et `ui.duration(1)`, en secondes ; `ui.trigger("view")` le lie au défilement. `ui.stagger([...] "rise")` fait arriver une liste l'un après l'autre. Rien ne bouge chez qui a demandé moins d'animations.
+- `ui.place("top-end")` dans un `stack`, `ui.max_width(480)`, `ui.min_height(200)`, et `ui.grow()` pour prendre la place qui reste dans une rangée.
 
 `named` donne à un composant un nom unique dans l'écran. Une étiquette ne peut pas être vide, parce que c'est aussi ce que lit un lecteur d'écran.
 
@@ -436,7 +470,7 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 | --- | --- |
 | `format` | `1` |
 | `ryflow` | la version de RYFLOW demandée |
-| `[app]` | `id`, `name`, `version`, `language`, `theme` (system, light, dark) |
+| `[app]` | `id`, `name`, `version`, `language`, `theme` (system, light, dark) ; au choix `description`, une phrase, et `site`, son adresse sur le Web, comme `https://exemple.fr/carnet/` |
 | `[targets]` | `web`, `ios`, `android` |
 | `[permissions]` | `camera`, `microphone`, `location`, `notifications`, `photos` |
 | `[network]` | `servers` : les autres serveurs à qui l'application parle, comme `["api.exemple.fr"]`, en https |
@@ -444,9 +478,20 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 | `[dependencies]` | les paquets RYTHME, un par ligne |
 | `[build]` | `profile` : development, debug, release, release-optimized, release-small, release-performance |
 
-## Où en est la phase 1
+## Où en est le cahier des charges
 
-- Fait : espace de travail, noyau, modèle de projet, UI IR, lien avec RYTHME, premier lien avec FACILE, commandes `new`, `init`, `dev`, `check`, `lint`, `test`, `build`, `install`, `ir`, `clean` et `doctor`, cette page.
-- Fait aussi : les thèmes, les paquets, et `[permissions]` pour le Web.
-- Fait enfin : les profils de `[build]`. La phase 1 est complète.
-- Phase 2 : les actions des boutons, l'état et la navigation. Tout cela marche, avec les données gardées et les serveurs.
+| Phase | État |
+| --- | --- |
+| 1. Core | faite |
+| 2. UI Framework | faite : trente-deux composants, état, navigation, douze mouvements |
+| 3. Web Engine | faite : DOM, hors connexion, rechargement sans perdre l'état |
+| 4. Liquid Glass | faite : huit matières, courbure par la carte graphique, thèmes, allègement automatique |
+| 5. Mobile | hôtes, permissions et livrables faits et essayés en simulateur ; restent la signature d'Apple et de vrais appareils |
+| 6. Visual Builder | faite : `ryflow studio` |
+| 7. Production | débogueur, profileur, extensions, sécurité, livraison et documentation faits ; reste l'usage |
+
+Ce qui manque, dit franchement :
+
+- le moteur met plus de 100 ms à démarrer : voir [la vitesse](tests.md#la-vitesse) ;
+- RYTHME ne se compile pas encore d'avance pour le navigateur : le programme est interprété ;
+- rien n'a été essayé sur un vrai iPhone ni sur un vrai téléphone Android.

@@ -40,7 +40,7 @@ fn technique(langue) = do
         h("legend" {class: "cache"} t.exigences_titre)
         _filtre(t "tout" t.exigences_toutes) _filtre(t "P0" "P0") _filtre(t "P1" "P1") _filtre(t "P2" "P2")
       ])
-      ol({class: "exigences"} t.exigences.map(fn([nom rang]) = li({class: rang} [span(nom) strong(rang)])))
+      ol({class: "exigences"} t.exigences.map(fn([nom rang etat]) = li({class: rang} [span([nom small({class: "etat-{etat}"} t.exigences_etats[etat])]) strong(rang)])))
     ])
     _partie("tests" t.tests_titre t.tests_texte _definitions(t.tests))
     _partie("dependances" t.deps_titre "" _definitions(t.deps))

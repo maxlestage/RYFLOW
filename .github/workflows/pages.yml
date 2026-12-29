@@ -64,6 +64,8 @@ jobs:
           rustup update stable --no-self-update
           rustup default stable
           cargo build --release --locked -p ryflow-cli
+          rustup target add wasm32-unknown-unknown
+          cargo build --release --locked --target wasm32-unknown-unknown -p ryflow-studio-web
 
       - name: Écrire les pages
         run: rythme site/exporter.ry

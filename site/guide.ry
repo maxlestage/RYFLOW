@@ -1,0 +1,34 @@
+# Le guide : de l'installation à la publication. Les textes sont dans chaque langue, le code
+# n'y est écrit qu'une fois.
+
+use langues
+use cadre
+
+codes = [
+  "ryflow doctor"
+  "ryflow new Carnet --template carnet\ncd Carnet\nryflow dev"
+  "use ryflow/ui\n\nfn init() = \{total: 0\}\n\nfn act(etat action valeur) = match action\n  \"ajouter\" -> \{..etat total: etat.total + 1\}\n  _ -> etat\nend\n\nfn view(etat) = ui.column(\{gap: 16\} [\n  ui.heading(\"Total : \{etat.total\}\")\n  ui.button(\"Ajouter\") |> ui.on_press(\"ajouter\")\n])"
+  "fn init() = \{screen: [] notes: []\}\n\nfn keep(etat) = \{notes: etat.notes\}\n\nfn view(etat) = match etat.screen\n  [\"note\" id] -> _note(etat id)\n  _ -> _liste(etat)\nend"
+  "[theme]\nfont = \"rounded\"\nbackdrop = \"color\"\nmaterial = \"liquid\"\n\n[theme.light]\naccent = \"#a83c12\""
+  "ui.glass_card(\{material: \"liquid\" padding: 16\} [\n  ui.paragraph(\"Bonjour\")\n]) |> ui.animate(\"rise\") |> ui.trigger(\"view\")"
+  "use ryflow/net\n\n\"charger\" -> net.with(etat [net.load(\"/api/notes\" \"recues\")])\n\"recues\" -> match valeur\n  Ok(notes) -> \{..etat notes: notes\}\n  Err(raison) -> \{..etat raison: raison\}\nend"
+  "[permissions]\nlocation = true\n\n# src/app.ry\n\"situer\" -> net.with(etat [device.locate(\"ici\")])\n\"prevenir\" -> net.with(etat [\n  device.notify(\{title: \"C'est l'heure\" after: 600\} \"prevu\")\n])"
+  "ryflow studio"
+  "ryflow check\nryflow test\nryflow test --ecrans --garder\nryflow test --ecrans"
+  "ryflow build\nryflow build --target android --profile debug\nryflow build --target ios"
+  "ryflow key ../ma-cle\nRYFLOW_SIGNING_KEY=../ma-cle ryflow package\nryflow verify build/livrables --key CLE_PUBLIQUE"
+]
+
+fn guide(langue) = do
+  t = langues.textes(langue)
+  cadre.page_du_site(langue {titre: t.guide_titre description: t.guide_description chemin: "/guide"} [
+    section({class: "tete"} [div({class: "large"} [h1(cadre.mots(t.guide_h1)) p({class: "chapeau"} t.guide_chapeau)])])
+    section({class: "partie"} [div({class: "large"} [
+      ol({class: "guide"} zip(t.guide codes) |> map(fn([[titre texte] source]) = li({class: "monte"} [
+        h2(titre)
+        markdown(texte)
+        div({class: "extrait"} [pre({class: "code" tabindex: "0" "aria-label": titre} [code(source)])])
+      ])))
+    ])])
+  ])
+end

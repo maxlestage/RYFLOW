@@ -4,8 +4,10 @@
 use ../langues
 use ../accueil
 use ../client/studio
+use ../extensions as catalogue
+use ../guide
 
-chemins = ["/" "/technique" "/mentions" "/confidentialite"]
+chemins = ["/" "/technique" "/guide" "/extensions" "/mentions" "/confidentialite"]
 
 pages = cartesian_product(langues.codes chemins).map(fn([langue chemin]) = {langue: langue adresse: langues.lien(langue chemin)})
 
@@ -41,7 +43,7 @@ test "les liens du site mènent à une page"
   # Chaque adresse une seule fois : le site limite les demandes trop rapprochées.
   adresses = pages.flat_map(fn(page) = captures_all(client.get(page.adresse).body "<a [^>]*href=\"(/[^\"#]*)").map(fn(c) = c[1]))
   # L'exemple et l'atelier sont des applications à part : l'export les ajoute au site, et s'arrête s'il en manque une.
-  for adresse in unique(adresses) |> filter(fn(a) = not (a.ends_with("/exemple/") or a.ends_with("/atelier/") or a.ends_with("/verre/"))) do assert_eq([adresse client.get(adresse).status] [adresse 200])
+  for adresse in unique(adresses) |> filter(fn(a) = not (a.ends_with("/exemple/") or a.ends_with("/atelier/") or a.ends_with("/verre/") or a.ends_with("/appareil/") or a.ends_with("/studio/"))) do assert_eq([adresse client.get(adresse).status] [adresse 200])
 end
 
 test "l'accueil montre le code de l'exemple"
@@ -76,6 +78,15 @@ test "les composants annoncés sont ceux de la bibliothèque, tous et eux seuls"
   assert_eq(sort(flatten(accueil.composants)) sort(vrais))
   assert_eq(len(vrais) 32)
   for code in langues.codes do assert_eq(len(langues.textes(code).ui_groupes) len(accueil.composants))
+end
+
+test "chaque extension du catalogue est dite dans les trois langues"
+  for code in langues.codes do
+    t = langues.textes(code)
+    assert_eq(sort(keys(t.ext_textes)) sort(catalogue.toutes |> map(fn(e) = e.id)))
+    for e in catalogue.toutes do for genre in e.genres do assert(contains(t.ext_genres genre) "{code} : {genre}")
+    assert_eq(len(t.guide) len(guide.codes))
+  end
 end
 
 test "le code du Studio est celui de RYFLOW, et revient au même écran"

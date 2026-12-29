@@ -1,0 +1,57 @@
+# RYFLOW Device : ce que l'appareil sait faire, en RYTHME.
+#
+# Ce fichier est fourni par RYFLOW. Une demande part avec l'état, comme pour un
+# serveur, et la réponse revient à `act` :
+#
+#   use ryflow/net
+#   use ryflow/device
+#   "partager" -> net.with(etat [device.share({title: "Ma liste" text: "Du pain"} "partage")])
+#   "partage" -> match valeur
+#     Ok(_) -> etat
+#     Err(raison) -> {..etat raison: raison}
+#   end
+#
+# `raison` est "cancelled" quand la personne renonce, "refused" quand elle n'a pas
+# donné sa permission, "unavailable" quand l'appareil ne sait pas faire ; pour une
+# photo ou un son, "full" quand il n'a plus la place de le garder. Un navigateur
+# n'accepte qu'à la suite d'un geste, comme toucher un bouton. La position, les
+# notifications et le microphone se déclarent sous [permissions], dans project.ryflow.
+
+## Ouvre le menu Partager de l'appareil. `quoi` a un `text`, une adresse `url`,
+## ou les deux, et un `title` au choix. `"#/tache/3"` est un écran de l'application.
+fn share(quoi action valeur = ()) = {method: "share" to: "" body: quoi action: action value: valeur}
+
+## Copie `texte`, à coller ailleurs.
+fn copy(texte action valeur = ()) = {method: "copy" to: "" body: {text: texte} action: action value: valeur}
+
+## Prend une photo, ou en choisit une. `Ok(photo)` se donne à ui.image ou à
+## ui.avatar, et se garde avec `keep` : elle est réduite, et reste sur l'appareil.
+fn photo(action valeur = ()) = {method: "photo" to: "" body: {} action: action value: valeur}
+
+## Enregistre un son du microphone, de 1 à 60 secondes. `Ok(son)` se donne à
+## ui.audio, et se garde avec `keep` : il reste sur l'appareil.
+fn record(secondes action valeur = ()) = {method: "record" to: "" body: {seconds: secondes} action: action value: valeur}
+
+## Où est l'appareil : `Ok({latitude longitude accuracy})`, la précision en mètres.
+fn locate(action valeur = ()) = {method: "locate" to: "" body: {} action: action value: valeur}
+
+## Montre une notification, `{title text}`, tout de suite ou `after` secondes plus
+## tard. La toucher ouvre l'application, à l'écran `to` s'il y en a un, comme
+## `"#/tache/3"`. Une autre du même `id` la remplace. Dans un navigateur,
+## `after` n'attend que tant que la page est ouverte.
+fn notify(quoi action valeur = ()) = {method: "notify" to: "" body: {id: "ryflow" title: "" text: "" to: "" after: 0 ..quoi} action: action value: valeur}
+
+## Retire la notification de cet `id`, montrée ou prévue. Rien ne revient à `act`.
+fn forget(id = "ryflow") = {method: "forget" to: "" body: {id: id} action: "" value: ()}
+
+## Fait vibrer l'appareil un instant : "light", "medium", "heavy", "success",
+## "warning" ou "error". Rien ne revient à `act`.
+fn haptic(genre = "light") = {method: "haptic" to: "" body: {style: genre} action: "" value: ()}
+
+## Ce que cet appareil sait faire : `Ok({share copy photo haptic locate notify record online})`,
+## chacun "yes", "ask" si la personne n'a pas encore répondu, ou "no".
+fn can(action valeur = ()) = {method: "can" to: "" body: {} action: action value: valeur}
+
+## Appelle `act` quand la personne revient à l'application après l'avoir quittée.
+## Une seule fois : redemandez-le pour la suivante.
+fn resumed(action valeur = ()) = {method: "resumed" to: "" body: {} action: action value: valeur}

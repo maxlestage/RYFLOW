@@ -490,6 +490,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ryflow-studio-web"
+version = "0.1.0"
+dependencies = [
+ "ryflow-core",
+ "ryflow-editor",
+ "ryflow-render-web",
+ "serde_json",
+]
+
+[[package]]
 name = "ryflow-ui-ir"
 version = "0.1.0"
 dependencies = [

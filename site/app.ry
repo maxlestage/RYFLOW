@@ -8,11 +8,15 @@ use icones
 use accueil
 use technique
 use infos
+use guide
+use extensions
 
-chemins = ["/" "/technique" "/mentions" "/confidentialite"]
+chemins = ["/" "/technique" "/guide" "/extensions" "/mentions" "/confidentialite"]
 
 fn _page("/" langue) = accueil.accueil(langue)
 fn _page("/technique" langue) = technique.technique(langue)
+fn _page("/guide" langue) = guide.guide(langue)
+fn _page("/extensions" langue) = extensions.extensions(langue)
 fn _page("/mentions" langue) = infos.mentions(langue)
 fn _page(_ langue) = infos.confidentialite(langue)
 

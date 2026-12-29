@@ -8,16 +8,26 @@ for r, l in sorted(json.load(sys.stdin)["devices"].items(), reverse=True):
     for d in l:
         if "iOS" in r and d["name"].startswith("iPhone"): print(d["udid"]); raise SystemExit')
 xcrun simctl boot "$telephone" || true
-xcrun simctl bootstatus "$telephone" -b > /dev/null
+echo "Démarrage du simulateur"
+xcrun simctl bootstatus "$telephone" -b | tail -1
 xcrun simctl install "$telephone" "$1"
+echo "Application installée"
 xcrun simctl location "$telephone" set 48.8566,2.3522
 
-# Lance l'application, y exécute du JavaScript, et donne son résultat.
+# Lance l'application, y exécute du JavaScript, et donne son résultat ; 45 secondes au plus.
+sortie=$(mktemp)
 essai() {
-  xcrun simctl terminate "$telephone" $id 2> /dev/null || true
-  perl -e 'alarm shift; exec @ARGV' 60 xcrun simctl launch --console-pty "$telephone" $id -ryflowEssai "$1" 2>&1 | while IFS= read -r ligne; do
-    case "$ligne" in *"RYFLOW ESSAI"*) printf '%s\n' "$ligne"; break ;; esac
-  done || true
+  xcrun simctl terminate "$telephone" $id > /dev/null 2>&1 || true
+  : > "$sortie"
+  xcrun simctl launch --stdout="$sortie" --stderr="$sortie" "$telephone" $id -ryflowEssai "$1" > /dev/null || true
+  for _ in $(seq 1 45); do
+    if grep -q "RYFLOW ESSAI" "$sortie"; then
+      grep -a "RYFLOW ESSAI" "$sortie" | head -1
+      return
+    fi
+    sleep 1
+  done
+  tail -5 "$sortie" >&2
 }
 echecs=0
 verifier() { # nom, motif attendu, vu

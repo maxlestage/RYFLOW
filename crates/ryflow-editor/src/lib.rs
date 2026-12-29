@@ -8,7 +8,7 @@ mod edit;
 mod parse;
 
 pub use edit::{Edit, Place, Side, apply};
-pub use parse::{Argument, Call, Rest, calls};
+pub use parse::{Argument, Call, MARK, Rest, calls, mark};
 
 use ryflow_ui_ir::{COMMON, Kind, PropSpec, Shape};
 use serde_json::{Value, json};

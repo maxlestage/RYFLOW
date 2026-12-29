@@ -58,11 +58,15 @@ fn _pied(t actuel) = do
           [t.pied_securite ici("securite")]
           [t.pied_exemple ici("exemple")]
           [t.pied_atelier ici("atelier")]
+          [t.pied_vrai_studio langues.lien(t.code "/studio/")]
           [t.pied_labo langues.lien(t.code "/verre/")]
+          [t.pied_appareil langues.lien(t.code "/appareil/")]
           [t.pied_cli ici("cli")]
           [t.pied_route ici("route")]
         ])
         _colonne(t.pied_technique [
+          [t.pied_guide langues.lien(t.code "/guide")]
+          [t.pied_extensions langues.lien(t.code "/extensions")]
           [t.pied_couches tech("couches")]
           [t.pied_crates tech("crates")]
           [t.pied_exigences tech("exigences")]

@@ -288,6 +288,7 @@ fn _editeur(etat projet) = ui.column({gap: 16} [
   ui.heading(_nom(projet))
   ui.link(t.essayer "/essai/{projet.id}" "main")
   ui.link(t.sans_ecrire "/ecran/{projet.id}" "quiet")
+  ui.link(t.studio "{t.adresse}studio/?id={projet.id}" "quiet")
   ui.field(t.code projet.code) |> ui.kind("code") |> ui.hint(t.code_aide) |> ui.on_change("ecrire" projet.id) |> ui.named("code")
   ui.choice(t.ajouter t.morceaux |> map(fn(x) = [x[0] x[0]]) "") |> ui.on_change("ajouter" projet.id) |> ui.named("ajouter")
   ui.field(t.nom projet.nom) |> ui.on_change("nommer" projet.id) |> ui.named("nom")

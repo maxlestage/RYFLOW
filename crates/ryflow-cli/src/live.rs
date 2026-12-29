@@ -200,7 +200,8 @@ const HOT: [(&str, &str); 3] = [
     ("    ..(if _ecrans then [location(", "    load(\"ryflow:dev\" fn(garde) = [:garde garde] {storage: :session})\n"),
 ];
 
-/// Dans l'aperçu du Studio, chaque élément dit quel composant du code l'a donné.
+/// Dans l'aperçu du Studio, chaque élément dit quel composant du code l'a donné ; aussi quand
+/// l'application exécute du code écrit chez elle, comme l'atelier et le Studio du site.
 const ATTRIBUTES: &str = "  id: unwrap_or(get(vue \"id\") ())\n";
 const SOURCE: &str = "  \"data-source\": unwrap_or(get(vue \"source\") ())\n";
 
@@ -280,7 +281,7 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
     );
     let program =
         if purpose.is_live() { HOT.iter().fold(program, |p, (at, more)| p.replacen(at, &format!("{more}{at}"), 1)) } else { program };
-    let program = if studio { program.replacen(ATTRIBUTES, &format!("{ATTRIBUTES}{SOURCE}"), 1) } else { program };
+    let program = if studio || !libraries.is_empty() { program.replacen(ATTRIBUTES, &format!("{ATTRIBUTES}{SOURCE}"), 1) } else { program };
     let program = if profile.is_release() { ryflow_rythme::without_comments(&program) } else { program };
     project.write("build/live/app.ry", HOST)?;
     project.write("build/live/client/app.ry", &program)?;

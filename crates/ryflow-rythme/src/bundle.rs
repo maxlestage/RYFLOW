@@ -113,7 +113,7 @@ pub(crate) fn write(root: &Path, packages: &BTreeMap<String, Package>, marked: b
     let app = bundle.module(&root, &root.join(APP_PATH))?;
     let kept = kept(&bundle.blocks);
     let kinds = kinds(&bundle.blocks, &kept);
-    let mut code = if marked { MARK.to_string() } else { String::new() };
+    let mut code = if marked { format!("{}\n\n", ryflow_editor::MARK) } else { String::new() };
     code.push_str(&bundle.types);
     for block in &bundle.blocks {
         let functions = |n: &String| block.functions.iter().all(|(f, _)| f != n) || block.keeps(&kept, n);
@@ -123,25 +123,6 @@ pub(crate) fn write(root: &Path, packages: &BTreeMap<String, Package>, marked: b
     }
     code.push_str(&format!("_app = {app}\n"));
     Ok(Bundled { code, kinds })
-}
-
-/// La fonction qui marque un composant.
-const MARK: &str = "fn _ici(ou vue) = {..vue source: ou}\n\n";
-
-/// Le même code, où chaque composant dit où il est écrit : son fichier et son rang.
-fn marked(source: &str, shown: &str) -> String {
-    let mut out = source.to_string();
-    let mut cuts: Vec<(usize, String)> = Vec::new();
-    for (rank, call) in ryflow_editor::calls(source).iter().enumerate() {
-        cuts.push((call.range.start, format!("_ici(\"{shown}:{rank}\" ")));
-        cuts.push((call.range.end, ")".to_string()));
-    }
-    // De la fin au début ; au même endroit, ce qui ferme passe avant ce qui ouvre.
-    cuts.sort_by(|a, b| b.0.cmp(&a.0).then((a.1 == ")").cmp(&(b.1 == ")"))));
-    for (at, text) in cuts {
-        out.insert_str(at, &text);
-    }
-    out
 }
 
 /// Le code seul : ni commentaires ni textes, mais ce qu'un texte calcule entre accolades.
@@ -309,8 +290,11 @@ impl Bundle<'_> {
         }
         self.modules.insert(path.clone(), None);
         let source = fs::read_to_string(&path).map_err(|e| Error::io(&path, e))?;
-        let source =
-            if self.marked && shown.starts_with("src/") && !shown.starts_with("src/ryflow/") { marked(&source, &shown) } else { source };
+        let source = if self.marked && shown.starts_with("src/") && !shown.starts_with("src/ryflow/") {
+            ryflow_editor::mark(&source, &shown)
+        } else {
+            source
+        };
         // Dans un bloc, une valeur se définit avant ce qui s'en sert : les
         // valeurs passent devant les fonctions, chacune dans son ordre.
         let (mut values, mut functions, mut skipped) = (String::new(), Vec::<(String, String)>::new(), String::new());

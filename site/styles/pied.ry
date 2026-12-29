@@ -34,8 +34,18 @@ regles = {
     "& input:checked + span": {background: "var(--encre)" color: "var(--fond)"}
     "& input:focus-visible + span": {outline: "3px solid var(--web)" outline_offset: "3px"}
   }
+  ".guide": {display: "grid" gap: "3rem" list_style: "none" padding: 0 counter_reset: "pas" "& li": {counter_increment: "pas" min_width: 0} "& h2": {font_size: "clamp(1.500rem, 6vw, 2.200rem)" margin_bottom: ".6rem"} "& h2::before": {content: "counter(pas) \" · \"" color: "var(--ios)"} "& p": {max_width: "44rem" margin_bottom: "1rem"} "& .extrait": {max_width: "100%"}}
+  ".catalogue": {
+    display: "grid" grid_template_columns: "repeat(auto-fill, minmax(min(100%, 17rem), 1fr))" gap: "1rem" list_style: "none" padding: 0 margin_bottom: "3rem"
+    "& li": {display: "grid" gap: ".6rem" align_content: "start" min_width: 0 padding: "1.250rem" border: "1px solid var(--trait)" border_radius: "1.300rem"}
+    "& h2": {font_size: "1.350rem"}
+    "& code": {font_size: ".875rem" overflow_wrap: "anywhere" padding: ".55rem .7rem" border_radius: ".6rem" background: "var(--creux, rgb(127 127 127/.12))"}
+    "& small": {color: "var(--doux)" font_size: ".8125rem"}
+  }
+  ".etiquettes": {display: "flex" flex_wrap: "wrap" align_items: "center" gap: ".4rem" "& span": {padding: ".15rem .6rem" border: "1px solid currentColor" border_radius: "1rem" font_size: ".8125rem"}}
   ".exigences": {
     "& li": {display: "flex" justify_content: "space-between" gap: "1rem" padding_block: ".85rem" border_top: "1px solid var(--trait)" transition: "opacity .35s, height .45s var(--sortie), padding .45s, display .45s allow-discrete" "@starting-style": {opacity: 0 height: 0 padding_block: 0}}
+    "& span": {display: "flex" flex_wrap: "wrap" align_items: "baseline" gap: ".15rem .7rem"} "& small": {color: "var(--doux)" font_size: ".8125rem"} "& .etat-essai": {color: "var(--android)"}
     "& .P0 strong": {color: "var(--ios)"}
     "& .P1 strong": {color: "var(--web)"}
     "& .P2 strong": {color: "var(--android)"}

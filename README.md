@@ -4,7 +4,7 @@
 
 L'atelier de création d'applications de l'écosystème RYTHME et FACILE : un framework d'interface, Liquid Glass, un éditeur visuel, et trois cibles, Web, iOS et Android.
 
-RYFLOW est en conception, phase 1 sur 7. Le site : **https://maxlestage.github.io/RYFLOW/** ([English](https://maxlestage.github.io/RYFLOW/en/), [Español](https://maxlestage.github.io/RYFLOW/es/)).
+RYFLOW est en conception : ses sept phases sont ouvertes, et [ce qui manque encore](docs/architecture.md#où-en-est-le-cahier-des-charges) est dit. Le site : **https://maxlestage.github.io/RYFLOW/** ([English](https://maxlestage.github.io/RYFLOW/en/), [Español](https://maxlestage.github.io/RYFLOW/es/)).
 
 ## La commande `ryflow`
 
@@ -37,9 +37,13 @@ ryflow check                # vérifie le projet et son interface
 ryflow lint                 # donne des conseils
 ryflow test                 # lance ses tests
 ryflow build                # écrit build/web/
+ryflow build --target android   # APK et AAB ; ios pour l'application iOS
+ryflow studio               # l'éditeur visuel
+ryflow add cartes           # une extension du catalogue
+ryflow package              # tout ce qui se livre
 ```
 
-Il faut `rythme` et `facile`. L'architecture, les composants et ce qui reste à faire : [docs/architecture.md](docs/architecture.md).
+Il faut `rythme` et `facile`. L'architecture, les composants et ce qui reste à faire : [docs/architecture.md](docs/architecture.md). Et aussi [les extensions](docs/extensions.md), [iOS et Android](docs/mobile.md), [le Studio](docs/studio.md), [les tests et la vitesse](docs/tests.md), [la sécurité](SECURITY.md).
 
 ## Le site
 

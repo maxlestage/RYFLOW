@@ -12,7 +12,7 @@ textes = {
   langues: "Elegir el idioma"
   dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Etapas"]]
 
-  etat: "En diseño, fases 2 y 4 de 7"
+  etat: "En diseño, las siete fases abiertas"
   accroche: "Un lenguaje. Un framework. Tres plataformas. Un solo taller."
   chapeau: "RYFLOW parte de un proyecto vacío y llega hasta la aplicación distribuida. La escribes en RYTHME o la dibujas: es el mismo proyecto."
   essayer: "Probar el Studio"
@@ -22,8 +22,8 @@ textes = {
   meta_texte: "Describes la pantalla una vez. RYFLOW comparte su diseño, sus componentes y su lógica, y deja que cada plataforma sea ella misma."
   meta_cibles: [
     ["web" "Web" "DOM y CSS de verdad, legibles para los buscadores y los lectores de pantalla."]
-    ["ios" "iOS" "Un anfitrión nativo: zonas seguras, gestos, respuesta háptica y Metal para los efectos."]
-    ["android" "Android" "Un anfitrión nativo: gesto de volver, permisos, compartir y renderizado por GPU."]
+    ["ios" "iOS" "Un anfitrión nativo en Swift: zonas seguras, gestos, respuesta háptica, notificaciones y ubicación."]
+    ["android" "Android" "Un anfitrión nativo en Java: gesto de volver, permisos, compartir y recordatorios."]
   ]
   app_bonjour: "Hola, Ada"
   app_carte: "Tu día"
@@ -42,7 +42,9 @@ textes = {
 
   studio_titre: "Dibuja y el código te sigue. Programa y el dibujo te sigue."
   studio_texte: "Una maqueta del Studio que puedes tocar. El código es RYTHME de verdad, ejecutado en tu navegador: cambia un lado y el otro se actualiza."
-  studio_note: "Maqueta de demostración. El código es el de RYFLOW: cópialo en src/app.ry y pon tu imagen en assets."
+  studio_note: "Esto es una maqueta. El Studio de verdad se abre debajo, en su navegador: componentes, ajustes, código, tema y sus aplicaciones guardadas en su dispositivo."
+  studio_ouvrir: "Abrir el Studio de verdad"
+  pied_vrai_studio: "Studio, en el navegador"
   studio: {
     ajouter: "Añadir"
     apercu: "Vista previa"
@@ -117,7 +119,7 @@ textes = {
   livrables: [["web" "Web" "HTML, CSS, WASM"] ["ios" "iOS" ".app, .ipa"] ["android" "Android" "APK, AAB"]]
 
   perf_titre: "8,33 ms para cada imagen."
-  perf_texte: "Es el presupuesto a 120 imágenes por segundo. Esto es lo que buscamos, por medir después en hardware real."
+  perf_texte: "Es el presupuesto a 120 imágenes por segundo. Esto es lo que buscamos."
   perf_60: "60 imágenes por segundo"
   perf_120: "120 imágenes por segundo"
   perf_budget: "por imagen"
@@ -129,7 +131,7 @@ textes = {
     [2 "s" "Compilación incremental sencilla"]
     [0 "" "Fallos en las pruebas de referencia"]
   ]
-  perf_note: "Objetivos de diseño, no mediciones."
+  perf_note: "Estos son los objetivos. Medidos en Chromium en un ordenador, en el percentil 95: 1,4 ms para una actualización, 10 ms para una respuesta, menos de 400 ms para una recarga, unos 0,5 s para una compilación. El arranque del motor, con 300 ms, aún no llega."
 
   sur_titre: "Nada se abre sin preguntar."
   sur_texte: "Cada aplicación declara lo que necesita. RYFLOW lo traduce a los permisos de la plataforma y nunca concede nada en tu lugar."
@@ -154,39 +156,42 @@ textes = {
   pied_exemple: "Ejemplo para probar"
 
   cli_titre: "Un solo comando: ryflow."
-  cli_texte: "Crear, ejecutar, probar, empaquetar. Los cuatro primeros comandos ya funcionan; iOS y Android llegarán en la fase 5."
+  cli_texte: "Crear, dibujar, probar, entregar. Todo esto ya funciona. El APK necesita las herramientas de Google; la aplicación iOS, un Mac y Xcode."
   cli: [
     ["ryflow new MyApplication" "proyecto creado"]
     ["ryflow dev" "la aplicación, rehecha en cada cambio"]
-    ["ryflow test" "pruebas escritas en RYTHME"]
-    ["ryflow build --target web" "HTML y CSS"]
-    ["ryflow build --target ios" "previsto, fase 5"]
-    ["ryflow build --target android" "previsto, fase 5"]
+    ["ryflow studio" "el editor visual, en su máquina"]
+    ["ryflow add cartes" "una extensión del catálogo"]
+    ["ryflow test --ecrans" "cada pantalla, comparada con su imagen"]
+    ["ryflow build --target android" "APK y AAB"]
+    ["ryflow build --target ios" "proyecto Xcode y luego la aplicación"]
+    ["ryflow package" "archivos, lista de materiales, huellas"]
   ]
 
-  route_titre: "Dieciséis meses, siete fases."
-  route_texte: "Primero el motor, luego el cristal, y el Studio cuando todo lo demás aguante. Estos plazos son estimaciones."
+  route_titre: "Siete fases, todas abiertas."
+  route_texte: "Primero el motor, luego el cristal, y el Studio cuando todo lo demás aguante. Los meses son los previstos al principio."
   route_mois: "Meses"
   route_livrable: "Entrega"
+  route_etats: {fait: "Hecho" essai: "En prueba" cours: "En curso"}
   route: [
-    ["1–2" "Core" "0.1" "Workspace Rust, modelo de proyecto, UI IR, CLI, enlaces con RYTHME y FACILE." "un primer proyecto ejecutable"]
-    ["3–4" "UI Framework" "0.2" "Árbol de componentes, diseño, estilos, eventos, navegación, reactividad." "una primera aplicación interactiva"]
-    ["5–6" "Web Engine" "0.3" "Backend DOM y CSS, vista previa, Hot Reload, compilación Web." "una aplicación Web publicable"]
-    ["7–8" "Liquid Glass" "0.4" "Materiales, desenfoque, reflejos, shaders, temas, optimización GPU." "RYFLOW Glass"]
-    ["9–11" "Mobile" "0.5" "Anfitriones iOS y Android, permisos, firma, pruebas en dispositivos." "aplicaciones iOS y Android"]
-    ["12–14" "Visual Builder" "0.6" "Lienzo, arrastrar y soltar, inspector, sincronización con el código." "RYFLOW Studio"]
-    ["15–16" "Production" "1.0" "Depurador, perfilador, extensiones, seguridad, documentación." "RYFLOW 1.0"]
+    ["1–2" "Core" "0.1" "Workspace Rust, modelo de proyecto, UI IR, CLI, enlaces con RYTHME y FACILE." "un primer proyecto ejecutable" "fait"]
+    ["3–4" "UI Framework" "0.2" "Árbol de componentes, diseño, estilos, eventos, navegación, reactividad." "una primera aplicación interactiva" "fait"]
+    ["5–6" "Web Engine" "0.3" "Backend DOM y CSS, vista previa, Hot Reload, compilación Web." "una aplicación Web publicable" "fait"]
+    ["7–8" "Liquid Glass" "0.4" "Materiales, desenfoque, reflejos, shaders, temas, optimización GPU." "RYFLOW Glass" "fait"]
+    ["9–11" "Mobile" "0.5" "Anfitriones iOS y Android, permisos, notificaciones, compartir, probados en un simulador y un emulador. Faltan la firma de Apple y dispositivos reales." "aplicaciones iOS y Android" "essai"]
+    ["12–14" "Visual Builder" "0.6" "Lienzo, arrastrar y soltar, inspector, sincronización con el código." "RYFLOW Studio" "fait"]
+    ["15–16" "Production" "1.0" "Depurador, perfilador, extensiones, seguridad y documentación ya están. Faltan el paso del tiempo y usuarios reales." "RYFLOW 1.0" "cours"]
   ]
 
   fin_titre: "Construye más allá de los límites."
-  fin_texte: "RYFLOW está en diseño. Toca el Studio, ajusta el cristal y lee cómo debe encajar todo."
-  fin_technique: "Leer el detalle técnico"
+  fin_texte: "Empiece en el taller, sin instalar nada. Luego lea la guía, desde la primera pantalla hasta la publicación."
+  fin_technique: "Leer la guía"
 
   technique: "Técnica"
   tech_titre: "Técnica · RYFLOW"
   tech_description: "La arquitectura de RYFLOW: capas, crates Rust, requisitos, pruebas, dependencias y decisiones."
   tech_h1: "Bajo el cristal."
-  tech_chapeau: "El pliego de condiciones, resumido. La fase 1 está terminada; las siguientes están en marcha o previstas."
+  tech_chapeau: "El pliego de condiciones, resumido, y en qué punto está."
   couches_titre: "Diez capas"
   couches: [
     ["Application" "Código RYTHME y FACILE"]
@@ -200,24 +205,44 @@ textes = {
     ["Platform Bridge" "Intercambios con el sistema"]
     ["Build Engine" "Compilación y empaquetado"]
   ]
-  crates_titre: "Las crates Rust propuestas"
-  crates_texte: "No se crearán todas a la vez: una crate se separa cuando su API es estable."
+  crates_titre: "Las crates Rust"
+  crates_texte: "El pliego propone sesenta y nueve. Existen once: core, ui-ir, rythme, render-web, editor, studio-web, mobile, assets, extensions, package y cli. Los demás papeles viven dentro de ellas: una crate solo se separa cuando su API es estable."
   crates_domaines: ["Núcleo" "Framework UI" "Diseño y renderizado" "Liquid Glass" "Runtime y compilación" "Studio" "Plataformas" "Calidad y seguridad"]
   exigences_titre: "Veinticinco requisitos"
-  exigences_texte: "P0 es la base, P1 el producto multiplataforma, P2 lo que viene después."
+  exigences_texte: "P0 es la base, P1 el producto multiplataforma, P2 lo que viene después. «En prueba»: compilado y probado en un simulador o un emulador, aún no en un dispositivo real."
   exigences_toutes: "Todos"
+  exigences_etats: {fait: "Hecho" essai: "En prueba"}
   exigences: [
-    ["Creación de proyectos" "P0"] ["Integración RYTHME" "P0"] ["Integración FACILE" "P0"] ["Framework UI declarativo" "P0"]
-    ["Motor de componentes" "P0"] ["Diseño adaptable" "P0"] ["Renderizado Web" "P0"] ["Runtime Web" "P0"] ["Hot Reload" "P0"]
-    ["Sistema de temas" "P1"] ["Liquid Glass" "P1"] ["Navegación" "P1"] ["Gestión de estados" "P1"] ["Editor visual" "P1"]
-    ["Exportación Web" "P1"] ["Exportación iOS" "P1"] ["Exportación Android" "P1"] ["API nativas" "P1"] ["Depurador" "P1"]
-    ["Sistema de extensiones" "P2"] ["Perfilador gráfico" "P2"] ["Animación avanzada" "P2"] ["Marketplace" "P2"]
-    ["Biblioteca de plantillas" "P2"] ["Pruebas visuales automáticas" "P2"]
+    ["Creación de proyectos" "P0" "fait"]
+    ["Integración RYTHME" "P0" "fait"]
+    ["Integración FACILE" "P0" "fait"]
+    ["Framework UI declarativo" "P0" "fait"]
+    ["Motor de componentes" "P0" "fait"]
+    ["Diseño adaptable" "P0" "fait"]
+    ["Renderizado Web" "P0" "fait"]
+    ["Runtime Web" "P0" "fait"]
+    ["Hot Reload" "P0" "fait"]
+    ["Sistema de temas" "P1" "fait"]
+    ["Liquid Glass" "P1" "fait"]
+    ["Navegación" "P1" "fait"]
+    ["Gestión de estados" "P1" "fait"]
+    ["Editor visual" "P1" "fait"]
+    ["Exportación Web" "P1" "fait"]
+    ["Exportación iOS" "P1" "essai"]
+    ["Exportación Android" "P1" "essai"]
+    ["API nativas" "P1" "fait"]
+    ["Depurador" "P1" "fait"]
+    ["Sistema de extensiones" "P2" "fait"]
+    ["Perfilador gráfico" "P2" "fait"]
+    ["Animación avanzada" "P2" "fait"]
+    ["Marketplace" "P2" "fait"]
+    ["Biblioteca de plantillas" "P2" "fait"]
+    ["Pruebas visuales automáticas" "P2" "fait"]
   ]
   tests_titre: "Probado donde se ejecuta"
-  tests: [["Web" "Chromium, Firefox, WebKit"] ["iOS" "Simulador y dispositivo real"] ["Android" "Emulador y dispositivo real"]]
-  tests_texte: "Con y sin GPU, en claro y en oscuro, movimiento reducido, alta densidad. El mismo proyecto de demostración se mostrará en las tres plataformas para detectar diferencias."
-  deps_titre: "Dependencias candidatas"
+  tests: [["Web" "Chromium, Firefox, WebKit"] ["iOS" "Simulador de iPhone; luego un dispositivo real"] ["Android" "Emulador; luego un dispositivo real"]]
+  tests_texte: "En cada cambio: en claro y en oscuro, movimiento reducido, de 280 a 1280 píxeles, con las reglas de accesibilidad WCAG 2.2. Una misma aplicación se compila y se prueba en las tres plataformas."
+  deps_titre: "Dependencias candidatas, al principio"
   deps: [
     ["wgpu" "Renderizado GPU multiplataforma"] ["naga" "Validación de shaders"] ["winit" "Ventanas y eventos"]
     ["cosmic-text" "Texto y tipografía"] ["taffy" "Motor de diseño"] ["serde" "Serialización"]
@@ -262,6 +287,9 @@ textes = {
   pied_langage: "El lenguaje RYTHME"
   pied_framework: "El framework FACILE"
   pied_plan: "Mapa del sitio"
+  pied_guide: "Guía"
+  pied_extensions: "Extensiones"
+  pied_appareil: "Su dispositivo"
   pied_licence: ["Licencia privada" "licencia"]
   installer: "Instalar este sitio"
   installer_texte: "Se abre como una aplicación, incluso sin conexión."
@@ -275,6 +303,54 @@ textes = {
   droits: "Licencia privada, todos los derechos reservados."
   fait_avec: "Sitio escrito en RYTHME con FACILE: páginas, estilos y demostraciones."
   haut: "Volver arriba"
+
+  # Guide et extensions
+  guide_titre: "Guía · RYFLOW"
+  guide_description: "La guía de RYFLOW: instalar, escribir una primera pantalla, guardar datos, dibujar, probar, publicar en la Web, Android e iOS."
+  guide_h1: "De la primera pantalla a la publicación."
+  guide_chapeau: "Doce pasos, en orden. ¿Sin ordenador? Empiece por el taller: allí el código es el mismo."
+  guide: [
+    ["Instalar" "RYFLOW usa `rythme` y `facile`. `ryflow doctor` dice qué hay, y qué falta para la Web, Android o iOS."]
+    ["Crear" "Diez plantillas esperan: `ryflow templates` las muestra. `ryflow dev` abre la aplicación y la rehace en cada cambio; la pantalla, el desplazamiento y el estado se quedan. El botón **Outils** muestra el diario, el estado, la pantalla y la velocidad."]
+    ["Escribir una pantalla" "Bastan tres funciones. `init` da el primer estado, `act` el estado que sigue a una acción, `view` la pantalla de ese estado. Nada se cambia en el sitio."]
+    ["Varias pantallas, y lo que queda" "Un campo `screen` en el estado es la dirección de la pantalla. Un enlace a `/note/3` lleva a ella, y el botón Atrás funciona. `keep` dice qué guarda el dispositivo."]
+    ["El tema" "En `project.ryflow`. Los colores que no escriba siguen siendo los de RYFLOW; `ryflow lint` calcula los contrastes. Claro, oscuro y alto contraste vienen de serie."]
+    ["El cristal y los movimientos" "Ocho materias y doce movimientos. Se apartan para quien pidió menos transparencia o menos animaciones, y en un dispositivo demasiado lento."]
+    ["Hablar con un servidor" "Una petición es un valor, devuelto con el estado. La respuesta vuelve a `act`. Su servidor se escribe en `server/api.ry`, con FACILE."]
+    ["El dispositivo" "Ubicación, notificaciones, micrófono, foto, vibración, compartir: la misma función en todas partes. Lo que necesita permiso se declara, y la persona decide."]
+    ["Dibujar" "El Studio arrastra, ajusta y colorea, y solo escribe en su código. Lo que no entiende queda tal cual. Componentes, ajustes, código, tema, archivos, compilación: todo en el mismo lugar."]
+    ["Probar" "`check` visita cada pantalla e intenta cada acción. Sus pruebas se escriben en RYTHME. `--ecrans` compara cada pantalla con la imagen que guardó."]
+    ["Compilar" "La Web sale en `build/web/`, lista para cualquier alojamiento. Android e iOS son proyectos Gradle y Xcode de verdad, compilados si sus herramientas están ahí."]
+    ["Entregar" "Archivos idénticos cada vez, la lista de lo que contienen, sus huellas y su firma. Un secreto olvidado lo detiene todo."]
+  ]
+  ext_titre: "Extensiones · RYFLOW"
+  ext_description: "El catálogo de extensiones de RYFLOW: componentes, cristales, temas, plantillas, importaciones y herramientas."
+  ext_h1: "Añada una pieza, no un riesgo."
+  ext_chapeau: "Una extensión dice qué añade y qué pide. Sus herramientas trabajan aparte, sin sus archivos ni la red, y su proyecto debe aceptar cada permiso."
+  ext_genres: {
+    components: "Componentes"
+    materials: "Cristales"
+    theme: "Tema"
+    template: "Plantilla"
+    platform: "Dispositivo"
+    build: "Publicación"
+    tool: "Herramienta"
+    import: "Importación"
+    debug: "Diagnóstico"
+  }
+  ext_textes: {
+    cartes: "Perfil, cifra, opinión, precio y pantalla vacía: tarjetas listas para usar."
+    verres: "Seis cristales ajustados con cuidado: escarcha, burbuja, tinta, aurora, bruma y lupa."
+    aurore: "Un tema de noche: azul oscuro, verde y violeta, con tarjetas suaves."
+    tableur: "Un archivo CSV se convierte en datos que `net.load` sabe cargar."
+    referencement: "Al publicar, escribe robots.txt, el mapa del sitio y humans.txt."
+    audit: "Relee una pantalla: palabras, botones, profundidad y lo que puede molestar."
+    vitrine: "Una pequeña tienda: productos, una ficha, una cesta y su total."
+  }
+  ext_rien: "No pide nada"
+  ext_demande: "Pide:"
+  ext_votre: "La suya"
+  ext_votre_texte: "`ryflow new MiTarjeta --extension` crea una extensión; `ryflow add ../MiTarjeta/` la prueba en un proyecto. `ryflow catalogue CARPETA A` hace un catálogo que publica donde quiera: `RYFLOW_CATALOGUE` dice cuál leer."
 
   mentions_corps: "## Editor\n\nEste sitio presenta RYFLOW, un proyecto concebido por Maxime Nathan Lestage.\n\n## Alojamiento\n\nEl sitio es una exportación estática alojada en GitHub Pages: GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, Estados Unidos.\n\n## Licencia\n\nRYFLOW está bajo licencia privada. © 2026 Maxime Nathan Lestage, todos los derechos reservados. Nada de lo que compone RYFLOW o este sitio (código, textos, imágenes, nombre) puede copiarse, modificarse, distribuirse ni reutilizarse sin el permiso escrito de su autor.\n\n## Fuentes y marcas\n\nLas fuentes Anybody, Instrument Sans y Martian Mono están bajo la licencia SIL Open Font. Los nombres y marcas citados (Apple, iOS, Android, Rust, GitHub...) pertenecen a sus propietarios."
   confidentialite_corps: "## Lo que este sitio no hace\n\nSin publicidad, sin rastreadores, sin medición de audiencia, sin cookies, sin formularios. Las fuentes, los scripts y los estilos vienen todos de este sitio.\n\n## Lo que queda en tu dispositivo\n\nPara funcionar sin conexión, el sitio guarda en tu dispositivo una copia de las páginas abiertas y de los archivos que las muestran. Lo que escribes en el Studio se queda en la página y desaparece al cerrarla. Las tareas que escribes en la aplicación de ejemplo y las aplicaciones que escribes en el taller se quedan en tu navegador: no se envían a nadie. Para borrarlo todo, elimina los datos de este sitio en los ajustes de tu navegador.\n\n## El alojamiento\n\nEl sitio está alojado en GitHub Pages. Como todo proveedor, GitHub recibe la dirección IP de los visitantes y puede guardarla en sus registros.\n\n## Tus derechos\n\nEl autor de este sitio no recibe ningún dato sobre ti."

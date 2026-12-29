@@ -9,7 +9,13 @@
   addEventListener("DOMContentLoaded", () => {
     document.body.append(cadre, trait);
     // Le Studio a déjà ses outils.
-    document.head.append(Object.assign(document.createElement("style"), { textContent: "ryflow-outils{display:none}" }));
+    document.head.append(Object.assign(document.createElement("style"), { textContent: "ryflow-outils,#ryflow_faute{display:none!important}[data-edite] *{-webkit-touch-callout:none;-webkit-user-select:none!important;user-select:none!important}" }));
+    // Sur le site, l'aperçu exécute lui-même le programme, et dit ce qui ne va pas.
+    let faute = "";
+    new MutationObserver(() => {
+      const e = document.getElementById("ryflow_faute"), dite = e ? e.textContent : "";
+      if (dite !== faute) dire({ faute: (faute = dite) });
+    }).observe(document.querySelector("main"), { childList: true, subtree: true, characterData: true });
     dire({ pret: true });
   });
 
@@ -73,6 +79,7 @@
     // Au doigt, il faut appuyer un instant : sinon, on fait défiler.
     if (glisse && !glisse.tient) glisse.attente = setTimeout(() => glisse && ((glisse.tient = true), (cadre.style.background = "#1a56d633")), 350);
   }, true);
+  addEventListener("contextmenu", (e) => !essai && e.preventDefault(), true);
   addEventListener("touchmove", (e) => !essai && glisse && glisse.tient && e.preventDefault(), { passive: false, capture: true });
   addEventListener("pointermove", (e) => {
     const g = glisse;
@@ -100,7 +107,7 @@
     if (e.source !== studio) return;
     const m = e.data || {};
     if ("vise" in m) (vise = m.vise), montrer(true);
-    if ("essai" in m) (essai = m.essai), montrer();
+    if ("essai" in m) (essai = m.essai), document.documentElement.toggleAttribute("data-edite", !essai), montrer();
     if ("theme" in m) m.theme ? document.documentElement.setAttribute("data-theme", m.theme) : document.documentElement.removeAttribute("data-theme");
     if (m.survol) {
       const l = lieu(...m.survol);
@@ -108,6 +115,9 @@
       dire({ lieu: l && { source: l.source, side: l.side } });
     }
     if (m.fini) tracer(null);
+    // Le même écran, dans la nouvelle version.
+    if (m.programme) location.replace("#/essai/" + m.programme + (/^#\/essai\/[^/]*(\/.*)$/.exec(location.hash) || ["", ""])[1]);
+    if (m.css) document.querySelector("style").textContent = m.css;
     if (m.rejouer) for (const a of document.getAnimations()) if ((a.animationName || "").startsWith("r-a-")) a.currentTime = 0;
   });
   addEventListener("error", (e) => dire({ erreur: e.message }));

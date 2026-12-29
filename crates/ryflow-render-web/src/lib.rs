@@ -240,6 +240,11 @@ fn ink(color: &Value) -> &str {
 /// Les formes du fond. Elles restent en place : c'est l'écran qui glisse dessus.
 const BACKDROP: &str = "body::before{content:\"\";position:fixed;z-index:-1;inset:0 0 auto;height:100lvh;pointer-events:none;background:radial-gradient(circle max(8rem,18vmax) at 4% 16%,var(--teinte-1) 99%,transparent),radial-gradient(circle max(10rem,24vmax) at 100% 48%,var(--teinte-2) 99%,transparent),radial-gradient(circle max(9rem,20vmax) at 16% 88%,var(--teinte-3) 99%,transparent)}\n@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){body::before{content:none}}\n:root:has([data-mode=contrast]) body::before{content:none}\n";
 
+/// Toute la feuille de style d'une application, pour ce thème.
+pub fn stylesheet(style: &Style) -> String {
+    format!("{}{}", colors(style), sheet(style))
+}
+
 /// Les styles des composants. Un verre qui ne dit ni sa matière ni son ombre suit ici les
 /// règles de celles du projet : ses attributs restent ceux que l'application a écrits.
 fn sheet(style: &Style) -> String {

@@ -1,0 +1,168 @@
+# L'essai d'une application écrite dans l'atelier : le programme qui la fait
+# avancer d'un pas, et son écran, dont chaque geste revient à l'atelier.
+
+_marque = "@atelier "
+
+fn _definit(code nom) = any(lines(code) fn(l) = starts_with(l "fn {nom}("))
+
+# Le pas à faire, en RYTHME : ce que rend l'application, puis l'écran où aller.
+fn _pas(avant geste garde) = match geste
+  ["debut" []] -> ["init()" "_revenu(_rendu(_un) {garde})"]
+  ["debut" reste] -> ["init()" "\{.._revenu(_rendu(_un) {garde}) screen: {inspect(reste)}\}"]
+  ["ecran" reste] -> [avant "\{.._un screen: {inspect(reste)}\}"]
+  [_ nom valeur] -> ["act({avant} {inspect(nom)} {inspect(valeur)})" "_rendu(_un)"]
+end
+
+## Le code, suivi de ce qui le fait avancer d'un pas. `avant` est son état, en
+## RYTHME, comme `garde`, ce que l'application avait gardé la fois d'avant. Le
+## code vient d'abord : les lignes de ses erreurs sont les siennes.
+fn programme(code avant geste garde = "\{\}") = if not _definit(code "init") then "{code}
+
+print(\"{_marque}\" + to_json(\{etat: \"()\" ecran: () vue: view() demandes: [] garde: () theme: ()\}))
+" else do
+  [un milieu] = _pas(avant geste garde)
+  arrive = if geste[0] == "geste" then "_ecran(_milieu) != _ecran({avant})" else "true"
+  "{code}
+
+fn _rendu(r) = match r
+  \{ryflow_ask: _liste state\} -> state
+  _ -> r
+end
+fn _demandes(r) = match r
+  \{ryflow_ask\} -> ryflow_ask
+  _ -> []
+end
+fn _ecran(e) = match e
+  \{screen\} -> screen
+  _ -> ()
+end
+fn _theme(e) = match e
+  \{theme\} -> theme
+  _ -> ()
+end
+fn _revenu(e garde) = fold(entries(garde) e fn(x [nom v]) = if nom != \"screen\" and contains(x nom) and type_of(x[nom]) == type_of(v) then put(x nom v) else x)
+_un = {un}
+_milieu = {milieu}
+_deux = {if _definit(code "enter") then "if {arrive} then enter(_milieu) else _milieu" else "_milieu"}
+_apres = _rendu(_deux)
+print(\"{_marque}\" + to_json(\{etat: inspect(_apres) ecran: _ecran(_apres) vue: view(_apres) demandes: _demandes(_un) + _demandes(_deux) garde: {if _definit(code "keep") then "inspect(keep(_apres))" else "()"} theme: _theme(_apres)\}))
+"
+end
+
+# Ce que chaque composant doit avoir pour se dessiner.
+_besoins = {
+  column: [] row: [] stack: [] grid: [] scroll: ["label"] glass_card: [] list: [] tab_bar: [] nav_bar: ["title"] dialog: ["title"] rich_text: [] span: ["text"] heading: ["text"] paragraph: ["text"] badge: ["text"] avatar: ["name"] button: ["label"]
+  link: ["label" "to"] image: ["source" "description"] video: ["source" "description"] audio: ["label" "source"] drawing: ["description" "width" "height" "shapes"] field: ["label"] toggle: ["label" "on"] choice: ["label" "options" "value"] slider: ["label" "value" "low" "high"] progress: ["label"] chart: ["label" "points"] table: ["label" "rows"] collection: ["label" "items"] menu: ["label" "options"] popover: ["label"]
+}
+
+fn _enfants(vue) = unwrap_or(get(vue "children") [])
+
+## Cette valeur est-elle bien un écran ?
+fn sain(vue) = type_of(vue) == "Record" and match get(_besoins "{unwrap_or(get(vue "kind") "")}")
+  Some(noms) -> do
+    props = unwrap_or(get(vue "props") ())
+    type_of(props) == "Record" and all(noms fn(nom) = contains(props nom)) and type_of(_enfants(vue)) == "List" and all(_enfants(vue) sain)
+  end
+  None -> false
+end
+
+# JSON écrit `()` comme null, qui revient `None` : le rien redevient `()`.
+fn _nu(valeur) = match type_of(valeur)
+  "Option" -> ()
+  "List" -> valeur |> map(_nu)
+  "Record" -> fold(entries(valeur) {} fn(faits [nom x]) = put(faits nom _nu(x)))
+  _ -> valeur
+end
+
+## Les couleurs que l'application essayée demande, ou `sinon`.
+fn couleurs(pas sinon) = do
+  siennes = unwrap_or(get(pas "theme") ())
+  if contains(["system" "light" "dark" "contrast"] siennes) then siennes else sinon
+end
+
+## Ce que le programme a écrit : `Ok({etat ecran vue demandes garde theme})`, ou `Err(())`.
+fn lire(sortie) = match find(reverse(lines(sortie)) fn(l) = starts_with(l _marque))
+  Some(ligne) -> match parse_json(drop(ligne len(_marque)))
+    Ok(lu) -> do
+      pas = _nu(lu)
+      if sain(pas.vue) then Ok(pas) else Err(())
+    end
+    _ -> Err(())
+  end
+  None -> Err(())
+end
+
+# Un geste revient à l'atelier avec l'action qu'il devait lancer, et un lien
+# reste dans l'essai.
+fn _brancher(vue base) = {
+  ..vue
+  props: if vue.kind == "link" and starts_with(vue.props.to "/") then {..vue.props to: base + vue.props.to} else vue.props
+  events: fold(entries(unwrap_or(get(vue "events") {})) {} fn(faits [nom action]) = put(faits nom ["jouer" [(if nom == "change" then "change" else "fait") action]]))
+  children: _enfants(vue) |> map(fn(x) = _brancher(x base))
+}
+
+## Le programme qui dessine les exemples de l'aide.
+fn exemples(morceaux) = "use ryflow/ui\n\nprint(\"{_marque}\" + to_json(\{etat: \"()\" ecran: () vue: ui.column(\{\} [\n  {join(morceaux "\n  ")}\n]) demandes: [] garde: ()\}))\n"
+
+## L'écran de l'essai, prêt à être montré sous `tete`.
+fn ecran(vue base tete) = do
+  branche = _brancher(vue base)
+  if branche.kind == "column" then {..branche children: [tete] + branche.children} else {kind: "column" props: {gap: 16} children: [tete branche]}
+end
+
+## L'action et la valeur d'un geste, comme RYFLOW les donne à `act`.
+fn geste(valeur) = match valeur
+  [[_ action] contenu] -> match action
+    [nom liee] -> ["geste" nom [liee contenu]]
+    nom -> ["geste" nom contenu]
+  end
+  [_ action] -> match action
+    [nom liee] -> ["geste" nom liee]
+    nom -> ["geste" nom ()]
+  end
+end
+
+## Ce qu'une demande de l'application devient quand sa réponse arrive.
+fn reponse(action liee contenu) = ["geste" action (if liee == () then contenu else [liee contenu])]
+
+## Le même écran, où le champ que l'on touche a déjà son nouveau contenu : la
+## réponse du programme arrive un peu après, et rien ne doit s'effacer entre deux.
+fn deviner(vue valeur) = match valeur
+  [[_ action] contenu] -> _ecrire(vue action contenu)
+  _ -> vue
+end
+
+fn _ecrire(vue action contenu) = if get(unwrap_or(get(vue "events") {}) "change") == Some(action)
+  then {..vue props: put(vue.props (if vue.kind == "toggle" then "on" else "value") contenu)}
+  else {..vue children: _enfants(vue) |> map(fn(x) = _ecrire(x action contenu))}
+
+## Une application entière en une adresse : son nom et son code.
+fn emballer(nom code) = replace(replace(replace(base64_encode(to_json([nom code])) "+" "-") "/" "_") "=" "")
+
+## Ce qu'une adresse contient : `Some([nom code])`. N'importe qui a pu l'écrire.
+fn deballer(paquet) = do
+  droit = replace(replace(paquet "-" "+") "_" "/")
+  match base64_decode(droit + repeat("=" (4 - len(droit) % 4) % 4))
+    Ok(json) -> match parse_json(json)
+      Ok([nom code]) if type_of(nom) == "Text" and type_of(code) == "Text" -> Some([take(nom 60) code])
+      _ -> None
+    end
+    _ -> None
+  end
+end
+
+## Le code, avec un composant de plus à la fin de son dernier écran.
+fn ajouter(code morceau) = do
+  ecrites = lines(code)
+  derniere = ecrites |> enumerate |> filter(fn([_ l]) = starts_with(l "])")) |> last(1)
+  match derniere
+    [[i _]] -> Some(join(take(ecrites i) + ["  {morceau}"] + drop(ecrites i) "\n"))
+    _ -> None
+  end
+end
+
+## L'écran de l'essai, seul.
+fn montrer(vue base) = do
+  branche = _brancher(vue base)
+  if branche.kind == "column" then branche else {kind: "column" props: {gap: 16} children: [branche]}
+end

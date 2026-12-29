@@ -66,6 +66,7 @@ fn _studio(t) = section({class: "studio" id: "studio"} [
     cadre.intro(t.studio_titre t.studio_texte)
     div({class: "eclot"} island(studio.component {t: t.studio biblio: biblio}))
     p({class: "note"} t.studio_note)
+    div({class: "actions monte"} [a({class: "bouton plein" href: langues.lien(t.code "/studio/")} t.studio_ouvrir)])
   ])
 ])
 
@@ -184,10 +185,11 @@ fn _route(t) = section({class: "route" id: "route"} [
     cadre.intro(t.route_titre t.route_texte)
     div({class: "chemin"} [
       span({class: "chemin-trait" "aria-hidden": "true"})
-      ol(t.route.enumerate.map(fn([i [mois nom version contenu livrable]]) = li({class: if i <= 1 then "phase en-cours" else "phase"} [
+      ol(t.route.enumerate.map(fn([_ [mois nom version contenu livrable etat]]) = li({class: if etat == "fait" then "phase en-cours" else "phase"} [
         p({class: "phase-mois"} "{t.route_mois} {mois}")
         h3(nom)
         strong({class: "phase-version"} version)
+        span({class: "phase-etat {etat}"} t.route_etats[etat])
         p(contenu)
         p({class: "phase-livrable"} "{t.route_livrable} : {livrable}".replace(" :" if t.code == "fr" then " :" else ":"))
       ])))
@@ -201,8 +203,8 @@ fn _fin(t) = section({class: "fin"} [
     h2(cadre.mots(t.fin_titre))
     p({class: "monte"} t.fin_texte)
     div({class: "actions monte"} [
-      a({class: "bouton plein" href: "#studio"} t.essayer)
-      a({class: "bouton discret" href: langues.lien(t.code "/technique")} t.fin_technique)
+      a({class: "bouton plein" href: langues.lien(t.code "/atelier/")} t.atelier_ouvrir)
+      a({class: "bouton discret" href: langues.lien(t.code "/guide")} t.fin_technique)
     ])
   ])
 ])

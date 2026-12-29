@@ -6,7 +6,8 @@
 # BASE (/RYFLOW sans elle) est le dossier où GitHub Pages sert le site :
 # chaque adresse qui commence par `/` le reçoit devant elle. ORIGINE est le
 # domaine. Il faut `facile`, `curl` et
-# `cargo build --release`, pour l'exemple (RYFLOW donne un autre chemin).
+# `cargo build --release`, pour l'exemple (RYFLOW donne un autre chemin), et
+# `cargo build --release --target wasm32-unknown-unknown -p ryflow-studio-web`.
 
 base = unwrap_or(env("BASE") "/RYFLOW")
 origine = unwrap_or(env("ORIGINE") "https://maxlestage.github.io")
@@ -99,11 +100,34 @@ fn construire(nom_public exemple fichiers code)
   end
 end
 
+# Le Studio, sans serveur : son éditeur est en WebAssembly, et son aperçu une application RYFLOW.
+_studio = "crates/ryflow-cli/studio"
+
+fn placer_studio(code) = do
+  vers = "{if code == "fr" then "" else "{code}/"}studio"
+  construire("studio/apercu" "apercu" [] code)
+  apercu = "{sortie}/{vers}/apercu/index.html"
+  exige(write_file(apercu replace(exige(read_file(apercu) apercu) "</head>" "<script src=\"{base}/studio/apercu.js\"></script></head>")) apercu)
+  page = exige(read_file("{_studio}/index.html") "le Studio")
+    |> replace("<html lang=\"fr\">" "<html lang=\"{code}\">")
+    |> replace_all("script-src 'self'; style-src" "script-src 'self' 'wasm-unsafe-eval'; style-src")
+    |> replace_all("frame-src [^;]*" "frame-src 'self'")
+    |> replace_all("\\\{\\\{(mot|apercu)\\\}\\\}" "")
+    |> replace("href=\"/studio.css\"" "href=\"{base}/studio/studio.css\"")
+    |> replace("<script defer src=\"/studio.js\"></script>" "<script defer src=\"{base}/studio/langues.js\"></script><script defer src=\"{base}/studio/local.js\"></script><script defer src=\"{base}/studio/studio.js\"></script>")
+  ecrire("{vers}/index.html" page)
+end
+
 for code in ["fr" "en" "es"] do
   construire("exemple" "taches" ["assets/idees-{code}.json"] code)
   construire("atelier" "atelier" ["assets/exemple.mp4" "assets/exemple.webp" "assets/exemple.mp3"] code)
   construire("verre" "verre" [] code)
+  construire("appareil" "appareil" [] code)
+  placer_studio(code)
 end
+
+for nom in ["studio.css" "studio.js" "langues.js" "local.js" "apercu.js"] do ecrire("studio/{nom}" exige(read_file("{_studio}/{nom}") nom))
+exige(copy_file("target/wasm32-unknown-unknown/release/ryflow_studio_web.wasm" "{sortie}/studio/editeur.wasm") "l'éditeur : cargo build --release --target wasm32-unknown-unknown -p ryflow-studio-web")
 
 # Un serveur oublié sur ce port donnerait un ancien site.
 match http_get("{hote}/robots.txt")
@@ -142,6 +166,9 @@ for fichier in exige(find_files("site/public" "*") "site/public") do
   preparer(cible)
   exige(copy_file(fichier cible) cible)
 end
+
+# Le catalogue des extensions : `ryflow add` le lit ici.
+exige(run([ryflow "catalogue" "catalogue" "{sortie}/catalogue"]) "le catalogue")
 
 exige(write_file(arret "") arret)
 await serveur

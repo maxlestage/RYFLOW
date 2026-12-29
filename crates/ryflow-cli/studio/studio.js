@@ -1,7 +1,16 @@
 // Le Studio : ce que l'on fait ici change le code du projet, et rien d'autre.
 "use strict";
 const $ = (id) => document.getElementById(id);
-const reglage = document.querySelector("meta[name=ryflow]"), MOT = reglage.content, APERCU = `http://${location.hostname}:${reglage.dataset.apercu}`;
+// Sur le site, il n'y a pas de serveur : `local.js` répond à sa place, et garde tout sur l'appareil.
+const LOCAL = window.ryflowLocal, MOTS = window.ryflowMots || {};
+const reglage = document.querySelector("meta[name=ryflow]"), MOT = reglage.content, APERCU = LOCAL ? location.origin : `http://${location.hostname}:${reglage.dataset.apercu}`;
+// Le mot dans la langue de la page. « Titre, ligne 4 » et « Annuler : Titre » se traduisent par morceaux.
+const _ = (texte) => {
+  if (MOTS[texte]) return MOTS[texte];
+  const ligne = /^(.+), ligne (\d+)$/.exec(texte), deux = /^(.+?) : (.+)$/s.exec(texte);
+  if (ligne) return `${_(ligne[1])}, ${_("ligne")} ${ligne[2]}`;
+  return deux && MOTS[deux[1]] ? `${MOTS[deux[1]]}${document.documentElement.lang === "fr" ? " : " : ": "}${_(deux[2])}` : texte;
+};
 const cadre = $("apercu");
 const S = { projet: null, chemin: "src/app.ry", fichier: null, vise: -1, section: "ajouter", essai: false, nuit: false, version: 0, taille: 0, tourne: false, console: "", occupe: false };
 
@@ -12,19 +21,20 @@ const h = (nom, reglages = {}, ...dedans) => {
     if (v === undefined) continue;
     if (cle.startsWith("on")) e.addEventListener(cle.slice(2), v);
     else if (cle in e && typeof v !== "string") e[cle] = v;
-    else if (v !== undefined && v !== null && v !== false) e.setAttribute(cle, v === true ? "" : v);
+    else if (v !== null && v !== false) e.setAttribute(cle, v === true ? "" : ["title", "aria-label", "placeholder"].includes(cle) ? _(v) : v);
   }
-  e.append(...dedans.flat().filter((x) => x !== null && x !== undefined && x !== false));
+  e.append(...dedans.flat().filter((x) => x !== null && x !== undefined && x !== false).map((x) => (typeof x === "string" && !["pre", "code"].includes(nom) ? _(x) : x)));
   return e;
 };
 let efface = 0;
 const dire = (texte) => {
-  $("dit").textContent = texte;
+  $("dit").textContent = _(texte);
   $("dit").dataset.la = "";
   clearTimeout(efface);
   efface = setTimeout(() => delete $("dit").dataset.la, 2600);
 };
 async function demander(adresse, corps, brut) {
+  if (LOCAL) return LOCAL.demander(adresse, corps);
   const r = await fetch(adresse, { method: corps === undefined ? "GET" : "POST", headers: { "x-ryflow": MOT }, body: corps === undefined ? undefined : brut ? corps : JSON.stringify(corps) });
   const lu = await r.json().catch(() => ({ erreur: "le Studio ne répond pas" }));
   if (!r.ok) throw new Error(lu.erreur);
@@ -62,7 +72,7 @@ function recevoir(fichier) {
   if (S.vise >= composants().length) S.vise = -1;
   $("annuler").disabled = !fichier.faits.length;
   $("retablir").disabled = !fichier.defaits.length;
-  $("annuler").title = fichier.faits.length ? `Annuler : ${fichier.faits[0]}` : "Annuler";
+  $("annuler").title = _(fichier.faits.length ? `Annuler : ${fichier.faits[0]}` : "Annuler");
   dessiner();
 }
 const changer = (nom, geste, puis) => faire(async () => {
@@ -120,7 +130,7 @@ function dessiner() {
 const PANNEAUX = {
   ajouter() {
     const groupes = { "Mise en page": ["column", "row", "stack", "grid", "scroll", "glass_card", "list"], Contenu: ["heading", "paragraph", "rich_text", "badge", "avatar", "image", "video", "audio", "drawing"], "À toucher": ["button", "link", "field", "toggle", "choice", "slider", "menu", "popover"], Données: ["progress", "chart", "table", "collection"], Navigation: ["nav_bar", "tab_bar", "dialog"] };
-    return [h("h2", {}, "Glissez un composant dans l'aperçu, ou touchez-le"), ...Object.entries(groupes).flatMap(([nom, genres]) => [h("h3", {}, nom), h("div", { class: "grille" }, ...genres.map((g) => h("button", { "data-genre": g, onpointerdown: (e) => prendre(e, g), onclick: () => ajouter(g) }, NOMS[g])))])];
+    return [h("h2", {}, "Glissez un composant dans l'aperçu, ou touchez-le"), large.matches ? null : h("p", { class: "vide" }, "Au doigt : appuyez un instant, puis glissez."), ...Object.entries(groupes).flatMap(([nom, genres]) => [h("h3", {}, nom), h("div", { class: "grille" }, ...genres.map((g) => h("button", { "data-genre": g, onpointerdown: (e) => prendre(e, g), ontouchmove: (e) => enMain && e.preventDefault(), oncontextmenu: (e) => e.preventDefault(), onclick: () => ajouter(g) }, NOMS[g])))])];
   },
   arbre() {
     if (!composants().length) return [h("p", { class: "vide" }, "Ce fichier n'a pas de composant : ouvrez src/app.ry, ou un fichier qui fait des écrans.")];
@@ -288,7 +298,7 @@ function ajouter(genre) {
   if (!at) return dire("Il n'y a pas d'écran où le poser : ouvrez src/app.ry");
   changer(`Ajouter : ${NOMS[genre]}`, { do: "insert", kind: genre, at }, () => { const p = at.side === "inside" ? composants().map((x, i) => [x, i]).filter(([x]) => x.parent === at.target && x.kind === genre).at(-1) : null; if (p) S.vise = p[1]; });
 }
-let glisseFini = false, tenu = null;
+let glisseFini = false, tenu = null, enMain = false;
 function prendre(e, genre) {
   if (!e.isPrimary || e.button) return;
   const bouton = e.currentTarget, fantome = h("div", { class: "fantome" }, NOMS[genre]);
@@ -296,8 +306,12 @@ function prendre(e, genre) {
   const debut = [e.clientX, e.clientY];
   let parti = false;
   glisseFini = false;
+  // Au doigt, il faut appuyer un instant : sinon, on fait défiler la liste.
+  enMain = e.pointerType === "mouse";
+  const appui = enMain ? 0 : setTimeout(() => ((enMain = true), (bouton.dataset.tenu = ""), navigator.vibrate && navigator.vibrate(10)), 280);
   bouton.setPointerCapture(e.pointerId);
   const bouge = (m) => {
+    if (!enMain) return;
     if (!parti && Math.hypot(m.clientX - debut[0], m.clientY - debut[1]) < 8) return;
     if (!parti) (parti = true), document.body.append(fantome), ($("voile").hidden = false);
     fantome.style.left = m.clientX + "px"; fantome.style.top = m.clientY + "px";
@@ -307,6 +321,9 @@ function prendre(e, genre) {
   };
   const fin = (m) => {
     for (const [n, f] of [["pointermove", bouge], ["pointerup", fin], ["pointercancel", fin]]) bouton.removeEventListener(n, f);
+    clearTimeout(appui);
+    enMain = false;
+    delete bouton.dataset.tenu;
     fantome.remove(); $("voile").hidden = true; envoyer({ fini: true });
     if (!parti) return;
     glisseFini = true;
@@ -326,6 +343,8 @@ function vers(source, puis) {
 addEventListener("message", (e) => {
   if (e.source !== cadre.contentWindow || !e.data || !e.data.ryflow) return;
   const m = e.data;
+  if (m.pret && LOCAL) LOCAL.montrer(envoyer);
+  if ("faute" in m && LOCAL) LOCAL.faute(m.faute);
   if (m.pret) envoyer({ essai: S.essai, vise: S.vise < 0 ? "" : `${S.chemin}:${S.vise}`, theme: S.nuit ? "dark" : "light" });
   if (m.choisi) vers(m.choisi, (rang) => { if (large.matches) cote.droite = cote.droite === "code" ? "code" : "reglages"; viser(rang, !large.matches || cote.droite !== "code"); });
   if ("lieu" in m) tenu = m.lieu;
@@ -374,12 +393,18 @@ async function suivre() {
   try {
     const e = await demander("/api/etat"), faute = $("faute");
     if (faute.textContent !== e.erreur) (faute.textContent = e.erreur), (faute.hidden = !e.erreur);
-    if (e.version && !S.version) cadre.src = APERCU + "/";
+    if (e.version && !S.version) cadre.src = LOCAL ? LOCAL.apercu : APERCU + "/";
     if (e.version !== S.version) (S.version = e.version), setTimeout(() => envoyer({ vise: S.vise < 0 ? "" : `${S.chemin}:${S.vise}` }), 400);
   } catch {}
   setTimeout(suivre, 200);
 }
+for (const e of document.querySelectorAll("header button,select,section,nav,iframe")) {
+  if (!e.children.length && e.textContent.trim()) e.textContent = _(e.textContent.trim());
+  for (const nom of ["title", "aria-label"]) if (e.hasAttribute(nom)) e.setAttribute(nom, _(e.getAttribute(nom)));
+}
+if (LOCAL) LOCAL.brancher({ S, SECTIONS, PANNEAUX, h, _, $, faire, dire, demander, recevoir, dessiner, envoyer });
 faire(async () => {
+  if (LOCAL) await LOCAL.pret;
   S.projet = await demander("/api/projet");
   document.title = `${S.projet.nom} — Studio`;
   $("nom").textContent = S.projet.nom;

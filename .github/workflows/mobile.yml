@@ -104,6 +104,7 @@ jobs:
 
       - name: Essayer dans un simulateur d'iPhone
         if: matrix.cible == 'ios'
+        timeout-minutes: 20
         run: |
           mkdir -p captures
           bash essais/ios.sh exemples/appareil/build/livrables/*-simulateur.app captures

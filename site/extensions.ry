@@ -1,0 +1,39 @@
+# Les extensions du catalogue, lues dans leurs dossiers : ce qui est montré est ce qui s'ajoute.
+
+use langues
+use cadre
+
+fn _champ(source nom) = match captures_all("\n" + source "\n{nom} = \"([^\"]*)\"")
+  [[_ valeur] .._reste] -> valeur
+  _ -> ""
+end
+
+fn _liste(source nom) = match captures_all("\n" + source "\n{nom} = \\[([^\\]]*)\\]")
+  [[_ mots] .._reste] -> captures_all(mots "\"([^\"]+)\"") |> map(fn(c) = c[1])
+  _ -> []
+end
+
+fn _lire(chemin) = do
+  source = unwrap(read_file(chemin))
+  {id: _champ(source "id") nom: _champ(source "name") version: _champ(source "version") genres: _liste(source "kinds") droits: _liste(source "permissions")}
+end
+
+toutes = unwrap(find_files("../catalogue" "*/extension.ryflow")) |> sort |> map(_lire)
+
+fn extensions(langue) = do
+  t = langues.textes(langue)
+  cadre.page_du_site(langue {titre: t.ext_titre description: t.ext_description chemin: "/extensions"} [
+    section({class: "tete"} [div({class: "large"} [h1(cadre.mots(t.ext_h1)) p({class: "chapeau"} t.ext_chapeau)])])
+    section({class: "partie"} [div({class: "large"} [
+      ul({class: "catalogue"} toutes.map(fn(e) = li({class: "monte" id: e.id} [
+        h2(e.nom)
+        p({class: "etiquettes"} [..(e.genres.map(fn(g) = span(t.ext_genres[g]))) small(e.version)])
+        p(t.ext_textes[e.id])
+        code(if contains(e.genres "template") then "ryflow new MonApp --template {e.id}" else "ryflow add {e.id}")
+        small(if e.droits == [] then t.ext_rien else "{t.ext_demande} {join(e.droits ", ")}")
+      ])))
+      h2(t.ext_votre)
+      markdown(t.ext_votre_texte)
+    ])])
+  ])
+end

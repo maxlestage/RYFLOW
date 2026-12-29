@@ -127,6 +127,12 @@ fn around(source: &str, whole: &Range<usize>) -> Range<usize> {
     if comment { whole.clone() } else { before.len()..whole.end }
 }
 
+/// Les espaces qui commencent la ligne de cet octet.
+fn indent(source: &str, at: usize) -> &str {
+    let line = &source[source[..at].rfind('\n').map_or(0, |n| n + 1)..];
+    &line[..line.len() - line.trim_start_matches(' ').len()]
+}
+
 fn insert(source: &str, all: &[Call], at: Place, code: &str) -> Result<String> {
     let target = all.get(at.target).ok_or_else(|| wrong("cet endroit n'est plus là"))?;
     match at.side {
@@ -135,12 +141,14 @@ fn insert(source: &str, all: &[Call], at: Place, code: &str) -> Result<String> {
                 target.children.as_ref().ok_or_else(|| wrong("ce composant ne contient rien, ou son contenu est écrit par du code"))?;
             let end = list.end - 1;
             let trimmed = source[..end].trim_end().len();
-            let gap = if source[..trimmed].ends_with('[') { "" } else { "\n" };
+            let gap = if source[..trimmed].ends_with('[') { String::new() } else { format!("\n{}  ", indent(source, list.end - 1)) };
             Ok(splice(source, trimmed..trimmed, &format!("{gap}{code}")))
         }
         _ if !target.movable => Err(wrong("cet endroit est écrit par du code : ajoutez-y le composant dans le code")),
-        Side::Before => Ok(splice(source, target.whole.start..target.whole.start, &format!("{code}\n"))),
-        Side::After => Ok(splice(source, target.whole.end..target.whole.end, &format!("\n{code}"))),
+        Side::Before => {
+            Ok(splice(source, target.whole.start..target.whole.start, &format!("{code}\n{}", indent(source, target.whole.start))))
+        }
+        Side::After => Ok(splice(source, target.whole.end..target.whole.end, &format!("\n{}{code}", indent(source, target.whole.start)))),
     }
 }
 

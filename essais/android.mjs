@@ -13,15 +13,30 @@ const dit = (nom, ok, vu) => {
   if (!ok) erreurs.push(nom);
 };
 
-const [appareil] = await android.devices();
-appareil.setDefaultTimeout(60000);
+// Relancée, l'application a une page neuve : on se reconnecte jusqu'à la tenir.
+let appareil;
+const ouvrir = async () => {
+  adb("shell", "am", "force-stop", ID);
+  adb("shell", "am", "start", "-W", "-n", `${ID}/app.ryflow.hote.Application`);
+  for (let i = 0; ; i++) {
+    try {
+      await appareil?.close();
+      [appareil] = await android.devices();
+      appareil.setDefaultTimeout(20000);
+      const page = await (await appareil.webView({ pkg: ID })).page();
+      page.setDefaultTimeout(20000);
+      await page.waitForSelector("[data-live]");
+      await attendre(1500);
+      return page;
+    } catch (e) {
+      if (i === 4) throw e;
+      await attendre(3000);
+    }
+  }
+};
 // Tant que rien n'est accordé, l'application doit le dire.
 adb("shell", "pm", "clear", ID);
-adb("shell", "am", "start", "-W", "-n", `${ID}/app.ryflow.hote.Application`);
-let page = await (await appareil.webView({ pkg: ID })).page();
-page.setDefaultTimeout(30000);
-await page.waitForSelector("[data-live]");
-await attendre(1500);
+let page = await ouvrir();
 const badges = () => page.locator(".r-badge").allInnerTexts();
 let vu = await badges();
 dit("les permissions sont à demander", vu.filter((t) => t === "À demander").length === 3, vu);
@@ -30,12 +45,7 @@ writeFileSync(`${ou}/android-1.png`, await appareil.screenshot());
 for (const nom of ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS", "RECORD_AUDIO"]) adb("shell", "pm", "grant", ID, `android.permission.${nom}`);
 adb("shell", "settings", "put", "secure", "location_mode", "3");
 adb("emu", "geo", "fix", "2.3522", "48.8566");
-adb("shell", "am", "force-stop", ID);
-adb("shell", "am", "start", "-W", "-n", `${ID}/app.ryflow.hote.Application`);
-page = await (await appareil.webView({ pkg: ID })).page();
-page.setDefaultTimeout(30000);
-await page.waitForSelector("[data-live]");
-await attendre(1500);
+page = await ouvrir();
 vu = await badges();
 dit("les permissions accordées se voient", !vu.includes("À demander"), vu);
 const demande = async (bouton, reponse) => {

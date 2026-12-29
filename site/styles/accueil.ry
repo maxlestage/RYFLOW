@@ -260,6 +260,7 @@ regles = {
   }
   ".phase-mois": {color: "var(--doux)" font_weight: 600 font_size: ".9375rem"}
   ".phase-version": {align_self: "center" font: "780 1.250rem/1 var(--titre)" color: "var(--ios)"}
+  ".phase-etat": {justify_self: "start" padding: ".15rem .65rem" border: "1px solid currentColor" border_radius: "1rem" font_size: ".8125rem" color: "var(--doux)" "&.fait": {color: "var(--ios)"} "&.essai": {color: "var(--android)"}}
   ".phase-livrable": {font_weight: 650}
   ".en-cours::after": {content: "\"\"" position: "absolute" left: 0 top: ".15rem" width: "1.250rem" height: "1.250rem" border_radius: "50%" animation: "pouls 2.400s ease-out infinite"}
 

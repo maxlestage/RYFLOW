@@ -397,3 +397,22 @@ fn fields(code: &Code<'_>, record: &Range<usize>) -> Vec<(String, Range<usize>)>
     }
     found
 }
+
+/// La fonction qui marque un composant ; à mettre une fois dans le programme.
+pub const MARK: &str = "fn _ici(ou vue) = {..vue source: ou}";
+
+/// Le même code, où chaque composant dit où il est écrit : `file`, puis son rang.
+pub fn mark(source: &str, file: &str) -> String {
+    let mut out = source.to_string();
+    let mut cuts: Vec<(usize, String)> = Vec::new();
+    for (rank, call) in calls(source).iter().enumerate() {
+        cuts.push((call.range.start, format!("_ici(\"{file}:{rank}\" ")));
+        cuts.push((call.range.end, ")".to_string()));
+    }
+    // De la fin au début ; au même endroit, ce qui ferme passe avant ce qui ouvre.
+    cuts.sort_by(|a, b| b.0.cmp(&a.0).then((a.1 == ")").cmp(&(b.1 == ")"))));
+    for (at, text) in cuts {
+        out.insert_str(at, &text);
+    }
+    out
+}

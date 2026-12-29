@@ -1,0 +1,12 @@
+use ../src/app
+use ../src/essai
+use ../src/ryflow/net
+
+_code = "use ryflow/ui\nfn init() = \{n: 0\}\nfn act(etat _a _v) = \{n: etat.n + 1\}\nfn view(etat) = ui.column(\{\} [ui.heading(\"\{etat.n\}\")])\n"
+
+test "une adresse lance une application"
+  paquet = essai.emballer("A" _code)
+  rendu = app.enter({..app.init() screen: ["essai" paquet]})
+  assert_eq(net.asked(rendu)[0].method "run")
+  assert_eq(app.enter({..app.init() screen: ["essai" "abime"]}).marche ())
+end

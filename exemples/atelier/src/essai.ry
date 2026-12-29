@@ -160,3 +160,9 @@ fn ajouter(code morceau) = do
     _ -> None
   end
 end
+
+## L'écran de l'essai, seul.
+fn montrer(vue base) = do
+  branche = _brancher(vue base)
+  if branche.kind == "column" then branche else {kind: "column" props: {gap: 16} children: [branche]}
+end

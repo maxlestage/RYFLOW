@@ -4,7 +4,7 @@ name: Moteur
 
 on:
   push:
-    paths: ["crates/**", "exemples/**", "Cargo.*", "rustfmt.toml", ".github/workflows/moteur.yml"]
+    paths: ["crates/**", "exemples/**", "Cargo.*", "rustfmt.toml", "deny.toml", "catalogue/**", ".github/workflows/moteur.yml"]
   workflow_dispatch:
 
 permissions:
@@ -57,3 +57,15 @@ jobs:
       - run: echo "$HOME/outils/bin" >> "$GITHUB_PATH"
 
       - run: cargo test --workspace --locked
+
+  dependances:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Failles connues, licences et provenance
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          cargo install --locked cargo-deny
+          cargo deny check
