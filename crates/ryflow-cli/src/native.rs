@@ -160,7 +160,15 @@ fn ios(project: &Project, web: &Path, icon: Option<&Path>, profile: Profile) -> 
     if !team.bytes().all(|b| b.is_ascii_alphanumeric()) || team.is_empty() {
         return Err(Error::Invalid("RYFLOW_APPLE_TEAM a des lettres et des chiffres, comme ABCDE12345".to_string()));
     }
-    run(xcode(&archive).args(["-allowProvisioningUpdates", &format!("DEVELOPMENT_TEAM={team}"), "archive"]), "xcodebuild")?;
+    // Une clé d'App Store Connect signe sans personne devant l'écran, comme sur un serveur.
+    let mut account = vec!["-allowProvisioningUpdates".to_string()];
+    if let (Ok(key), Ok(id), Ok(issuer)) =
+        (std::env::var("RYFLOW_APPLE_KEY"), std::env::var("RYFLOW_APPLE_KEY_ID"), std::env::var("RYFLOW_APPLE_KEY_ISSUER"))
+    {
+        account
+            .extend(["-authenticationKeyPath", &key, "-authenticationKeyID", &id, "-authenticationKeyIssuerID", &issuer].map(String::from));
+    }
+    run(xcode(&archive).args(&account).args([&format!("DEVELOPMENT_TEAM={team}"), "archive"]), "xcodebuild")?;
     let how = std::env::var("RYFLOW_APPLE_METHOD").unwrap_or_else(|_| "app-store-connect".to_string());
     if !["app-store-connect", "release-testing", "debugging", "enterprise"].contains(&how.as_str()) {
         return Err(Error::Invalid("RYFLOW_APPLE_METHOD : app-store-connect, release-testing, debugging ou enterprise".to_string()));
@@ -172,14 +180,8 @@ fn ios(project: &Project, web: &Path, icon: Option<&Path>, profile: Profile) -> 
         ),
     )?;
     let mut export = Command::new("xcodebuild");
-    export.current_dir(&root).args([
-        "-quiet",
-        "-exportArchive",
-        "-allowProvisioningUpdates",
-        "-archivePath",
-        "build/Application.xcarchive",
-    ]);
-    run(export.args(["-exportPath", "build/export", "-exportOptionsPlist", "Export.plist"]), "xcodebuild")?;
+    export.current_dir(&root).args(["-quiet", "-exportArchive", "-archivePath", "build/Application.xcarchive"]);
+    run(export.args(&account).args(["-exportPath", "build/export", "-exportOptionsPlist", "Export.plist"]), "xcodebuild")?;
     present(&out.join("export/Application.ipa"), &delivery(project, ".ipa")?)
 }
 

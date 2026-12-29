@@ -1,0 +1,158 @@
+name: Fabriquer une application
+
+# Une application dessinée sur un téléphone devient une application Android ou iPhone, sans
+# ordinateur : onglet Actions → Fabriquer une application → Run workflow, puis collez le lien
+# du Studio. Le résultat est en bas de la page du lancement, sous « Artifacts ».
+
+on:
+  workflow_dispatch:
+    inputs:
+      lien:
+        description: "Le lien de l'application, copié depuis le Studio (Partager)"
+        required: true
+      plateforme:
+        description: "Pour quel téléphone"
+        type: choice
+        options: [android, ios]
+        default: android
+      version:
+        description: "Sa version, comme 1.0.0"
+        default: "1.0.0"
+      identifiant:
+        description: "Son identifiant dans les magasins, comme fr.exemple.notes (vide : d'après son nom)"
+        default: ""
+  push:
+    paths: [".github/workflows/fabriquer.yml", "crates/ryflow-cli/src/receive.rs"]
+
+permissions:
+  contents: read
+
+jobs:
+  fabriquer:
+    name: ${{ inputs.plateforme || 'android' }}
+    runs-on: ${{ inputs.plateforme == 'ios' && 'macos-26' || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    env:
+      # Ce que l'on tape passe par l'environnement : jamais dans une commande.
+      LIEN: ${{ inputs.lien || 'https://maxlestage.github.io/RYFLOW/atelier/#/recevoir/WyJNZXMgY291cnNlcyIsICJ1c2UgcnlmbG93L3VpXG5cbmZuIGluaXQoKSA9IHt0ZXh0ZTogXCJcIiBhY2hhdHM6IFt7bm9tOiBcIlBhaW5cIiBwcmlzOiBmYWxzZX0ge25vbTogXCJMYWl0XCIgcHJpczogdHJ1ZX1dfVxuXG5mbiBhY3QoZXRhdCBhY3Rpb24gdmFsZXVyKSA9IG1hdGNoIGFjdGlvblxuICBcImVjcmlyZVwiIC0-IHsuLmV0YXQgdGV4dGU6IHZhbGV1cn1cbiAgXCJham91dGVyXCIgLT4gaWYgdHJpbShldGF0LnRleHRlKSA9PSBcIlwiIHRoZW4gZXRhdCBlbHNlIHt0ZXh0ZTogXCJcIiBhY2hhdHM6IGV0YXQuYWNoYXRzICsgW3tub206IGV0YXQudGV4dGUgcHJpczogZmFsc2V9XX1cbiAgXCJwcmVuZHJlXCIgLT4gZG9cbiAgICBbbm9tIHByaXNdID0gdmFsZXVyXG4gICAgey4uZXRhdCBhY2hhdHM6IGV0YXQuYWNoYXRzIHw-IG1hcChmbih4KSA9IGlmIHgubm9tID09IG5vbSB0aGVuIHsuLnggcHJpczogcHJpc30gZWxzZSB4KX1cbiAgZW5kXG4gIFwidmlkZXJcIiAtPiB7Li5ldGF0IGFjaGF0czogZXRhdC5hY2hhdHMgfD4gZmlsdGVyKGZuKHgpID0gbm90IHgucHJpcyl9XG4gIF8gLT4gZXRhdFxuZW5kXG5cbmZuIGtlZXAoZXRhdCkgPSB7YWNoYXRzOiBldGF0LmFjaGF0c31cblxuZm4gdmlldyhldGF0KSA9IHVpLmNvbHVtbih7Z2FwOiAxNn0gW1xuICB1aS5oZWFkaW5nKFwiQ291cnNlc1wiKVxuICB1aS5wcm9ncmVzcyhcIkRhbnMgbGUgcGFuaWVyXCIgKGlmIGV0YXQuYWNoYXRzID09IFtdIHRoZW4gMCBlbHNlIGNvdW50KGV0YXQuYWNoYXRzIGZuKHgpID0geC5wcmlzKSAvIGxlbihldGF0LmFjaGF0cykpKVxuICB1aS5maWVsZChcIsOAIGFjaGV0ZXJcIiBldGF0LnRleHRlKSB8PiB1aS5vbl9jaGFuZ2UoXCJlY3JpcmVcIikgfD4gdWkub25fc3VibWl0KFwiYWpvdXRlclwiKVxuICB1aS5idXR0b24oXCJBam91dGVyXCIpIHw-IHVpLm9uX3ByZXNzKFwiYWpvdXRlclwiKVxuICB1aS5nbGFzc19jYXJkKHttYXRlcmlhbDogXCJsaXF1aWRcIn0gW1xuICAgIHVpLmxpc3QoZXRhdC5hY2hhdHMgfD4gbWFwKGZuKHgpID0gdWkudG9nZ2xlKHgubm9tIHgucHJpcykgfD4gdWkub25fY2hhbmdlKFwicHJlbmRyZVwiIHgubm9tKSkpXG4gIF0pXG4gIHVpLmJ1dHRvbihcIlJldGlyZXIgY2UgcXVpIGVzdCBwcmlzXCIgXCJxdWlldFwiKSB8PiB1aS5vbl9wcmVzcyhcInZpZGVyXCIpXG5dKVxuIl0' }}
+      PLATEFORME: ${{ inputs.plateforme || 'android' }}
+      VERSION: ${{ inputs.version || '1.0.0' }}
+      IDENTIFIANT: ${{ inputs.identifiant }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Dernières versions
+        id: versions
+        run: |
+          rythme=$(git ls-remote https://github.com/maxlestage/Rythme refs/heads/master | cut -f1)
+          facile=$(git ls-remote https://github.com/maxlestage/Facile refs/heads/master | cut -f1)
+          test -n "$rythme" && test -n "$facile"
+          echo "rythme=$rythme" >> "$GITHUB_OUTPUT"
+          echo "facile=$facile" >> "$GITHUB_OUTPUT"
+
+      - name: Rust stable
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+
+      - name: Outils déjà compilés
+        id: outils
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/outils
+          key: outils-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.rythme }}-${{ steps.versions.outputs.facile }}
+
+      - name: Compiler RYTHME et FACILE
+        if: steps.outils.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked --root ~/outils --git https://github.com/maxlestage/Rythme --rev ${{ steps.versions.outputs.rythme }} rythme
+          cargo install --locked --root ~/outils --git https://github.com/maxlestage/Facile --rev ${{ steps.versions.outputs.facile }} facile
+
+      # Gardés tout de suite : un essai qui échoue plus loin ne les fait pas recompiler.
+      - uses: actions/cache/save@v6
+        if: steps.outils.outputs.cache-hit != 'true'
+        with:
+          path: ~/outils
+          key: ${{ steps.outils.outputs.cache-primary-key }}
+
+      - run: echo "$HOME/outils/bin" >> "$GITHUB_PATH"
+
+      - run: cargo build --release --locked -p ryflow-cli
+
+      - uses: actions/cache@v6
+        if: env.PLATEFORME == 'android'
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-${{ hashFiles('crates/ryflow-mobile/android/**') }}
+          restore-keys: gradle-
+
+      - name: Recevoir l'application
+        run: |
+          mkdir atelier
+          cd atelier
+          ../target/release/ryflow receive "$LIEN" --version "$VERSION" --id "$IDENTIFIANT"
+          mv */ application
+          cd application
+          ../../target/release/ryflow check
+          ../../target/release/ryflow test
+
+      # Avec votre clé (Settings → Secrets), l'application se publie. Sans elle, elle s'essaie.
+      - name: Construire pour Android
+        if: env.PLATEFORME == 'android'
+        working-directory: atelier/application
+        env:
+          CLE: ${{ secrets.RYFLOW_ANDROID_KEYSTORE_BASE64 }}
+          RYFLOW_ANDROID_PASSWORD: ${{ secrets.RYFLOW_ANDROID_PASSWORD }}
+          RYFLOW_ANDROID_ALIAS: ${{ secrets.RYFLOW_ANDROID_ALIAS }}
+        run: |
+          reessayer() { for attente in 60 120 0; do "$@" && return 0; [ "$attente" = 0 ] && return 1; sleep "$attente"; done; }
+          [ -n "$RYFLOW_ANDROID_ALIAS" ] || unset RYFLOW_ANDROID_ALIAS
+          if [ -n "$CLE" ]; then
+            printf %s "$CLE" | base64 -d > "$RUNNER_TEMP/cle"
+            export RYFLOW_ANDROID_KEYSTORE="$RUNNER_TEMP/cle"
+            reessayer ../../target/release/ryflow build --target android
+          else
+            reessayer ../../target/release/ryflow build --target android --profile debug
+          fi
+
+      - name: Construire pour l'iPhone
+        if: env.PLATEFORME == 'ios'
+        working-directory: atelier/application
+        env:
+          EQUIPE: ${{ secrets.RYFLOW_APPLE_TEAM }}
+          CLE: ${{ secrets.RYFLOW_APPLE_KEY_BASE64 }}
+          RYFLOW_APPLE_KEY_ID: ${{ secrets.RYFLOW_APPLE_KEY_ID }}
+          RYFLOW_APPLE_KEY_ISSUER: ${{ secrets.RYFLOW_APPLE_KEY_ISSUER }}
+        run: |
+          if [ -n "$EQUIPE" ] && [ -n "$CLE" ]; then
+            printf %s "$CLE" | base64 -D > "$RUNNER_TEMP/cle.p8"
+            export RYFLOW_APPLE_TEAM="$EQUIPE" RYFLOW_APPLE_KEY="$RUNNER_TEMP/cle.p8"
+          else
+            unset RYFLOW_APPLE_KEY_ID RYFLOW_APPLE_KEY_ISSUER
+            echo "::notice::Sans compte développeur d'Apple, l'application se construit mais ne s'installe sur aucun iPhone."
+          fi
+          ../../target/release/ryflow build --target ios
+
+      - name: Dire comment l'installer
+        working-directory: atelier/application
+        run: |
+          {
+            echo "## Votre application est prête"
+            echo
+            ls build/livrables | sed 's/^/- /'
+            echo
+            if ls build/livrables/*-essai.apk > /dev/null 2>&1; then
+              echo "En bas de cette page, sous **Artifacts**, téléchargez-la sur un téléphone Android, ouvrez le fichier, puis acceptez de l'installer."
+              echo
+              echo "C'est une version d'essai : pour la publier sur Google Play, il faut votre clé (docs/mobile.md)."
+            elif ls build/livrables/*.aab > /dev/null 2>&1; then
+              echo "Le fichier **.aab** se dépose sur Google Play ; le fichier **.apk** s'installe directement."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: application-${{ env.PLATEFORME }}
+          path: atelier/application/build/livrables
+          retention-days: 30
+          if-no-files-found: error

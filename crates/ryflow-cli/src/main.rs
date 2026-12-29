@@ -8,6 +8,7 @@ mod native;
 mod offline;
 mod package;
 mod preview;
+mod receive;
 mod server;
 mod studio;
 mod templates;
@@ -21,6 +22,7 @@ use std::process::ExitCode;
 const HELP: &str = "RYFLOW — Build Beyond Limits.
 
   ryflow new NOM              crée un projet ; --template MODÈLE part d'un modèle
+  ryflow receive LIEN         fait un projet d'une application dessinée dans le Studio ou l'atelier
   ryflow templates            montre les modèles
   ryflow init                 complète le dossier où vous êtes, sans rien écraser
   ryflow dev [--port N]       ouvre l'application en local, et la refait à chaque changement
@@ -77,6 +79,17 @@ fn command(words: &[&str]) -> Result<()> {
         ["new", name] => return new(name, templates::FIRST),
         ["new", name, "--template", template] | ["new", "--template", template, name] => return new(name, template),
         ["new", name, "--extension"] => return extensions::create(name),
+        ["receive", link, options @ ..] => {
+            let (mut id, mut version) = (None, None);
+            for pair in options.chunks(2) {
+                match pair {
+                    ["--id", value] => id = Some(*value),
+                    ["--version", value] => version = Some(*value),
+                    _ => return Err(Error::Invalid("ryflow receive LIEN [--id fr.exemple.notes] [--version 1.0.0]".to_string())),
+                }
+            }
+            return receive::receive(link, id, version);
+        }
         ["search"] => return extensions::search(""),
         ["search", word] => return extensions::search(word),
         ["add", name] => return extensions::add(&Project::open(Path::new("."))?, name),
