@@ -48,7 +48,7 @@ void main() {
   const gl = toile.getContext("webgl2", { alpha: true, antialias: false, depth: false });
   if (!gl) return;
 
-  let ou, grain = 1, haut = 0, avant = "", fin = 0, tourne = false, verres = [], rangees = new Map(), gonfle = null, perdu = false;
+  let ou, grain = 1, haut = 0, avant = "", fin = 0, tourne = false, verres = [], blocs = new Map(), rangees = new Map(), gonfle = null, perdu = false;
   // Le doigt : où il est, quel verre il touche, et une force qui va vers son but comme un ressort.
   const doigt = { x: 0, y: 0, x0: 0, y0: 0, verre: null, force: 0, elan: 0, but: 0, heure: 0 };
 
@@ -90,6 +90,7 @@ void main() {
     verres = [...document.querySelectorAll(".r-glass")].filter(
       (v) => !v.parentElement.closest(".r-glass, .r-dialog") && getComputedStyle(v).getPropertyValue("--refraction") > 0,
     );
+    blocs = new Map(verres.map((v) => [v, v.closest("[data-neuf] > *") || v]));
     const avant = rangees;
     rangees = new Map();
     for (const r of verres.map((v) => v.closest(".r-scroll")))
@@ -141,11 +142,14 @@ void main() {
     for (const v of verres) {
       const b = v.getBoundingClientRect();
       if (!b.width || b.bottom < y0 || b.top > y0 + hauteur || b.right < 0 || b.left > large) continue;
-      const s = getComputedStyle(v);
+      const s = getComputedStyle(v), bloc = blocs.get(v);
+      // Une carte qui arrive en fondu amène sa courbure avec elle.
+      const clair = s.opacity * (bloc === v ? 1 : getComputedStyle(bloc).opacity);
+      if (!clair) continue;
       const coins = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].map(parseFloat);
       const [a, c, d, e] = coins, trop = Math.min(1, b.width / (a + c), b.width / (d + e), b.height / (a + e), b.height / (c + d));
       const r = v.closest(".r-scroll"), k = r && r.getBoundingClientRect();
-      const coupe = r ? [k.left - x0, k.top - y0, k.width, k.height, rangees.get(r).force] : [0, 0, large, hauteur, 1];
+      const coupe = r ? [k.left - x0, k.top - y0, k.width, k.height, rangees.get(r).force * clair] : [0, 0, large, hauteur, clair];
       boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0, ...coupe]);
     }
     const net = Math.min(devicePixelRatio || 1, 2);
