@@ -182,10 +182,14 @@ document.addEventListener("touchstart", () => {}, { passive: true });
   };
   for (const nom of ["pointerdown", "keydown", "focusin"]) document.addEventListener(nom, retenir, { passive: true, capture: true });
   document.addEventListener("change", (e) => {
-    const ou = e.target.closest(".r-choice > div"), vers = choisi(ou);
-    if (!vers) return;
-    if (depuis || (ou === choix && avant)) couler(depuis || avant, vers);
-    [choix, avant] = [ou, place(vers)];
+    const ou = e.target.closest(".r-choice > div"), de = depuis;
+    // Au moment de dessiner : ce choix peut changer toute la page, qui ne se mesure alors qu'une fois.
+    if (ou) requestAnimationFrame(() => {
+      const vers = choisi(ou);
+      if (!vers) return;
+      if (de || (ou === choix && avant)) couler(de || avant, vers);
+      [choix, avant] = [ou, place(vers)];
+    });
   }, true);
   // Un onglet change l'écran, et la barre se redessine avec lui.
   document.addEventListener("click", (e) => {
