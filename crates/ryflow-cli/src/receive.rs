@@ -119,7 +119,10 @@ pub fn receive(link: &str, id: Option<&str>, version: Option<&str>) -> Result<()
         manifest.app.name = received.name.trim().chars().take(60).collect();
     }
     if let Some(text) = &received.project {
-        manifest.theme = Manifest::parse(text, Path::new(MANIFEST_FILE))?.theme;
+        let theirs = Manifest::parse(text, Path::new(MANIFEST_FILE))?;
+        manifest.theme = theirs.theme;
+        manifest.app.language = theirs.app.language;
+        manifest.app.theme = theirs.app.theme;
     }
     if let Some(id) = id.filter(|i| !i.trim().is_empty()) {
         manifest.app.id = AppId::new(id.trim())?;
