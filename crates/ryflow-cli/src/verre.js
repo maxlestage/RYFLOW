@@ -1,5 +1,8 @@
-// Ajouté par RYFLOW : le bord d'un verre courbe les formes du fond, calculées par
-// la carte graphique. Sans elle, le verre reste celui des styles.
+// Ajouté par RYFLOW : ce que l'on voit à travers un verre, dessiné par la carte graphique.
+//
+// Derrière une carte, il n'y a que le fond de l'écran : trois formes dont on connaît la place.
+// Une seule toile les dessine, floues et courbées, pour toutes les cartes à la fois. Sans elle,
+// chaque carte demanderait au téléphone de flouter ce qu'elle couvre, à chaque image.
 "use strict";
 (() => {
   const SOMMETS = `#version 300 es
@@ -10,11 +13,13 @@ void main() {
 }`;
   const POINTS = `#version 300 es
 precision highp float;
-uniform vec4 boite, coins; uniform vec2 decale; uniform vec3 jour, doigt, fond, formes[3], teintes[3]; uniform float grain, force;
+uniform vec4 boite, coins, matiere; uniform vec2 decale; uniform vec3 jour, doigt, fond, formes[3], teintes[3]; uniform float grain, force;
 in vec2 p; out vec4 sortie;
 vec3 derriere(vec2 x) {
   vec3 c = fond;
-  for (int i = 2; i >= 0; i--) c = mix(c, teintes[i], clamp((formes[i].z - distance(x, formes[i].xy)) * grain + .5, 0., 1.));
+  // Un bord flou est une pente douce, aussi large que le flou.
+  float pente = 1.7 / max(matiere.x, .4 / grain);
+  for (int i = 2; i >= 0; i--) c = mix(c, teintes[i], 1. / (1. + exp(pente * (distance(x, formes[i].xy) - formes[i].z))));
   return c;
 }
 void main() {
@@ -26,7 +31,7 @@ void main() {
   float petit = min(moitie.x, moitie.y), bord = min(34., petit * .7), t = clamp(1. + d / bord, 0., 1.);
   float large = max(r, min(bord * 1.5, petit));
   vec2 f = max(a - moitie + large, 0.), n = f == vec2(0) ? vec2(0) : normalize(f) * sign(q);
-  vec2 pousse = n * bord * 2.6 * (1. - sqrt(1. - t * t)), x = p + decale;
+  vec2 pousse = n * matiere.w * bord * 2.6 * (1. - sqrt(1. - t * t)), x = p + decale;
   // Sous le doigt, une goutte grossit ce qu'il y a derrière, et l'éclaire ;
   // très peu dans le noir, où le texte est clair.
   vec2 v = x - doigt.xy;
@@ -35,6 +40,8 @@ void main() {
   // Le bleu tourne plus que le rouge.
   vec3 c = vec3(derriere(x - pousse * .9).r, derriere(x - pousse).g, derriere(x - pousse * 1.1).b);
   c = mix(c, vec3(1), goutte * (fond.g > .5 ? 1.2 : .14));
+  // Les couleurs de la matière : leur force, puis leur contraste.
+  c = (mix(vec3(dot(c, vec3(.213, .715, .072))), c, matiere.y) - .5) * matiere.z + .5;
   // Plus on regarde le verre de biais, plus il renvoie la lumière : le bord en
   // garde un voile, et brille là où il fait face au jour.
   float face = dot(n, jour.xy), voile = t * t * t * (.12 + .5 * pow(max(face, 0.), 3.) + .22 * pow(max(-face, 0.), 6.));
@@ -72,7 +79,7 @@ void main() {
     gl.enable(gl.BLEND);
     gl.enable(gl.SCISSOR_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    ou = Object.fromEntries(["boite", "toile", "coins", "decale", "jour", "doigt", "fond", "formes", "teintes", "grain", "force"].map((n) => [n, gl.getUniformLocation(programme, n)]));
+    ou = Object.fromEntries(["boite", "toile", "coins", "decale", "jour", "doigt", "fond", "formes", "teintes", "grain", "force", "matiere"].map((n) => [n, gl.getUniformLocation(programme, n)]));
     return true;
   }
 
@@ -93,11 +100,14 @@ void main() {
     };
   }
 
-  // Un verre dans un autre ou dans une fenêtre n'a pas le fond derrière lui.
+  // Un verre dans un autre, dans une fenêtre ou posé sur une image n'a pas le fond derrière lui,
+  // et une rangée glisse avant que la toile la suive : ceux-là gardent le flou des styles.
+  const AILLEURS = ".r-glass, .r-dialog, .r-stack, .r-scroll, [popover]";
   const compter = () => {
-    verres = [...document.querySelectorAll(".r-glass")].filter(
-      (v) => !v.parentElement.closest(".r-glass, .r-dialog") && getComputedStyle(v).getPropertyValue("--refraction") > 0,
-    );
+    verres = [...document.querySelectorAll(".r-glass:not([data-material=solid])")].filter((v) => {
+      const autour = v.parentElement.closest(AILLEURS);
+      return !autour || (autour.matches(".r-scroll") && !autour.parentElement.closest(AILLEURS) && getComputedStyle(v).getPropertyValue("--refraction") > 0);
+    });
     blocs = new Map(verres.map((v) => [v, v.closest("[data-neuf] > *") || v]));
     const avant = rangees;
     rangees = new Map();
@@ -139,8 +149,15 @@ void main() {
   function dessiner() {
     // Ce que `toucher.js` a dû retirer à un appareil trop lent.
     const allege = document.documentElement.dataset.allege || 0;
-    const fond = calme.matches || allege > 1 || sobre() || !verres.length ? null : lireFond();
+    const retire = calme.matches || allege > 2 || sobre() || !verres.length;
+    const fond = retire ? null : lireFond();
     cadre.hidden = !fond;
+    // Les styles savent alors qu'ils n'ont plus à flouter. Sur un fond uni, il n'y a rien à flouter non plus.
+    const etat = fond ? "ronds" : retire ? "" : "uni";
+    if ((document.documentElement.dataset.toile || "") !== etat) {
+      if (etat) document.documentElement.dataset.toile = etat;
+      else delete document.documentElement.dataset.toile;
+    }
     if (!fond) return void (avant = "");
     const corps = document.body.getBoundingClientRect(), large = document.documentElement.clientWidth;
     const hauteur = Math.min(Math.ceil(fond.hauteur) + 2 * MARGE, Math.ceil(corps.height));
@@ -163,7 +180,10 @@ void main() {
       // La même lumière que le filet des styles : son angle n'est écrit qu'une fois.
       const angle = (parseFloat(getComputedStyle(v, "::before").getPropertyValue("--angle")) * Math.PI) / 180;
       const jour = [Math.sin(angle), -Math.cos(angle), s.getPropertyValue("--reflection") * s.getPropertyValue("--eclat")].map((n) => n || 0);
-      boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0, ...coupe, ...jour]);
+      // Dans une rangée, les styles floutent déjà : la toile n'ajoute que la courbure.
+      const lu = (nom) => parseFloat(s.getPropertyValue(nom)) || 0;
+      const matiere = r ? [0, 1, 1, 1] : [lu("--blur"), lu("--sature"), lu("--contraste"), allege > 1 ? 0 : lu("--refraction")];
+      boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0, ...coupe, ...jour, ...matiere]);
     }
     const net = allege > 0 ? 1 : Math.min(devicePixelRatio || 1, 2);
     const vu = JSON.stringify([boites, x0, y0, haut, large, hauteur, net, fond, doigt.force && [doigt.x, doigt.y]]);
@@ -191,10 +211,11 @@ void main() {
       gl.uniform4fv(ou.coins, b.slice(4, 8));
       gl.uniform3f(ou.doigt, doigt.x, doigt.y, b[8]);
       // Une rangée coupe ses verres à ses bords.
-      const [x, y, l, h, force, ...jour] = b.slice(9);
+      const [x, y, l, h, force] = b.slice(9);
       gl.scissor(Math.round(x * net), Math.round(H - (y + h) * net), Math.round(l * net), Math.round(h * net));
       gl.uniform1f(ou.force, force);
-      gl.uniform3fv(ou.jour, jour);
+      gl.uniform3fv(ou.jour, b.slice(14, 17));
+      gl.uniform4fv(ou.matiere, b.slice(17));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }
@@ -249,7 +270,7 @@ void main() {
   if (!preparer()) return;
   document.body.style.position = "relative";
   document.body.append(cadre);
-  toile.addEventListener("webglcontextlost", (e) => (e.preventDefault(), (perdu = true), (cadre.hidden = true)));
+  toile.addEventListener("webglcontextlost", (e) => (e.preventDefault(), (perdu = true), (cadre.hidden = true), delete document.documentElement.dataset.toile));
   toile.addEventListener("webglcontextrestored", () => ((perdu = !preparer()), (avant = ""), reveiller()));
   // Le glissement d'une rangée ne remonte pas jusqu'à la page : on l'écoute en descendant.
   addEventListener("scroll", reveiller, { passive: true, capture: true });

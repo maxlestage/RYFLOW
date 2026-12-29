@@ -16,10 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nom: reference, css: "" }
-          - { nom: sans-flou, css: ".r-glass.r-glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}" }
-          - { nom: sans-toile, css: "body>div[aria-hidden]>canvas{display:none!important}" }
-          - { nom: sans-mouvement, css: "*,*::before,*::after{animation:none!important;transition:none!important}" }
+          - { nom: une-toile, css: "" }
+          - { nom: sans-reflet, css: ".r-glass.r-glass::before,.r-glass.r-glass::after{animation:none!important}" }
+          - { nom: sans-arrivee, css: "[data-neuf]>*{animation:none!important}" }
+          - { nom: sans-coins, css: ".r-glass.r-glass{animation:none!important}[data-neuf]>.r-glass{animation:r-entre .35s both!important}" }
     name: ${{ matrix.nom }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
