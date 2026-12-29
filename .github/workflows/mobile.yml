@@ -1,0 +1,103 @@
+name: Mobile
+
+# Construit une application RYFLOW pour Android et pour iOS avec les outils de Google et
+# d'Apple, puis l'essaie dans un émulateur Android et dans un simulateur d'iPhone.
+
+on:
+  push:
+    paths: ["crates/**", "exemples/appareil/**", "essais/**", "Cargo.*", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  construire:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cible: android, machine: ubuntu-latest }
+          - { cible: ios, machine: macos-26 }
+    name: ${{ matrix.cible }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Dernières versions
+        id: versions
+        run: |
+          rythme=$(git ls-remote https://github.com/maxlestage/Rythme refs/heads/master | cut -f1)
+          facile=$(git ls-remote https://github.com/maxlestage/Facile refs/heads/master | cut -f1)
+          test -n "$rythme" && test -n "$facile"
+          echo "rythme=$rythme" >> "$GITHUB_OUTPUT"
+          echo "facile=$facile" >> "$GITHUB_OUTPUT"
+
+      - name: Rust stable
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+
+      - name: Outils déjà compilés
+        id: outils
+        uses: actions/cache@v6
+        with:
+          path: ~/outils
+          key: outils-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.rythme }}-${{ steps.versions.outputs.facile }}
+
+      - name: Compiler RYTHME et FACILE
+        if: steps.outils.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked --root ~/outils --git https://github.com/maxlestage/Rythme --rev ${{ steps.versions.outputs.rythme }} rythme
+          cargo install --locked --root ~/outils --git https://github.com/maxlestage/Facile --rev ${{ steps.versions.outputs.facile }} facile
+
+      - run: echo "$HOME/outils/bin" >> "$GITHUB_PATH"
+
+      - run: cargo build --release --locked -p ryflow-cli
+
+      - name: Construire l'application, pour l'essayer et pour la publier
+        working-directory: exemples/appareil
+        run: |
+          ../../target/release/ryflow doctor
+          ../../target/release/ryflow build --target ${{ matrix.cible }} --profile debug
+          ../../target/release/ryflow build --target ${{ matrix.cible }}
+          ls -la build/livrables
+
+      - name: Essayer dans un émulateur Android
+        if: matrix.cible == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          image="system-images;android-36;google_apis;x86_64"
+          (yes || true) | sdkmanager --install emulator "$image" > /dev/null
+          echo no | avdmanager create avd --force --name essai --package "$image" --device pixel_7
+          emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulateur.log 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb shell settings put global window_animation_scale 0
+          adb install -r exemples/appareil/build/livrables/*-essai.apk
+          npm install --no-save --prefix essais playwright-core
+          mkdir -p captures
+          node essais/android.mjs captures || { adb logcat -d -t 400 '*:W' | tail -200; exit 1; }
+
+      - name: Essayer dans un simulateur d'iPhone
+        if: matrix.cible == 'ios'
+        run: |
+          mkdir -p captures
+          bash essais/ios.sh exemples/appareil/build/livrables/*-simulateur.app captures
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: appareil-${{ matrix.cible }}
+          path: |
+            captures
+            exemples/appareil/build/livrables
+          retention-days: 7
+          if-no-files-found: ignore

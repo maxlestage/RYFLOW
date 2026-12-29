@@ -1,0 +1,148 @@
+use langue
+
+_textes = {
+  fr: {
+    titre: "Votre appareil"
+    chapeau: "Une seule application, écrite en RYTHME : dans un navigateur, sur iOS et sur Android."
+    noms: {haptic: "Vibrer" locate: "Se situer" notify: "Prévenir" record: "Écouter" photo: "Photographier" share: "Partager" resumed: "Revenir"}
+    textes: {
+      haptic: "Un petit coup, sous le doigt."
+      locate: "La position reste ici : rien ne part."
+      notify: "Une notification, tout de suite ou dans dix secondes."
+      record: "Cinq secondes de son, gardées dans la page."
+      photo: "Une photo prise ou choisie, réduite sur place."
+      share: "Le menu de votre appareil, ou une copie."
+      resumed: "Touchez, quittez l'application, revenez."
+    }
+    sait: {yes: "Prêt" ask: "À demander" no: "Absent"}
+    raisons: {
+      cancelled: "Annulé."
+      refused: "Permission refusée."
+      timeout: "Aucune réponse à temps."
+      full: "L'appareil n'a plus la place."
+      unavailable: "Cet appareil ne sait pas le faire."
+    }
+    fait: {notify: "C'est prévu." share: "Partagé." copy: "Copié." resumed: "Vous revoilà."}
+    vibre: "Senti ?"
+    leger: "Léger"
+    fort: "Fort"
+    reussi: "Réussite"
+    situer: "Où suis-je ?"
+    ici: "Vous êtes ici :"
+    prevenir: "Maintenant"
+    plus_tard: "Dans 10 secondes"
+    rappel: "C'est l'heure."
+    enregistrer: "Enregistrer 5 secondes"
+    entendu: "Écoutez."
+    son: "Votre enregistrement"
+    photographier: "Prendre une photo"
+    prise: "La voici."
+    photo: "Votre photo"
+    partager: "Partager"
+    copier: "Copier"
+    partage: "Une application écrite en RYTHME."
+    attendre: "Attendre mon retour"
+    attend: "En attente…"
+    venu: "Vous venez de la notification."
+    retour: "Revenir aux essais"
+    site: "Aller sur le site de RYFLOW"
+    adresse: "https://maxlestage.github.io/RYFLOW/"
+  }
+  en: {
+    titre: "Your device"
+    chapeau: "One application, written in RYTHME: in a browser, on iOS and on Android."
+    noms: {haptic: "Vibrate" locate: "Locate" notify: "Notify" record: "Listen" photo: "Take a photo" share: "Share" resumed: "Come back"}
+    textes: {
+      haptic: "A small tap under your finger."
+      locate: "Your position stays here: nothing is sent."
+      notify: "A notification, now or in ten seconds."
+      record: "Five seconds of sound, kept in the page."
+      photo: "A photo taken or chosen, made smaller right here."
+      share: "Your device's own menu, or a copy."
+      resumed: "Tap, leave the application, come back."
+    }
+    sait: {yes: "Ready" ask: "Will ask" no: "Missing"}
+    raisons: {
+      cancelled: "Cancelled."
+      refused: "Permission refused."
+      timeout: "No answer in time."
+      full: "The device has no room left."
+      unavailable: "This device cannot do it."
+    }
+    fait: {notify: "It is set." share: "Shared." copy: "Copied." resumed: "Welcome back."}
+    vibre: "Felt it?"
+    leger: "Light"
+    fort: "Strong"
+    reussi: "Success"
+    situer: "Where am I?"
+    ici: "You are here:"
+    prevenir: "Now"
+    plus_tard: "In 10 seconds"
+    rappel: "It is time."
+    enregistrer: "Record 5 seconds"
+    entendu: "Listen."
+    son: "Your recording"
+    photographier: "Take a photo"
+    prise: "Here it is."
+    photo: "Your photo"
+    partager: "Share"
+    copier: "Copy"
+    partage: "An application written in RYTHME."
+    attendre: "Wait for me"
+    attend: "Waiting…"
+    venu: "You came from the notification."
+    retour: "Back to the tests"
+    site: "Go to the RYFLOW site"
+    adresse: "https://maxlestage.github.io/RYFLOW/en/"
+  }
+  es: {
+    titre: "Su dispositivo"
+    chapeau: "Una sola aplicación, escrita en RYTHME: en un navegador, en iOS y en Android."
+    noms: {haptic: "Vibrar" locate: "Ubicarse" notify: "Avisar" record: "Escuchar" photo: "Fotografiar" share: "Compartir" resumed: "Volver"}
+    textes: {
+      haptic: "Un pequeño toque bajo el dedo."
+      locate: "La posición se queda aquí: nada se envía."
+      notify: "Una notificación, ahora o en diez segundos."
+      record: "Cinco segundos de sonido, guardados en la página."
+      photo: "Una foto hecha o elegida, reducida aquí mismo."
+      share: "El menú de su dispositivo, o una copia."
+      resumed: "Toque, salga de la aplicación y vuelva."
+    }
+    sait: {yes: "Listo" ask: "Por pedir" no: "Ausente"}
+    raisons: {
+      cancelled: "Cancelado."
+      refused: "Permiso denegado."
+      timeout: "Sin respuesta a tiempo."
+      full: "El dispositivo no tiene más espacio."
+      unavailable: "Este dispositivo no sabe hacerlo."
+    }
+    fait: {notify: "Está previsto." share: "Compartido." copy: "Copiado." resumed: "Aquí está de nuevo."}
+    vibre: "¿Lo ha sentido?"
+    leger: "Suave"
+    fort: "Fuerte"
+    reussi: "Logrado"
+    situer: "¿Dónde estoy?"
+    ici: "Está aquí:"
+    prevenir: "Ahora"
+    plus_tard: "En 10 segundos"
+    rappel: "Es la hora."
+    enregistrer: "Grabar 5 segundos"
+    entendu: "Escuche."
+    son: "Su grabación"
+    photographier: "Hacer una foto"
+    prise: "Aquí está."
+    photo: "Su foto"
+    partager: "Compartir"
+    copier: "Copiar"
+    partage: "Una aplicación escrita en RYTHME."
+    attendre: "Esperar mi regreso"
+    attend: "En espera…"
+    venu: "Viene de la notificación."
+    retour: "Volver a las pruebas"
+    site: "Ir al sitio de RYFLOW"
+    adresse: "https://maxlestage.github.io/RYFLOW/es/"
+  }
+}
+
+toutes = _textes
+t = get(_textes langue.code) |> unwrap()

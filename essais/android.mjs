@@ -1,0 +1,86 @@
+// L'exemple « appareil », dans un vrai Android : chaque capacité, par son hôte natif.
+//   node essais/android.mjs DOSSIER_DES_CAPTURES      (un émulateur ou un téléphone branché, l'application installée)
+import { _android as android } from "playwright-core";
+import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+
+const ID = "app.ryflow.appareil", ou = process.argv[2] ?? ".";
+const adb = (...mots) => execFileSync("adb", mots, { encoding: "utf8" });
+const attendre = (ms) => new Promise((f) => setTimeout(f, ms));
+const erreurs = [];
+const dit = (nom, ok, vu) => {
+  console.log(ok ? "✓" : "✗", nom, ok ? "" : JSON.stringify(vu));
+  if (!ok) erreurs.push(nom);
+};
+
+const [appareil] = await android.devices();
+appareil.setDefaultTimeout(60000);
+// Tant que rien n'est accordé, l'application doit le dire.
+adb("shell", "pm", "clear", ID);
+adb("shell", "am", "start", "-W", "-n", `${ID}/app.ryflow.hote.Application`);
+let page = await (await appareil.webView({ pkg: ID })).page();
+page.setDefaultTimeout(30000);
+await page.waitForSelector("[data-live]");
+await attendre(1500);
+const badges = () => page.locator(".r-badge").allInnerTexts();
+let vu = await badges();
+dit("les permissions sont à demander", vu.filter((t) => t === "À demander").length === 3, vu);
+writeFileSync(`${ou}/android-1.png`, await appareil.screenshot());
+
+for (const nom of ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS", "RECORD_AUDIO"]) adb("shell", "pm", "grant", ID, `android.permission.${nom}`);
+adb("shell", "settings", "put", "secure", "location_mode", "3");
+adb("emu", "geo", "fix", "2.3522", "48.8566");
+adb("shell", "am", "force-stop", ID);
+adb("shell", "am", "start", "-W", "-n", `${ID}/app.ryflow.hote.Application`);
+page = await (await appareil.webView({ pkg: ID })).page();
+page.setDefaultTimeout(30000);
+await page.waitForSelector("[data-live]");
+await attendre(1500);
+vu = await badges();
+dit("les permissions accordées se voient", !vu.includes("À demander"), vu);
+const demande = async (bouton, reponse) => {
+  await page.click(bouton);
+  await page.waitForSelector(reponse);
+  return page.innerText(reponse);
+};
+await page.click("#reussi");
+dit("se situer", /48\.8\d, 2\.3\d/.test((vu = await demande("#situer", "#dit_locate"))), vu);
+dit("copier", /Copié/.test((vu = await demande("#copier", "#dit_copy"))), vu);
+dit("enregistrer", /Écoutez/.test((vu = await demande("#enregistrer", "#dit_record"))), vu);
+dit("prévenir", /prévu/.test((vu = await demande("#prevenir", "#dit_notify"))), vu);
+await attendre(1000);
+vu = adb("shell", "dumpsys", "notification", "--noredact");
+dit("la notification est là", vu.includes(`pkg=${ID}`) && vu.includes("C'est l'heure."), "absente");
+await page.click("#plus_tard");
+await attendre(1000);
+vu = adb("shell", "dumpsys", "alarm");
+dit("le rappel est prévu", vu.includes(ID), "absent");
+
+// Un lien ouvre son écran, et le geste Retour revient.
+adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", `${ID}:/rappel`);
+await attendre(1500);
+vu = await page.innerText("main");
+dit("un lien ouvre son écran", vu.includes("Vous venez de la notification."), vu);
+adb("shell", "input", "keyevent", "KEYCODE_BACK");
+await attendre(1500);
+vu = await page.innerText("main");
+dit("Retour revient à l'écran d'avant", vu.includes("Vibrer"), vu.slice(0, 200));
+
+// Partir et revenir.
+await page.click("#attendre");
+adb("shell", "input", "keyevent", "KEYCODE_HOME");
+await attendre(1500);
+adb("shell", "am", "start", "-W", "-n", `${ID}/app.ryflow.hote.Application`);
+await page.waitForSelector("#dit_resumed");
+dit("revenir", true);
+vu = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+dit("rien ne dépasse", vu[0] === vu[1], vu);
+writeFileSync(`${ou}/android-2.png`, await appareil.screenshot());
+await page.click("#partager");
+await attendre(2500);
+writeFileSync(`${ou}/android-3.png`, await appareil.screenshot());
+vu = adb("shell", "dumpsys", "activity", "activities");
+dit("le menu Partager s'ouvre", /ChooserActivity|ResolverActivity|intentresolver/.test(vu), "fermé");
+await appareil.close();
+console.log(erreurs.length ? `${erreurs.length} échec(s)` : "Android : tout marche");
+process.exit(erreurs.length ? 1 : 0);

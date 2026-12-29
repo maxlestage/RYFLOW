@@ -14,6 +14,9 @@ fn _adresse(adresse) = if sure(adresse) then adresse else ()
 # Une adresse, ou une photo de `device.photo`.
 fn _image(source) = if _trouve(source "^data:image/jpeg;base64,[A-Za-z0-9+/=]+$") then source else _adresse(source)
 
+# Une adresse, ou un son de `device.record`.
+fn _son(source) = if _trouve(source "^data:audio/(mp4|webm)[A-Za-z0-9;=.]*;base64,[A-Za-z0-9+/=]+$") then source else _adresse(source)
+
 # Un texte, et rien d'autre : FACILE lirait \{raw: ...\} comme du HTML.
 fn _texte(valeur) = if type_of(valeur) == "Text" then valeur else "{valeur}"
 
@@ -152,7 +155,7 @@ fn _composant(vue vu) = do
     "audio" -> [
       h("div" {class: "r-audio" .._attributs(vue)} [
         h("span" {} [_texte(p.label)])
-        h("audio" {src: _adresse(p.source) "aria-label": _texte(p.label) controls: true preload: "metadata"} [])
+        h("audio" {src: _son(p.source) "aria-label": _texte(p.label) controls: true preload: "metadata"} [])
       ])
       vu
     ]

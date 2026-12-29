@@ -12,5 +12,5 @@ mod node;
 mod rythme;
 
 pub use catalog::{EventSpec, ICONS, Kind, KindSpec, PropSpec, Shape};
-pub use check::{MAX_DEPTH, MAX_NODES, Problem, is_address, is_name, is_picture};
+pub use check::{MAX_DEPTH, MAX_NODES, Problem, is_address, is_name, is_picture, is_sound};
 pub use node::{Action, Document, Node, Value};

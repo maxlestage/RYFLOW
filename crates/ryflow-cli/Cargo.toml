@@ -16,6 +16,7 @@ ryflow-core.workspace = true
 ryflow-ui-ir.workspace = true
 ryflow-rythme.workspace = true
 ryflow-render-web.workspace = true
+ryflow-mobile.workspace = true
 ctrlc.workspace = true
 
 [[bin]]

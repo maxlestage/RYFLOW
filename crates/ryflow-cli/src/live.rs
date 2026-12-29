@@ -1,7 +1,7 @@
 //! Une application qui réagit : son code RYTHME tourne dans le navigateur,
 //! dans un îlot de FACILE. RYFLOW n'a pas d'autre moteur à lui.
 
-use crate::web;
+use crate::web::Purpose;
 use ryflow_core::{Backdrop, Error, FACILE, Material, Profile, Project, Result};
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
@@ -81,7 +81,7 @@ fn _executer(programme) = do
   if r.ok then Ok(r.output) else _erreur(r.errors len(lines(avant)))
 end
 
-fn _envoi(d) = if d.method == \"wait\" then [after(round(d.body * 1000) [:reponse d.n ()])] else if contains([\"share\" \"copy\" \"photo\"] d.method) then [send_json(\"post\" \"ryflow:{d.method}\" d.body fn(r) = [:reponse d.n r])] else if d.method == \"run\" then [after(0 [:reponse d.n _executer(d.body)])] else if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
+fn _envoi(d) = if d.method == \"wait\" then [after(round(d.body * 1000) [:reponse d.n ()])] else if contains([\"haptic\" \"forget\" \"share\" \"copy\" \"photo\" \"record\" \"locate\" \"notify\" \"can\" \"resumed\"] d.method) then [send_json(\"post\" \"ryflow:{d.method}\" d.body fn(r) = [:reponse d.n r])] else if d.method == \"run\" then [after(0 [:reponse d.n _executer(d.body)])] else if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
   if d.method == \"get\" then fetch_json(d.to fn(r) = [:reponse d.n r]) else send_json(d.method d.to d.body fn(r) = [:reponse d.n r])
   after(20000 [:reponse d.n Err(\"timeout\")])
 ]
@@ -168,7 +168,7 @@ fn _apres(monde message) = match message
     Some(d) -> do
       recu = if d.method == \"wait\" then time() else _raison(resultat)
       reste = {..monde attente: monde.attente |> filter(fn(x) = x.n != n)}
-      _suite(reste _app.act(monde.etat d.action (if d.value == () then recu else [d.value recu])) [])
+      if d.action == \"\" then reste else _suite(reste _app.act(monde.etat d.action (if d.value == () then recu else [d.value recu])) [])
     end
   end
   [:rien _] -> monde
@@ -216,6 +216,7 @@ const REQUEST: &str = "const r = await fetch(url, init);";
 /// Ce que le doigt fait bouger.
 const TOUCH: &str = include_str!("toucher.js");
 const DEVICE: &str = include_str!("appareil.js");
+const BRIDGE: &str = include_str!("pont.js");
 
 /// Ce qui courbe le fond sous le verre, et ce qui montre qu'une application s'en sert.
 const GLASS: &str = include_str!("verre.js");
@@ -228,21 +229,21 @@ pub struct State {
     pub themes: bool,
     pub accents: bool,
     pub glasses: bool,
-    /// `ryflow dev` la remplace-t-il pendant qu'on s'en sert ?
-    pub dev: bool,
+    /// Pour qui elle est écrite.
+    pub purpose: Purpose,
 }
 
 /// Écrit ce qui rend la page vivante, et ce que la page doit en
 /// savoir ; rien pour une application qui ne réagit pas.
 pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option<Files>> {
-    let folder = project.root().join(web::FOLDER).join(FOLDER);
+    let folder = project.root().join(state.purpose.folder()).join(FOLDER);
     if !ryflow_rythme::is_live(project)? {
         if folder.exists() {
             fs::remove_dir_all(&folder).map_err(|e| Error::io(&folder, e))?;
         }
         return Ok(None);
     }
-    let State { screens, themes, accents, glasses, dev } = state;
+    let State { screens, themes, accents, glasses, purpose } = state;
     let (key, keep) = if ryflow_rythme::keeps(project)? {
         // L'identifiant ne contient que des lettres, des chiffres et des points.
         (format!("\"{}\"", project.manifest.app.id), "_app.keep(etat)")
@@ -270,7 +271,11 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
         "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_accents = {accents}\n_verres = {glasses}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\n_biblios = [{libraries}]\nfn _garder(etat) = {keep}\nfn _arriver(etat) = {enter}\n{COMPONENT}",
         bundle, render
     );
-    let program = if dev { HOT.iter().fold(program, |p, (at, more)| p.replacen(at, &format!("{more}{at}"), 1)) } else { program };
+    let program = if purpose == Purpose::Develop {
+        HOT.iter().fold(program, |p, (at, more)| p.replacen(at, &format!("{more}{at}"), 1))
+    } else {
+        program
+    };
     let program = if profile.is_release() { ryflow_rythme::without_comments(&program) } else { program };
     project.write("build/live/app.ry", HOST)?;
     project.write("build/live/client/app.ry", &program)?;
@@ -283,13 +288,23 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
     let beside = format!("new URL(\"{}\", import.meta.url)", engine.trim_start_matches(FOLDER).trim_start_matches('/'));
     // L'application marche dans n'importe quel dossier : le script cherche son moteur à côté de lui.
     let mut script = String::from_utf8_lossy(script).replace("\"/_facile/facile.wasm\"", &beside);
-    let shares = ["share", "copy", "photo"].iter().any(|m| program.contains(&format!("method: \"{m}\"")));
+    let shares = ryflow_rythme::DEVICE.iter().any(|m| program.contains(&format!("method: \"{m}\"")));
+    ryflow_rythme::allowed(project, |m| program.contains(&format!("method: \"{m}\"")))?;
+    let native = purpose == Purpose::Native;
+    let who = match (shares, native) {
+        (true, true) => "(url.startsWith(\"ryflow:\") ? ryflowAppareil : url.startsWith(\"/\") ? ryflowServeur : fetch)(url, init)",
+        (true, false) => "(url.startsWith(\"ryflow:\") ? ryflowAppareil : fetch)(url, init)",
+        (false, true) => "(url.startsWith(\"/\") ? ryflowServeur : fetch)(url, init)",
+        (false, false) => "fetch(url, init)",
+    };
+    script = script.replace(REQUEST, &REQUEST.replace("fetch(url, init)", who));
+    if native {
+        script.push_str(BRIDGE);
+    }
     if shares {
-        script = script
-            .replace(REQUEST, &REQUEST.replace("fetch(url, init)", "(url.startsWith(\"ryflow:\") ? ryflowAppareil : fetch)(url, init)"));
         script.push_str(DEVICE);
     }
-    if !script.contains("import.meta.url") || (shares && !script.contains("? ryflowAppareil")) {
+    if !script.contains("import.meta.url") || ((shares || native) && !script.contains(who)) {
         return Err(Error::tool(FACILE.name, "cette version charge son moteur autrement : mettez RYFLOW à jour"));
     }
     script.push_str(TOUCH);

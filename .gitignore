@@ -1,3 +1,5 @@
 /build/
 /dist/
 /target/
+/essais/node_modules/
+/essais/package*.json

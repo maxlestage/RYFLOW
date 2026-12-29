@@ -405,6 +405,82 @@ fn ran(project: &Project, program: &str) -> Result<String> {
     Ok(format!("Err({{message: {} line: {line}}})", Value::from(message).to_rythme()))
 }
 
+/// Ce que `ryflow/device` demande à l'appareil, par sa méthode.
+pub const DEVICE: [&str; 10] = ["share", "copy", "photo", "record", "locate", "notify", "forget", "haptic", "can", "resumed"];
+
+const CAN_NOTHING: &str =
+    "Ok({share: \"no\" copy: \"no\" photo: \"no\" haptic: \"no\" locate: \"no\" notify: \"no\" record: \"no\" online: \"no\"})";
+const CAN_ALL: &str =
+    "Ok({share: \"yes\" copy: \"yes\" photo: \"yes\" haptic: \"yes\" locate: \"ask\" notify: \"ask\" record: \"ask\" online: \"yes\"})";
+
+/// Refuse une méthode de l'appareil dont la permission n'est pas déclarée.
+pub fn allowed(project: &Project, uses: impl Fn(&str) -> bool) -> Result<()> {
+    let given = &project.manifest.permissions;
+    for (method, yes, name) in [
+        ("record", given.microphone, "microphone"),
+        ("locate", given.location, "location"),
+        ("notify", given.notifications, "notifications"),
+    ] {
+        if uses(method) && !yes {
+            return Err(Error::Program(format!(
+                "device.{method} demande une permission : écrivez `{name} = true` sous [permissions], dans project.ryflow"
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Vérifie une demande à l'appareil, et donne ce qui peut revenir ; rien si ce n'en est pas une.
+fn from_device(ask: &Ask) -> std::result::Result<Option<Vec<(&'static str, &'static str)>>, String> {
+    let number = |name: &str| ask.body.get(name).and_then(serde_json::Value::as_f64);
+    let text = |name: &str| ask.body.get(name).and_then(serde_json::Value::as_str);
+    let refused = ("sans la permission", "Err(\"refused\")");
+    let cannot = ("quand l'appareil ne sait pas faire", "Err(\"unavailable\")");
+    let done = ("quand c'est fait", "Ok(true)");
+    Ok(Some(match ask.method.as_str() {
+        "share" | "copy" => {
+            shareable(ask)?;
+            vec![cannot, done]
+        }
+        "photo" => vec![
+            ("sans photo", "Err(\"cancelled\")"),
+            ("quand l'appareil est plein", "Err(\"full\")"),
+            ("avec une photo", "Ok(\"data:image/jpeg;base64,/9j/2Q==\")"),
+        ],
+        "record" => {
+            if !number("seconds").is_some_and(|s| (1.0..=60.0).contains(&s)) {
+                return Err("device.record attend de 1 à 60 secondes".to_string());
+            }
+            vec![refused, cannot, ("avec un son", "Ok(\"data:audio/mp4;base64,AAAA\")")]
+        }
+        "locate" => vec![refused, cannot, ("avec une position", "Ok({latitude: 48.8566 longitude: 2.3522 accuracy: 25.0})")],
+        "notify" => {
+            if text("title").is_none_or(str::is_empty) || text("text").is_none() || text("id").is_none_or(str::is_empty) {
+                return Err("device.notify attend {title text}, des textes, avec un titre".to_string());
+            }
+            if !text("to").is_some_and(|t| t.is_empty() || t.starts_with("#/")) {
+                return Err("device.notify : `to` est un écran de l'application, comme \"#/tache/3\"".to_string());
+            }
+            if !number("after").is_some_and(|s| (0.0..=2_592_000.0).contains(&s)) {
+                return Err("device.notify : `after` va de 0 à 2592000 secondes, trente jours".to_string());
+            }
+            vec![refused, cannot, done]
+        }
+        "forget" => Vec::new(),
+        "haptic" => {
+            if !text("style").is_some_and(|s| ["light", "medium", "heavy", "success", "warning", "error"].contains(&s)) {
+                return Err("device.haptic attend \"light\", \"medium\", \"heavy\", \"success\", \"warning\" ou \"error\"".to_string());
+            }
+            Vec::new()
+        }
+        "can" => {
+            vec![("quand rien n'est possible", CAN_NOTHING), ("quand tout est possible", CAN_ALL)]
+        }
+        "resumed" => vec![("au retour dans l'application", "Ok(true)")],
+        _ => return Ok(None),
+    }))
+}
+
 /// Ce qui se partage ou se copie : des textes, et une adresse que l'on peut ouvrir.
 fn shareable(ask: &Ask) -> std::result::Result<(), String> {
     let field = |name: &str| ask.body.get(name).map(|v| v.as_str());
@@ -443,7 +519,7 @@ fn answers(project: &Project, asks: &[(String, String, String)], screens: bool) 
         let demands: Vec<Ask> = serde_json::from_str(json)
             .map_err(|e| wrong(format!("une demande illisible : écrivez-la avec net.load ou net.submit ({e})")))?;
         for ask in demands {
-            if !ryflow_ui_ir::is_name(&ask.action) {
+            if !ryflow_ui_ir::is_name(&ask.action) && !["forget", "haptic"].contains(&ask.method.as_str()) {
                 return Err(wrong(format!("« {} » ne peut pas nommer une action", ask.action)));
             }
             if ask.method == "wait" {
@@ -453,19 +529,9 @@ fn answers(project: &Project, asks: &[(String, String, String)], screens: bool) 
                 pages.push(after(raw, before, place, &ask, "plus tard", "1800000000.5"));
                 continue;
             }
-            if ["share", "copy"].contains(&ask.method.as_str()) {
-                shareable(&ask).map_err(wrong)?;
-                for (when, result) in [("quand l'appareil refuse", "Err(\"unavailable\")"), ("quand c'est fait", "Ok(true)")] {
-                    pages.push(after(raw, before, place, &ask, when, result));
-                }
-                continue;
-            }
-            if ask.method == "photo" {
-                for (when, result) in [
-                    ("sans photo", "Err(\"cancelled\")"),
-                    ("quand l'appareil est plein", "Err(\"full\")"),
-                    ("avec une photo", "Ok(\"data:image/jpeg;base64,/9j/2Q==\")"),
-                ] {
+            if let Some(results) = from_device(&ask).map_err(wrong)? {
+                allowed(project, |m| m == ask.method)?;
+                for (when, result) in results {
                     pages.push(after(raw, before, place, &ask, when, result));
                 }
                 continue;

@@ -51,7 +51,7 @@ pub fn serve(project: &Project, port: u16) -> Result<()> {
 
 fn make(project: &Project) -> Result<()> {
     ryflow_rythme::sync(project)?;
-    web::build(project, Profile::Development, true)?;
+    web::build(project, Profile::Development, web::Purpose::Develop)?;
     server::build(project, true)
 }
 

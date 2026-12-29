@@ -83,6 +83,8 @@ pub enum Shape {
     Address,
     /// Une image : une adresse, ou une photo reçue de `device.photo`.
     Picture,
+    /// Un son : une adresse, ou un son reçu de `device.record`.
+    Sound,
     /// Un nombre entre ces deux bornes, comprises.
     Number(f64, f64),
     /// Vrai ou faux.
@@ -285,7 +287,7 @@ impl Kind {
                 },
                 &[],
             ),
-            Kind::Audio => leaf("audio", const { &[needed("label", LABEL), needed("source", Shape::Address)] }, &[]),
+            Kind::Audio => leaf("audio", const { &[needed("label", LABEL), needed("source", Shape::Sound)] }, &[]),
             Kind::Drawing => leaf(
                 "drawing",
                 const {

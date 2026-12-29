@@ -1,0 +1,84 @@
+# Ce que l'appareil sait faire : chaque bouton demande, et la réponse s'écrit dessous.
+# La même application tourne dans un navigateur, sur iOS et sur Android.
+
+use ryflow/ui
+use ryflow/net
+use ryflow/device
+use textes
+
+t = textes.t
+
+fn init() = net.with({screen: [] sait: () dit: {} photo: "" son: "" occupe: ""} [device.can("sait")])
+
+fn _dire(etat quoi texte) = {..etat occupe: "" dit: put(etat.dit quoi texte)}
+
+fn _raison(raison) = unwrap_or(get(t.raisons raison) t.raisons.unavailable)
+
+# Une demande, puis sa réponse : `quoi` revient avec elle.
+fn _demander(etat quoi demande) = net.with({..etat occupe: quoi dit: remove(etat.dit quoi)} [demande])
+
+fn act(etat action valeur) = match action
+  "sait" -> match valeur
+    Ok(sait) -> {..etat sait: sait}
+    Err(_) -> etat
+  end
+  "vibrer" -> net.with(_dire(etat "haptic" t.vibre) [device.haptic(valeur)])
+  "situer" -> _demander(etat "locate" device.locate("fait" "locate"))
+  "prevenir" -> _demander(etat "notify" device.notify({title: t.titre text: t.rappel to: "#/rappel" after: valeur} "fait" "notify"))
+  "enregistrer" -> _demander(etat "record" device.record(5 "fait" "record"))
+  "photographier" -> _demander(etat "photo" device.photo("fait" "photo"))
+  "partager" -> _demander(etat "share" device.share({title: t.titre text: t.partage} "fait" "share"))
+  "copier" -> _demander(etat "copy" device.copy(t.partage "fait" "copy"))
+  "attendre" -> _demander(etat "resumed" device.resumed("fait" "resumed"))
+  "fait" -> match valeur
+    ["locate" Ok(ou)] -> _dire(etat "locate" "{t.ici} {_centieme(ou.latitude)}, {_centieme(ou.longitude)} (± {round(ou.accuracy)} m)")
+    ["photo" Ok(photo)] -> _dire({..etat photo: photo} "photo" t.prise)
+    ["record" Ok(son)] -> _dire({..etat son: son} "record" t.entendu)
+    [quoi Ok(_)] -> _dire(etat quoi (unwrap_or(get(t.fait quoi) t.fait.share)))
+    [quoi Err(raison)] -> _dire(etat quoi _raison(raison))
+  end
+  _ -> fail("action inconnue : {action}")
+end
+
+fn _centieme(n) = round(n * 100) / 100
+
+# Prêt, à demander ou absent : rien tant que l'appareil n'a pas répondu.
+fn _marque(etat quoi) = if etat.sait == () or get(etat.sait quoi) == None then [] else do
+  mot = etat.sait[quoi]
+  [ui.badge(t.sait[mot] {yes: "success" ask: "accent" no: "warning"}[mot])]
+end
+
+fn _carte(etat quoi boutons) = ui.glass_card({material: "liquid" padding: 16} [
+  ui.row({gap: 8} [ui.heading(t.noms[quoi]) .._marque(etat quoi)])
+  ui.paragraph(t.textes[quoi])
+  ..boutons
+  ..(if etat.occupe == quoi then [ui.progress(t.attend)] else [])
+  ..(if quoi == "share" then ["share" "copy"] else [quoi]) |> flat_map(fn(q) = match get(etat.dit q)
+    Some(texte) -> [ui.paragraph(texte) |> ui.named("dit_{q}")]
+    None -> []
+  end)
+])
+
+fn _bouton(nom action valeur = () id = action) = ui.button(nom "quiet") |> ui.on_press(action valeur) |> ui.named(id)
+
+fn view(etat) = match etat.screen
+  ["rappel" .._] -> ui.column({gap: 16} [ui.heading(t.titre) ui.paragraph(t.venu) ui.link(t.retour "/")])
+  _ -> ui.column({gap: 16} [
+    ui.heading(t.titre)
+    ui.paragraph(t.chapeau)
+    _carte(etat "haptic" [ui.row({gap: 8} [_bouton(t.leger "vibrer" "light" "leger") _bouton(t.fort "vibrer" "heavy" "fort") _bouton(t.reussi "vibrer" "success" "reussi")])])
+    _carte(etat "locate" [_bouton(t.situer "situer")])
+    _carte(etat "notify" [ui.row({gap: 8} [_bouton(t.prevenir "prevenir" 0) _bouton(t.plus_tard "prevenir" 10 "plus_tard")])])
+    _carte(etat "record" [
+      _bouton(t.enregistrer "enregistrer")
+      ..(if etat.son == "" then [] else [ui.audio(t.son etat.son)])
+    ])
+    _carte(etat "photo" [
+      _bouton(t.photographier "photographier")
+      ..(if etat.photo == "" then [] else [ui.image(etat.photo t.photo)])
+    ])
+    _carte(etat "share" [ui.row({gap: 8} [_bouton(t.partager "partager") _bouton(t.copier "copier")])])
+    _carte(etat "resumed" [_bouton(t.attendre "attendre")])
+    ui.link(t.site t.adresse)
+  ])
+end

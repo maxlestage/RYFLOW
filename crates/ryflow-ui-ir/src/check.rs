@@ -90,6 +90,21 @@ pub fn is_picture(text: &str) -> bool {
     )
 }
 
+/// Le son d'un composant : une adresse, ou un son que l'application a reçu.
+pub fn is_sound(text: &str) -> bool {
+    let sound = text.strip_prefix("data:audio/").and_then(|t| t.split_once(";base64,"));
+    sound.map_or_else(
+        || is_address(text),
+        |(kind, s)| {
+            ["mp4", "webm"].contains(&kind.split(';').next().unwrap_or_default())
+                && kind.bytes().all(|b| b.is_ascii_alphanumeric() || b";=.".contains(&b))
+                && !s.is_empty()
+                && s.len() <= 2_000_000
+                && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))
+        },
+    )
+}
+
 /// Des réponses toutes lisibles et toutes différentes ?
 fn answers(all: &[Value]) -> Result<(), String> {
     if all.is_empty() || all.len() > 500 {
@@ -326,6 +341,8 @@ impl Checker {
             (Shape::Address, _) => Some("une page comme /profil, un fichier du projet ou une adresse https://".to_string()),
             (Shape::Picture, Value::Text(t)) if is_picture(t) => None,
             (Shape::Picture, _) => Some("un fichier du projet, une adresse https:// ou une photo de device.photo".to_string()),
+            (Shape::Sound, Value::Text(t)) if is_sound(t) => None,
+            (Shape::Sound, _) => Some("un fichier du projet, une adresse https:// ou un son de device.record".to_string()),
             (Shape::Number(low, high), v) => match v.as_number() {
                 Some(n) if (low..=high).contains(&n) => None,
                 _ => Some(format!("un nombre de {low} à {high}")),

@@ -77,6 +77,10 @@ pub struct Kept<'a> {
 pub struct Page<'a> {
     /// Le titre de la page.
     pub title: &'a str,
+    /// Ce qu'elle fait, en une phrase, ou rien.
+    pub description: &'a str,
+    /// Son adresse sur le Web, ou rien.
+    pub site: &'a str,
     /// Le code de sa langue.
     pub language: &'a str,
     /// `light`, `dark`, ou rien pour suivre l'appareil.
@@ -137,13 +141,37 @@ pub fn page(document: &Document, page: &Page<'_>) -> String {
     let theme = page.theme.map(|t| format!(" data-theme=\"{}\"", escape(t))).unwrap_or_default();
     let plain = if page.glass.is_none() && page.style.glass == Some(false) { " data-glass=\"false\"" } else { "" };
     format!(
-        "<!doctype html>\n<html lang=\"{}\"{theme}{plain}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta http-equiv=\"content-security-policy\" content=\"{}\">\n<title>{}</title>\n<style>\n{}{}</style>{script}{kept}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"{}\"{theme}{plain}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta http-equiv=\"content-security-policy\" content=\"{}\">\n<title>{}</title>{}\n<style>\n{}{}</style>{script}{kept}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
         escape(page.language),
         policy(page.servers),
         escape(page.title),
+        about(page),
         colors(&page.style),
         sheet(&page.style),
     )
+}
+
+/// Ce que lisent les moteurs de recherche, et ceux qui montrent un lien partagé.
+fn about(page: &Page<'_>) -> String {
+    let meta = |name: &str, text: &str| {
+        let kind = if name.starts_with("og:") { "property" } else { "name" };
+        if text.is_empty() { String::new() } else { format!("\n<meta {kind}=\"{name}\" content=\"{}\">", escape(text)) }
+    };
+    let icon = page.kept.and_then(|k| k.icon).filter(|_| !page.site.is_empty()).map(|i| format!("{}{i}", page.site)).unwrap_or_default();
+    let mut text = [
+        ("description", page.description),
+        ("og:title", page.title),
+        ("og:type", "website"),
+        ("og:description", page.description),
+        ("og:url", page.site),
+        ("og:image", &icon),
+    ]
+    .map(|(name, text)| meta(name, text))
+    .concat();
+    if !page.site.is_empty() {
+        text.push_str(&format!("\n<link rel=\"canonical\" href=\"{}\">", escape(page.site)));
+    }
+    text
 }
 
 /// Ce que la page a le droit de charger : elle-même, des images, des vidéos et des sons en https, et
@@ -151,7 +179,7 @@ pub fn page(document: &Document, page: &Page<'_>) -> String {
 fn policy(servers: &[String]) -> String {
     let servers: String = servers.iter().map(|s| format!(" https://{}", escape(s))).collect();
     format!(
-        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https:; font-src 'self'; connect-src 'self'{servers}; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https: data:; font-src 'self'; connect-src 'self'{servers}; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
     )
 }
 

@@ -9,6 +9,8 @@ fn html(root: Node) -> Result<String, Vec<Problem>> {
         &Document::new(root)?,
         &Page {
             title: "A & <b>",
+            description: "Une \"phrase\"",
+            site: "https://a.fr/b/",
             language: "fr",
             theme: Some("dark"),
             mode: None,

@@ -703,6 +703,64 @@ fn le_programme_est_leger() -> Outcome {
     Ok(())
 }
 
+/// Les projets natifs s'écrivent partout ; seuls leurs outils manquent parfois.
+#[test]
+fn les_projets_natifs() -> Outcome {
+    let project = project("natif")?;
+    let manifest = project.join("project.ryflow");
+    let before = fs::read_to_string(&manifest)?;
+    // Sans les outils de la machine : seule l'écriture se vérifie ici.
+    let build = |target: &str| -> Result<(bool, String), Box<dyn Error>> {
+        let path = std::env::var("PATH")?;
+        let folders = std::env::split_paths(&path).filter(|p| !p.join("gradle").exists() && !p.join("xcodebuild").exists());
+        let done = Command::new(env!("CARGO_BIN_EXE_ryflow"))
+            .args(["build", "--target", target])
+            .current_dir(&project)
+            .env("PATH", std::env::join_paths(folders)?)
+            .output()?;
+        Ok((done.status.success(), format!("{}{}", String::from_utf8_lossy(&done.stdout), String::from_utf8_lossy(&done.stderr))))
+    };
+    assert!(build("android")?.1.contains("android = true"));
+    assert!(!build("windows")?.0);
+    fs::write(
+        &manifest,
+        before
+            .replace("name = \"Carnet\"", "name = \"L'été & <moi>\"\nsite = \"https://exemple.fr/ete/\"")
+            .replace("ios = false", "ios = true")
+            .replace("android = false", "android = true")
+            .replace("location = false", "location = true"),
+    )?;
+    fs::write(
+        project.join("src/app.ry"),
+        "use ryflow/ui\nuse ryflow/net\nuse ryflow/device\nfn init() = 0\nfn act(etat action _valeur) = if action == \"a\" then net.with(etat [device.locate(\"b\") net.load(\"/api/a\" \"b\")]) else etat\nfn view(_etat) = ui.button(\"a\") |> ui.on_press(\"a\")\n",
+    )?;
+    for target in ["android", "ios"] {
+        let (ok, said) = build(target)?;
+        assert!(ok, "{said}");
+    }
+    let read = |path: &str| fs::read_to_string(project.join("build").join(path));
+    let android = read("android/app/src/main/AndroidManifest.xml")?;
+    assert!(
+        android.contains("ACCESS_FINE_LOCATION") && !android.contains("RECORD_AUDIO") && android.contains("android:host=\"exemple.fr\"")
+    );
+    assert!(read("android/app/src/main/res/values/valeurs.xml")?.contains(">L\\'été &amp; &lt;moi&gt;<"));
+    let ios = read("ios/Info.plist")?;
+    assert!(ios.contains("NSLocationWhenInUse") && !ios.contains("NSCamera") && ios.contains("<string>L'été &amp; &lt;moi&gt;</string>"));
+    for web in ["android/app/src/main/assets/web", "ios/Application/web"] {
+        let script = read(&format!("{web}/_ryflow/facile.js"))?;
+        assert!(script.contains("? ryflowServeur : fetch") && script.contains("async function ryflowHote("), "{web}");
+        assert!(!project.join("build").join(web).join("sw.js").exists());
+    }
+    assert!(!project.join("build/web").exists(), "la version Web n'est pas touchée");
+    // Un serveur sans adresse : l'application ne saurait pas où le joindre.
+    fs::create_dir_all(project.join("server"))?;
+    fs::write(project.join("server/api.ry"), "fn routes(serveur) = serveur\n")?;
+    fs::write(&manifest, fs::read_to_string(&manifest)?.replace("site = \"https://exemple.fr/ete/\"\n", ""))?;
+    let (ok, said) = build("ios")?;
+    assert!(!ok && said.contains("site = "), "{said}");
+    Ok(())
+}
+
 fn write_package(folder: &Path, word: &str) -> Outcome {
     fs::create_dir_all(folder.join("src"))?;
     fs::write(folder.join("rythme.toml"), "name = \"outils\"\nversion = \"1.0.0\"\nentry = \"src/outils.ry\"\n")?;
@@ -829,7 +887,7 @@ fn chaque_profil_a_son_effet() -> Outcome {
     assert!(read("sw.js").contains("PROGRAMME") && read("sw.js") != versions[0]);
     for (words, expected) in [
         (&["build", "--profile", "vite"][..], "n'est pas un profil"),
-        (&["build", "--target", "ios"], "phase 5"),
+        (&["build", "--target", "ios"], "ios = true"),
         (&["build", "--profile"], "je ne connais pas"),
     ] {
         let (ok, said) = ryflow(&project, words)?;
@@ -917,7 +975,35 @@ fn partager_et_copier_se_verifient() -> Outcome {
             ),
         )
     };
-    for ask in ["device.share({url: \"#/tache/3\" title: \"a\"} \"fait\")", "device.copy(\"a\" \"fait\")", "device.photo(\"fait\")"] {
+    let manifest = project.join("project.ryflow");
+    let before = fs::read_to_string(&manifest)?;
+    for (ask, name) in [
+        ("device.locate(\"fait\")", "location"),
+        ("device.notify({title: \"a\"} \"fait\")", "notifications"),
+        ("device.record(5 \"fait\")", "microphone"),
+    ] {
+        write(ask)?;
+        for word in ["check", "build"] {
+            let (ok, said) = ryflow(&project, &[word])?;
+            assert!(!ok && said.contains(&format!("`{name} = true`")), "{word} {ask} : {said}");
+        }
+    }
+    fs::write(
+        &manifest,
+        before
+            .replace("location = false", "location = true")
+            .replace("notifications = false", "notifications = true")
+            .replace("microphone = false", "microphone = true"),
+    )?;
+    for ask in [
+        "device.share({url: \"#/tache/3\" title: \"a\"} \"fait\")",
+        "device.copy(\"a\" \"fait\")",
+        "device.photo(\"fait\")",
+        "device.locate(\"fait\")",
+        "device.notify({title: \"a\" to: \"#/b\" after: 60} \"fait\") device.forget()",
+        "device.record(5 \"fait\")",
+        "device.haptic(\"success\") device.can(\"fait\") device.resumed(\"fait\")",
+    ] {
         write(ask)?;
         let (ok, said) = ryflow(&project, &["build"])?;
         assert!(ok, "{said}");
@@ -929,6 +1015,11 @@ fn partager_et_copier_se_verifient() -> Outcome {
         ("device.share({title: \"a\"} \"fait\")", "au moins `text` ou `url`"),
         ("device.share({url: \"javascript:a\"} \"fait\")", "n'est pas une adresse"),
         ("device.copy(3 \"fait\")", "attend un texte"),
+        ("device.haptic(\"fort\")", "attend \"light\""),
+        ("device.record(90 \"fait\")", "de 1 à 60"),
+        ("device.notify({title: \"\"} \"fait\")", "avec un titre"),
+        ("device.notify({title: \"a\" to: \"https://a.fr\"} \"fait\")", "est un écran"),
+        ("device.notify({title: \"a\" after: 9999999} \"fait\")", "trente jours"),
     ] {
         write(ask)?;
         let (ok, said) = ryflow(&project, &["check"])?;

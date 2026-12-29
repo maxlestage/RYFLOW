@@ -1,0 +1,23 @@
+format = 1
+ryflow = "0.1"
+
+[app]
+id = "app.ryflow.appareil"
+name = "Appareil"
+version = "0.1.0"
+language = "fr"
+
+[targets]
+web = true
+ios = true
+android = true
+
+[permissions]
+camera = true
+microphone = true
+location = true
+notifications = true
+photos = true
+
+[theme]
+backdrop = "color"

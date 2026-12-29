@@ -78,6 +78,18 @@ async function morceau(demande, adresse) {
   return new Response(tout.slice(+de, fin + 1), { status: 206, headers });
 }
 
+// Une notification touchée ouvre l'application, à l'écran qu'elle donne.
+self.addEventListener(\"notificationclick\", (e) => {
+  e.notification.close();
+  const ou = PAGE + String(e.notification.data || \"\").replace(/^(?!#\\/).*/, \"\");
+  e.waitUntil((async () => {
+    const [page] = await self.clients.matchAll({ type: \"window\" });
+    if (!page) return self.clients.openWindow(ou);
+    await page.focus();
+    if (ou !== PAGE) await page.navigate(ou).catch(() => {});
+  })());
+});
+
 const appareil = async (demande, adresse) => (await garde(adresse)) || fetch(demande);
 
 self.addEventListener(\"fetch\", (e) => {

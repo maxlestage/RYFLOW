@@ -86,6 +86,13 @@ pub struct App {
     /// Son thème de départ.
     #[serde(default)]
     pub theme: Theme,
+    /// Ce qu'elle fait, en une phrase : les moteurs de recherche et les magasins la montrent.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    /// Son adresse sur le Web, comme `https://exemple.fr/carnet/` : celle que l'on partage,
+    /// et où les applications iOS et Android trouvent son serveur.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub site: String,
 }
 
 fn default_language() -> String {
@@ -219,6 +226,8 @@ impl Manifest {
                 version: Version { major: 0, minor: 1, patch: 0 },
                 language: default_language(),
                 theme: Theme::default(),
+                description: String::new(),
+                site: String::new(),
             },
             targets: Targets::default(),
             permissions: Permissions::default(),
@@ -259,6 +268,15 @@ impl Manifest {
         let language = (2..=3).contains(&first.len()) && first.bytes().all(|b| b.is_ascii_lowercase());
         if !language || !parts.all(|p| (2..=8).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric())) {
             return Err(Error::Invalid(format!("app.language : « {} » n'est pas un code de langue, comme fr ou pt-BR", self.app.language)));
+        }
+        if self.app.description.chars().count() > 300 || self.app.description.chars().any(char::is_control) {
+            return Err(Error::Invalid("app.description a 300 caractères au plus, sur une ligne".to_string()));
+        }
+        if !self.app.site.is_empty() && !is_site(&self.app.site) {
+            return Err(Error::Invalid(format!(
+                "app.site : « {} » n'est pas l'adresse d'un dossier, comme https://exemple.fr/carnet/, avec la barre de fin",
+                self.app.site
+            )));
         }
         if let Some(wrong) = self.network.servers.iter().find(|s| !is_server(s)) {
             return Err(Error::Invalid(format!("network.servers : « {wrong} » n'est pas le nom d'un serveur, comme api.exemple.fr")));
@@ -313,6 +331,14 @@ impl Manifest {
     pub fn to_toml(&self) -> Result<String> {
         toml::to_string(self).map_err(|e| Error::Invalid(e.to_string()))
     }
+}
+
+/// L'adresse d'un dossier en https : un serveur, puis un chemin simple qui finit par `/`.
+fn is_site(address: &str) -> bool {
+    let path = |b: u8| b.is_ascii_alphanumeric() || b"-._~/".contains(&b);
+    address.strip_prefix("https://").and_then(|rest| rest.split_once('/')).is_some_and(|(server, rest)| {
+        is_server(server) && address.ends_with('/') && address.len() <= 300 && rest.bytes().all(path) && !rest.contains("..")
+    })
 }
 
 /// Un nom de serveur : des lettres minuscules, des chiffres et des tirets, entre des points.

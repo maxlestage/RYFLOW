@@ -1,0 +1,24 @@
+use ../src/app
+use ../src/textes
+use ../src/ryflow/net
+
+fn _depart() = net.state(app.init())
+
+test "l'application demande ce que l'appareil sait faire"
+  assert_eq(net.asked(app.init())[0].method "can")
+end
+
+test "chaque réponse s'écrit"
+  apres = app.act(_depart() "fait" ["locate" Ok({latitude: 48.8566 longitude: 2.3522 accuracy: 24.6})])
+  assert(contains(apres.dit["locate"] "48.86, 2.35 (± 25 m)"))
+  assert_eq(app.act(_depart() "fait" ["photo" Err("cancelled")]).dit["photo"] textes.t.raisons.cancelled)
+  assert_eq(app.act(_depart() "fait" ["photo" Err("inconnue")]).dit["photo"] textes.t.raisons.unavailable)
+end
+
+test "les trois langues disent la même chose"
+  for [_ textes_] in entries(textes.toutes) do
+    assert_eq(keys(textes_) keys(textes.toutes.fr))
+    assert_eq(keys(textes_.raisons) keys(textes.toutes.fr.raisons))
+    assert_eq(keys(textes_.noms) keys(textes.toutes.fr.noms))
+  end
+end
