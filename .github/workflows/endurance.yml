@@ -1,0 +1,135 @@
+name: Endurance
+
+# Pourquoi l'émulateur Android se fige : les mêmes quarante changements d'écran, avec un réglage différent.
+
+on:
+  push:
+    paths: [".github/workflows/endurance.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mesurer:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: reference, gpu: swiftshader, plus: "", verre: "oui" }
+          - { nom: sans-verre, gpu: swiftshader, plus: "", verre: "non" }
+          - { nom: deux-coeurs, gpu: swiftshader, plus: "-cores 2", verre: "oui" }
+          - { nom: mesa, gpu: host, plus: "", verre: "oui" }
+    name: ${{ matrix.nom }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Dernières versions
+        id: versions
+        run: |
+          rythme=$(git ls-remote https://github.com/maxlestage/Rythme refs/heads/master | cut -f1)
+          facile=$(git ls-remote https://github.com/maxlestage/Facile refs/heads/master | cut -f1)
+          test -n "$rythme" && test -n "$facile"
+          echo "rythme=$rythme" >> "$GITHUB_OUTPUT"
+          echo "facile=$facile" >> "$GITHUB_OUTPUT"
+
+      - name: Rust stable
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+
+      - name: Outils déjà compilés
+        id: outils
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/outils
+          key: outils-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.rythme }}-${{ steps.versions.outputs.facile }}
+
+      - name: Compiler RYTHME et FACILE
+        if: steps.outils.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked --root ~/outils --git https://github.com/maxlestage/Rythme --rev ${{ steps.versions.outputs.rythme }} rythme
+          cargo install --locked --root ~/outils --git https://github.com/maxlestage/Facile --rev ${{ steps.versions.outputs.facile }} facile
+
+      # Gardés tout de suite : un essai qui échoue plus loin ne les fait pas recompiler.
+      - uses: actions/cache/save@v6
+        if: steps.outils.outputs.cache-hit != 'true'
+        with:
+          path: ~/outils
+          key: ${{ steps.outils.outputs.cache-primary-key }}
+
+      - run: echo "$HOME/outils/bin" >> "$GITHUB_PATH"
+
+      - run: cargo build --release --locked -p ryflow-cli
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-${{ hashFiles('crates/ryflow-mobile/android/**') }}
+          restore-keys: gradle-
+
+      # Le premier essai télécharge les paquets : un dépôt débordé (429) mérite d'attendre un peu.
+      - name: Construire
+        working-directory: exemples/appareil
+        run: ../../target/release/ryflow build --target android --profile debug
+
+      - name: Quarante changements d'écran, trois fois
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          image="system-images;android-36;google_apis;x86_64"
+          (yes || true) | sdkmanager --install emulator "$image" > /dev/null
+          echo no | avdmanager create avd --force --name essai --package "$image" --device pixel_7
+          grep -E "hw.cpu|hw.ram|hw.gpu" "$ANDROID_AVD_HOME/essai.avd/config.ini" || true
+          npm install --no-save --prefix essais playwright-core > /dev/null
+          if [ ${{ matrix.gpu }} = host ]; then
+            Xvfb :7 -screen 0 1280x1024x24 +extension GLX > /dev/null 2>&1 &
+            export DISPLAY=:7
+          fi
+          cat > essais/endurance.mjs <<'FIN'
+          import { _android as android } from "playwright-core";
+          import { execFileSync } from "node:child_process";
+          const ID = "app.ryflow.appareil", adb = (...m) => execFileSync("adb", m, { encoding: "utf8", timeout: 20000 });
+          const dormir = (n) => new Promise((f) => setTimeout(f, n));
+          setTimeout(() => (console.log("BLOQUÉ"), process.exit(1)), 280000).unref();
+          adb("shell", "am", "start", "-n", `${ID}/app.ryflow.hote.Application`);
+          await dormir(15000);
+          const [tel] = await android.devices();
+          const page = await (await tel.webView({ pkg: ID })).page();
+          page.setDefaultTimeout(15000);
+          await page.waitForSelector("[data-live]");
+          if (process.argv[2] === "non") await page.emulateMedia({ contrast: "more" });
+          console.log("verre courbé :", await page.evaluate(() => !document.querySelector("body > div[aria-hidden] > canvas")?.parentElement.hidden && !matchMedia("(prefers-contrast: more)").matches));
+          let n = 0;
+          try {
+            for (; n < 40; n++) {
+              n % 2 ? adb("shell", "input", "keyevent", "KEYCODE_BACK") : adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `${ID}:/rappel`);
+              await page.waitForFunction((k) => document.querySelector("main").innerText.includes("Vous venez de la notification.") === !(k % 2), n, { polling: 100 });
+              await dormir(700);
+            }
+          } catch (e) {
+            console.log(String(e).split("\n")[0]);
+          }
+          console.log(`RÉSULTAT ${n} sur 40`);
+          process.exit(0);
+          FIN
+          sed -i 's/^          //' essais/endurance.mjs
+          for tour in 1 2 3; do
+            emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu ${{ matrix.gpu }} ${{ matrix.plus }} -wipe-data -memory 4096 -partition-size 4096 > emulateur.log 2>&1 &
+            for i in $(seq 1 60); do
+              [ "$(timeout 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+              sleep 5
+            done
+            timeout 180 adb install -r exemples/appareil/build/livrables/*-essai.apk || { tail -30 emulateur.log; }
+            timeout 300 node essais/endurance.mjs ${{ matrix.verre }} || true
+            echo "tour $tour : Android répond : $(timeout 20 adb shell echo oui 2>/dev/null || echo non)"
+            grep -iE "gles|renderer|vulkan.*select|cores" emulateur.log | head -5 || true
+            pkill -9 -f qemu-system || true
+            timeout 20 adb kill-server || true
+            sleep 5
+          done
