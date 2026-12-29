@@ -4,7 +4,7 @@ use std::collections::HashMap;
 /// Les conseils d'une interface, qui n'empêchent rien.
 pub(crate) fn advice(root: &Node) -> Vec<Problem> {
     let mut found = Advisor::default();
-    found.node(root, root.kind.spec().name.to_string(), false);
+    found.node(root, root.kind.spec().name.to_string(), 0);
     if !found.titled {
         let message = "aucun titre : un lecteur d'écran s'en sert pour se repérer, ajoutez ui.heading ou ui.nav_bar".to_string();
         found.advice.insert(0, Problem { code: "UI101", place: String::new(), message });
@@ -28,7 +28,7 @@ impl<'a> Advisor<'a> {
         self.advice.push(Problem { code, place: place.to_string(), message });
     }
 
-    fn node(&mut self, n: &'a Node, place: String, in_glass: bool) {
+    fn node(&mut self, n: &'a Node, place: String, glass: u8) {
         match n.kind {
             Kind::Heading | Kind::NavBar => self.titled = true,
             Kind::Button if n.events.is_empty() => {
@@ -46,8 +46,8 @@ impl<'a> Advisor<'a> {
                     self.add("UI103", &place, format!("un autre lien « {label} » mène ailleurs : donnez-leur des noms différents"));
                 }
             }
-            Kind::GlassCard if in_glass => {
-                self.add("UI104", &place, "du verre dans du verre coûte cher à dessiner et se lit mal : préférez ui.column".to_string());
+            Kind::GlassCard if glass == 2 => {
+                self.add("UI104", &place, "trois verres l'un sur l'autre se lisent mal : préférez ui.column".to_string());
             }
             Kind::Dialog if !n.events.contains_key("close") || !has_button(n) => {
                 let message = "cette fenêtre peut retenir quelqu'un : ajoutez |> ui.on_close(\"action\"), et un bouton pour la fermer";
@@ -55,9 +55,9 @@ impl<'a> Advisor<'a> {
             }
             _ => {}
         }
-        let in_glass = in_glass || n.kind == Kind::GlassCard;
+        let glass = glass.saturating_add(u8::from(n.kind == Kind::GlassCard));
         for (i, child) in n.children.iter().enumerate() {
-            self.node(child, format!("{place} > {}[{i}]", child.kind.spec().name), in_glass);
+            self.node(child, format!("{place} > {}[{i}]", child.kind.spec().name), glass);
         }
     }
 }

@@ -58,7 +58,8 @@ fn view(etat) = ui.column({gap: 18} [
   ui.glass_card({material: etat.matiere padding: 26 gap: 10 ..etat.change} [
     ui.heading(t.noms[etat.matiere])
     ui.paragraph(t.descriptions[etat.matiere])
-    ui.paragraph(t.toucher)
+    # Un verre posé sur un verre : ses coins suivent ceux du panneau.
+    ui.glass_card({material: etat.matiere padding: 14 ..remove(etat.change "radius")} [ui.paragraph(t.toucher)])
   ])
   ui.choice(t.matiere keys(matieres) |> map(fn(nom) = [nom t.noms[nom]]) etat.matiere) |> ui.on_change("matiere") |> ui.named("matiere")
   _curseur(etat "blur" 40)

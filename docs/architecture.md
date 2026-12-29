@@ -356,6 +356,14 @@ Un `choice` montre toutes ses réponses jusqu'à cinq ; au-delà, il devient un 
 
 Sur des couleurs vives, `clear`, `ultra`, `liquid` et `vibrant` laissent passer beaucoup de couleur : pour un texte long, préférez `frosted`, `dynamic`, ou une `opacity` plus haute.
 
+### Un verre posé sur un verre
+
+Un `glass_card` dans un autre se place tout seul au-dessus, sans rien écrire :
+
+- Ses coins suivent ceux du panneau qui le porte, moins son `padding`. Un `radius` écrit passe avant.
+- Son ombre est plus courte, ses bords plus fins, et il est un peu plus clair : l'œil le voit plus près.
+- Il laisse passer le flou et la lumière du panneau au lieu de les refaire : un seul flou à calculer, quel que soit le nombre d'étages.
+
 ### Le fond courbé
 
 Aucun style ne sait déformer dans Safari ce qui est derrière un panneau. RYFLOW connaît les formes de son fond : `_ryflow/verre.js` les redessine, courbées, sous chaque verre qui a `refraction`, dans une seule toile WebGL 2. Il n'accompagne que les applications qui s'en servent.
@@ -405,7 +413,7 @@ Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de tra
 | UI101 | aucun titre dans l'écran |
 | UI102 | un bouton ou un menu sans action |
 | UI103 | deux liens du même nom vers deux endroits |
-| UI104 | du verre dans du verre |
+| UI104 | un troisième verre posé sur deux autres |
 | UI105 | une fenêtre sans bouton ou sans `on_close` |
 
 ## `project.ryflow`

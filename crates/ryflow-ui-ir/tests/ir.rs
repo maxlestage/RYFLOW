@@ -143,9 +143,12 @@ fn catalogue_coherent() {
 #[test]
 fn conseils() {
     let advice = |json: &str| Document::from_json(json).map(|d| d.advice().iter().map(|a| a.code).collect::<Vec<_>>());
-    let bad = r#"{"kind":"glass_card","children":[{"kind":"glass_card"},{"kind":"button","props":{"label":"a"}},
+    let bad = r#"{"kind":"glass_card","children":[{"kind":"glass_card","children":[{"kind":"glass_card"}]},{"kind":"button","props":{"label":"a"}},
         {"kind":"link","props":{"label":"Lire","to":"/a"}},{"kind":"link","props":{"label":"Lire","to":"/b"}}]}"#;
     assert_eq!(advice(bad), Ok(vec!["UI101", "UI104", "UI102", "UI103"]));
+    // Un verre sur un verre se place bien ; c'est le troisième qui gêne.
+    let pair = r#"{"kind":"glass_card","children":[{"kind":"heading","props":{"text":"a"}},{"kind":"glass_card"}]}"#;
+    assert_eq!(advice(pair), Ok(vec![]));
     let menu = r#"{"kind":"column","children":[{"kind":"heading","props":{"text":"a"}},{"kind":"menu","props":{"label":"a","options":[["b","B"]]}}]}"#;
     assert_eq!(advice(menu), Ok(vec!["UI102"]));
     assert_eq!(advice(r#"{"kind":"column","children":[{"kind":"heading","props":{"text":"a"}}]}"#), Ok(vec![]));

@@ -219,8 +219,9 @@ void main() {
     requestAnimationFrame(image);
   }
   function toucher(e) {
-    const verre = e.isPrimary && !calme.matches && !sage.matches && e.target.closest(".r-glass");
-    if (!verres.includes(verre)) return;
+    // Toucher un verre posé sur un autre fait réagir celui qui les porte.
+    const verre = e.isPrimary && !calme.matches && !sage.matches && verres.find((v) => v.contains(e.target));
+    if (!verre) return;
     if (verre !== doigt.verre && gonfle) {
       gonfle.cancel();
       gonfle = null;
