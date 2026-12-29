@@ -184,7 +184,7 @@ textes = {
   ]
 
   fin_titre: "Construye más allá de los límites."
-  fin_texte: "Empiece en el taller, sin instalar nada. Luego lea la guía, desde la primera pantalla hasta la publicación."
+  fin_texte: "Empiece en el taller, sin instalar nada. Luego lea la guía, desde la primera pantalla hasta la entrega."
   fin_technique: "Leer la guía"
 
   technique: "Técnica"
@@ -307,7 +307,7 @@ textes = {
   # Guide et extensions
   guide_titre: "Guía · RYFLOW"
   guide_description: "La guía de RYFLOW: instalar, escribir una primera pantalla, guardar datos, dibujar, probar, publicar en la Web, Android e iOS."
-  guide_h1: "De la primera pantalla a la publicación."
+  guide_h1: "De la primera pantalla a la entrega."
   guide_chapeau: "Doce pasos, en orden. ¿Sin ordenador? Empiece por el taller: allí el código es el mismo."
   guide: [
     ["Instalar" "RYFLOW usa `rythme` y `facile`. `ryflow doctor` dice qué hay, y qué falta para la Web, Android o iOS."]

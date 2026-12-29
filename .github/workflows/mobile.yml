@@ -67,11 +67,23 @@ jobs:
 
       - run: cargo build --release --locked -p ryflow-cli
 
+      - uses: actions/cache@v6
+        if: matrix.cible == 'android'
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-${{ hashFiles('crates/ryflow-mobile/android/**') }}
+          restore-keys: gradle-
+
+      # Le premier essai télécharge les paquets : un dépôt débordé (429) mérite d'attendre un peu.
       - name: Construire l'application, pour l'essayer et pour la publier
         working-directory: exemples/appareil
         run: |
           ../../target/release/ryflow doctor
-          ../../target/release/ryflow build --target ${{ matrix.cible }} --profile debug
+          for attente in 60 120 0; do
+            ../../target/release/ryflow build --target ${{ matrix.cible }} --profile debug && break
+            [ "$attente" = 0 ] && exit 1
+            sleep "$attente"
+          done
           ../../target/release/ryflow build --target ${{ matrix.cible }}
           ls -la build/livrables
 

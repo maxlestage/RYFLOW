@@ -18,6 +18,7 @@ Ouvrez un avis privé dans l'onglet **Security** du dépôt (« Report a vulnera
 | Le catalogue | se lit en https, et l'empreinte de chaque extension est vérifiée avant de l'ajouter |
 | Les livrables | sont identiques à chaque construction, avec leur nomenclature (CycloneDX) et leurs empreintes ; `ryflow key` et `RYFLOW_SIGNING_KEY` les signent (Ed25519) |
 | Les applications iOS et Android | n'ouvrent que leurs propres fichiers ; un lien s'ouvre dans le navigateur ; aucun trafic en clair |
+| Les opérations sensibles | extensions, imports, constructions, livrables, clés et Studio sont notés dans `.ryflow/journal.log` : la date, la commande et son issue, jamais un secret. Il reste sur votre machine |
 | Le Studio | n'écoute que cette machine, demande un mot que seule sa page connaît, et n'ouvre aucun fichier hors du projet |
 
 ## Ce qu'il ne garantit pas
@@ -28,4 +29,4 @@ Ouvrez un avis privé dans l'onglet **Security** du dépôt (« Report a vulnera
 
 ## Les dépendances
 
-Une seule règle de base : `unsafe` est interdit dans toutes les crates. `cargo deny` vérifie à chaque changement que les dépendances Rust n'ont pas de faille connue et que leurs licences conviennent.
+`unsafe` est interdit dans toutes les crates. Une exception, justifiée sur place : les trois fonctions que `ryflow-studio-web` donne au navigateur sous leur nom (`no_mangle`) ; elles ne touchent à aucun pointeur. `cargo deny` vérifie à chaque changement que les dépendances Rust n'ont pas de faille connue et que leurs licences conviennent.

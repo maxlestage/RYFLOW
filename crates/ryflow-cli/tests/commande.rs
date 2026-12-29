@@ -863,6 +863,8 @@ fn les_extensions_du_catalogue() -> Outcome {
         assert!(run(&["remove", name])?.0);
     }
     assert_eq!(fs::read_to_string(project.join("project.ryflow"))?, before);
+    let journal = fs::read_to_string(project.join(".ryflow/journal.log"))?;
+    assert!(journal.contains("add tableur : fait") && journal.contains("add cartes : refusé") && !journal.contains(" check "), "{journal}");
     let (ok, said) = with_catalog(project.parent().ok_or("pas de dossier")?, &catalog, &["new", "Boutique", "--template", "vitrine"])?;
     let shop = project.with_file_name("Boutique");
     assert!(ok && ryflow(&shop, &["lint"])?.1.contains("0 conseil") && ryflow(&shop, &["test"])?.0, "{said}");

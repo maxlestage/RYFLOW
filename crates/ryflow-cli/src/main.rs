@@ -2,6 +2,7 @@
 
 mod dev;
 mod extensions;
+mod journal;
 mod live;
 mod native;
 mod offline;
@@ -54,7 +55,9 @@ Pour votre éditeur de texte : `rythme lsp`.
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = arguments.iter().map(String::as_str).collect();
-    match command(&words) {
+    let outcome = command(&words);
+    journal::note(&words, &outcome);
+    match outcome {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("erreur : {e}");
