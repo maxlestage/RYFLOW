@@ -13,6 +13,7 @@ fn html(root: Node) -> Result<String, Vec<Problem>> {
             theme: Some("dark"),
             mode: None,
             accent: None,
+            glass: None,
             style: Style::default(),
             servers: &[],
             live: None,

@@ -10,7 +10,8 @@
 //! alors l'état. `keep(etat)`, au choix, donne les champs de l'état à garder
 //! sur l'appareil. Un champ `screen` donne plusieurs écrans ([`has_screens`]),
 //! un champ `theme` choisit les couleurs ([`own_theme`]),
-//! et un champ `accent` la couleur principale ([`own_accent`]).
+//! un champ `accent` la couleur principale ([`own_accent`]),
+//! et un champ `glass` le verre ([`own_glass`]).
 //! `init` et `act` peuvent rendre, avec l'état, des demandes à un serveur. Rien ne change sur place : on peut tout tester sans écran.
 
 mod bundle;
@@ -213,9 +214,8 @@ pub fn own_theme(project: &Project) -> Result<Option<String>> {
     if !is_live(project)? {
         return Ok(None);
     }
-    let theme = "match _init\n  {theme} -> [theme]\n  _ -> ()\nend";
-    match evaluate(project, &[theme.to_string()])?.first().map(String::as_str) {
-        Some("null") | None => Ok(None),
+    match initial(project, "theme")?.as_deref() {
+        None => Ok(None),
         Some(json) => match serde_json::from_str::<[String; 1]>(json) {
             Ok([theme]) if ["system", "light", "dark", "contrast"].contains(&theme.as_str()) => Ok(Some(theme)),
             _ => Err(Error::Program(format!(
@@ -225,6 +225,28 @@ pub fn own_theme(project: &Project) -> Result<Option<String>> {
     }
 }
 
+/// Le verre, si l'application en décide elle-même : le champ `glass` de son état.
+pub fn own_glass(project: &Project) -> Result<Option<bool>> {
+    if !is_live(project)? {
+        return Ok(None);
+    }
+    match initial(project, "glass")?.as_deref() {
+        None => Ok(None),
+        Some(json) => match serde_json::from_str::<[bool; 1]>(json) {
+            Ok([glass]) => Ok(Some(glass)),
+            Err(_) => {
+                Err(Error::Program(format!("{APP_PATH} : `glass`, dans l'état de `init`, vaut true, ou false pour se passer du verre")))
+            }
+        },
+    }
+}
+
+/// Un champ de l'état de départ, seul dans une liste, en JSON ; rien s'il n'y est pas.
+fn initial(project: &Project, field: &str) -> Result<Option<String>> {
+    let asked = format!("match _init\n  {{{field}}} -> [{field}]\n  _ -> ()\nend");
+    Ok(evaluate(project, &[asked])?.into_iter().next().filter(|json| json != "null"))
+}
+
 /// La couleur de départ que l'application choisit elle-même, si le projet en propose
 /// dans `[theme.accents]` : le champ `accent` de son état, un de leurs noms, ou "".
 pub fn own_accent(project: &Project) -> Result<Option<String>> {
@@ -232,9 +254,8 @@ pub fn own_accent(project: &Project) -> Result<Option<String>> {
     if accents.is_empty() || !is_live(project)? {
         return Ok(None);
     }
-    let accent = "match _init\n  {accent} -> [accent]\n  _ -> ()\nend";
-    match evaluate(project, &[accent.to_string()])?.first().map(String::as_str) {
-        Some("null") | None => Ok(None),
+    match initial(project, "accent")?.as_deref() {
+        None => Ok(None),
         Some(json) => match serde_json::from_str::<[String; 1]>(json) {
             Ok([accent]) if accent.is_empty() || accents.contains_key(&accent) => Ok(Some(accent)),
             _ => Err(Error::Program(format!(

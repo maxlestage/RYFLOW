@@ -16,6 +16,7 @@ _textes = {
     retour: "Aller sur le site de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/"
     themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"] ["contrast" "Contraste"]]
+    verre: "Effets de verre"
     accent: "Couleur principale"
     accents: [["bleu" "Bleu"] ["emeraude" "Vert"] ["prune" "Violet"] ["braise" "Orange"] ["rose" "Rose"]]
     grains: [["none" "Aucun"] ["soft" "Léger"] ["strong" "Fort"]]
@@ -64,6 +65,7 @@ _textes = {
     retour: "Go to the RYFLOW site"
     adresse: "https://maxlestage.github.io/RYFLOW/en/"
     themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"] ["contrast" "Contrast"]]
+    verre: "Glass effects"
     accent: "Main colour"
     accents: [["bleu" "Blue"] ["emeraude" "Green"] ["prune" "Purple"] ["braise" "Orange"] ["rose" "Pink"]]
     grains: [["none" "None"] ["soft" "Light"] ["strong" "Strong"]]
@@ -112,6 +114,7 @@ _textes = {
     retour: "Ir al sitio de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/es/"
     themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"] ["contrast" "Contraste"]]
+    verre: "Efectos de vidrio"
     accent: "Color principal"
     accents: [["bleu" "Azul"] ["emeraude" "Verde"] ["prune" "Morado"] ["braise" "Naranja"] ["rose" "Rosa"]]
     grains: [["none" "Ninguno"] ["soft" "Ligero"] ["strong" "Fuerte"]]

@@ -54,6 +54,8 @@ pub struct Page<'a> {
     pub mode: Option<&'a str>,
     /// La couleur choisie dans l'application, une de `style.accents`.
     pub accent: Option<&'a str>,
+    /// L'application choisit-elle son verre ? Sinon, c'est `style.glass`.
+    pub glass: Option<bool>,
     /// Ses couleurs, ses arrondis et sa police.
     pub style: Style,
     /// Les autres serveurs à qui elle parle.
@@ -75,6 +77,7 @@ pub fn page(document: &Document, page: &Page<'_>) -> String {
         screens: page.live.is_some_and(|l| l.screens),
         mode: page.mode,
         accent: page.accent,
+        plain: page.glass == Some(false),
     };
     writer.node(document.root());
     let script = match &page.live {
@@ -101,8 +104,9 @@ pub fn page(document: &Document, page: &Page<'_>) -> String {
         )
     });
     let theme = page.theme.map(|t| format!(" data-theme=\"{}\"", escape(t))).unwrap_or_default();
+    let plain = if page.glass.is_none() && page.style.glass == Some(false) { " data-glass=\"false\"" } else { "" };
     format!(
-        "<!doctype html>\n<html lang=\"{}\"{theme}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta http-equiv=\"content-security-policy\" content=\"{}\">\n<title>{}</title>\n<style>\n{}{STYLE}</style>{script}{kept}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"{}\"{theme}{plain}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta http-equiv=\"content-security-policy\" content=\"{}\">\n<title>{}</title>\n<style>\n{}{STYLE}</style>{script}{kept}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
         escape(page.language),
         policy(page.servers),
         escape(page.title),
@@ -255,6 +259,8 @@ struct Writer<'a> {
     /// Pour le premier composant seulement.
     mode: Option<&'a str>,
     accent: Option<&'a str>,
+    /// Sans verre.
+    plain: bool,
 }
 
 impl Writer<'_> {
@@ -265,6 +271,9 @@ impl Writer<'_> {
         }
         if let Some(accent) = self.accent.take() {
             let _ = write!(more, " data-accent=\"{}\"", escape(accent));
+        }
+        if std::mem::take(&mut self.plain) {
+            more.push_str(" data-glass=\"false\"");
         }
         let text = |name: &str| escape(n.text(name));
         // Derrière une fenêtre, l'écran ne répond plus.

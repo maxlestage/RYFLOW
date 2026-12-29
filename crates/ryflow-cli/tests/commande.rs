@@ -582,6 +582,36 @@ fn l_application_choisit_sa_couleur() -> Outcome {
     Ok(())
 }
 
+/// Le verre n'est jamais obligatoire : ni pour le projet, ni pour la personne.
+#[test]
+fn le_verre_se_refuse() -> Outcome {
+    let project = project("sans-verre")?;
+    let app = |glass: &str| {
+        format!(
+            "use ryflow/ui\nfn init() = {{n: 0{glass}}}\nfn act(etat _action valeur) = {{..etat n: valeur}}\nfn view(etat) = ui.glass_card({{material: \"liquid\"}} [ui.heading(\"{{etat.n}}\") ui.button(\"b\") |> ui.on_press(\"c\" 1)])\n"
+        )
+    };
+    let read = || fs::read_to_string(project.join("build/web/index.html"));
+    let path = project.join("src/app.ry");
+    let bends = project.join("build/web/_ryflow/verre.js");
+    add_to_manifest(&project, "[theme]\nbackdrop = \"color\"\nglass = false")?;
+    // Le projet n'en veut pas : rien n'est envoyé pour le dessiner.
+    fs::write(&path, app(""))?;
+    same_page(&project)?;
+    assert!(read()?.contains(" data-glass=\"false\">\n<head>") && !bends.exists());
+    // La personne choisit : son choix passe avant.
+    fs::write(&path, app(" glass: true"))?;
+    same_page(&project)?;
+    assert!(!read()?.contains("data-glass=\"false\"") && bends.exists());
+    fs::write(&path, app(" glass: false"))?;
+    same_page(&project)?;
+    assert_eq!(read()?.matches("data-glass=\"false\"").count(), 1);
+    fs::write(&path, app(" glass: \"non\""))?;
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(!ok && said.contains("`glass`"), "{said}");
+    Ok(())
+}
+
 fn write_package(folder: &Path, word: &str) -> Outcome {
     fs::create_dir_all(folder.join("src"))?;
     fs::write(folder.join("rythme.toml"), "name = \"outils\"\nversion = \"1.0.0\"\nentry = \"src/outils.ry\"\n")?;

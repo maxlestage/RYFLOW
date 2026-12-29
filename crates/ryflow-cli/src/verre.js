@@ -43,6 +43,8 @@ void main() {
 }`;
   const MARGE = 240;
   const calme = matchMedia("(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)");
+  // Une application qui se passe du verre n'a rien à courber.
+  const sobre = () => document.querySelector("[data-glass=false]");
   const sage = matchMedia("(prefers-reduced-motion: reduce)");
   const cadre = document.createElement("div"), toile = document.createElement("canvas");
   cadre.setAttribute("aria-hidden", "true");
@@ -137,7 +139,7 @@ void main() {
   function dessiner() {
     // Ce que `toucher.js` a dû retirer à un appareil trop lent.
     const allege = document.documentElement.dataset.allege || 0;
-    const fond = calme.matches || allege > 1 || !verres.length ? null : lireFond();
+    const fond = calme.matches || allege > 1 || sobre() || !verres.length ? null : lireFond();
     cadre.hidden = !fond;
     if (!fond) return void (avant = "");
     const corps = document.body.getBoundingClientRect(), large = document.documentElement.clientWidth;
@@ -228,7 +230,7 @@ void main() {
   }
   function toucher(e) {
     // Toucher un verre posé sur un autre fait réagir celui qui les porte.
-    const verre = e.isPrimary && !calme.matches && !sage.matches && verres.find((v) => v.contains(e.target));
+    const verre = e.isPrimary && !calme.matches && !sage.matches && !sobre() && verres.find((v) => v.contains(e.target));
     if (!verre) return;
     if (verre !== doigt.verre && gonfle) {
       gonfle.cancel();

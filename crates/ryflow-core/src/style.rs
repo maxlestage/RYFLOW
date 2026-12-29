@@ -97,6 +97,9 @@ pub struct Style {
     /// Ce qu'il y a derrière l'application.
     #[serde(skip_serializing_if = "Backdrop::is_plain")]
     pub backdrop: Backdrop,
+    /// `false` : une application classique, sans aucun verre.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub glass: Option<bool>,
     /// Les couleurs en clair.
     pub light: Colors,
     /// Les couleurs en sombre.

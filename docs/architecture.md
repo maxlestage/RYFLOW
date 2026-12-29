@@ -60,6 +60,7 @@ accent = "#ffab85"
 - Un champ `theme` dans l'état (`"system"`, `"light"`, `"dark"` ou `"contrast"`) laisse la personne choisir ; rendu par `keep`, son choix reste.
 - `"contrast"` donne le contraste le plus fort : noir sur blanc, ou blanc sur noir si l'appareil est en sombre, des contours francs et un verre opaque. `accent` y reste s'il se lit très bien (WCAG 2, niveau AAA) ; sinon il est assombri ou éclairci.
 - `[theme.accents]` propose jusqu'à 12 couleurs, comme `prune = "#7a1fa2"`. Un champ `accent` dans l'état en choisit une par son nom, ou `""` pour celle du projet : boutons, liens et formes du fond changent aussitôt. RYFLOW écrit chacune d'avance, assombrie ou éclaircie s'il le faut, pour qu'elle se lise en clair, en sombre et en contraste.
+- Le verre n'est jamais obligatoire. `glass = false` dans `[theme]` donne une application classique : cartes et barres opaques, sans flou, reflet ni courbure, sans rien changer au code. Un champ `glass` dans l'état (`true` ou `false`) laisse la personne en décider, et passe avant le projet.
 - Quand l'appareil demande plus de contraste, les contours prennent la couleur du texte.
 
 ## Publier

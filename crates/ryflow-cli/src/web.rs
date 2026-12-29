@@ -24,7 +24,8 @@ pub fn build(project: &Project, profile: Profile) -> Result<PathBuf> {
     let theme = if own.is_some() { None } else { theme };
     let mode = own.as_deref().filter(|m| *m != "system");
     let accent = ryflow_rythme::own_accent(project)?;
-    let files = live::build(project, own.is_some(), accent.is_some(), profile)?;
+    let glass = ryflow_rythme::own_glass(project)?;
+    let files = live::build(project, own.is_some(), accent.is_some(), glass.is_some(), profile)?;
     let accent = accent.as_deref().filter(|a| !a.is_empty());
     let live = files.as_ref().map(|f| Live {
         program: &f.program,
@@ -44,7 +45,7 @@ pub fn build(project: &Project, profile: Profile) -> Result<PathBuf> {
     let kept = offline.as_ref().map(|o| Kept { manifest: &o.manifest, script: &o.script, icon: o.icon.as_deref() });
     let html = ryflow_render_web::page(
         &document,
-        &Page { title: &app.name, language: &app.language, theme, mode, accent, style, servers, live, kept },
+        &Page { title: &app.name, language: &app.language, theme, mode, accent, glass, style, servers, live, kept },
     );
     let assets = project.root().join(FOLDER).join("assets");
     if assets.exists() {
