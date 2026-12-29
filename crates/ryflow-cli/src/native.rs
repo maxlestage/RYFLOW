@@ -2,7 +2,7 @@
 //! puis les outils de Google ou d'Apple s'ils sont là.
 
 use crate::{offline, server, web};
-use ryflow_core::{Error, FACILE, Profile, Project, Result};
+use ryflow_core::{Color, Error, FACILE, LIGHT, Profile, Project, Result};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -88,7 +88,13 @@ pub fn android_sdk() -> Option<PathBuf> {
 }
 
 fn android(project: &Project, web: &Path, icon: Option<&Path>, profile: Profile) -> Result<()> {
-    let root = ryflow_mobile::android(project, web, icon)?;
+    // Un coin transparent laisse voir le fond de l'application.
+    let around = icon.map(|path| {
+        let light = project.manifest.theme.light.palette(LIGHT).background;
+        let corner = fs::read(path).ok().and_then(|bytes| ryflow_assets::corner(&bytes));
+        (path, corner.map_or(light, |[red, green, blue]| Color { red, green, blue }))
+    });
+    let root = ryflow_mobile::android(project, web, around)?;
     println!("✓ {} : le projet Gradle, avec l'interface dedans", root.display());
     let (Some(sdk), true) = (android_sdk(), found("gradle")) else {
         println!(

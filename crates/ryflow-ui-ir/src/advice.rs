@@ -37,6 +37,16 @@ impl<'a> Advisor<'a> {
             Kind::Refresh if n.events.is_empty() => {
                 self.add("UI102", &place, "tirer l'écran ne lance rien : ajoutez |> ui.on_press(\"action\")".to_string());
             }
+            Kind::More if n.events.is_empty() => {
+                self.add("UI102", &place, "la fin de la liste ne demande rien : ajoutez |> ui.on_press(\"action\")".to_string());
+            }
+            Kind::Toast if n.events.is_empty() => {
+                self.add(
+                    "UI102",
+                    &place,
+                    "ce message ne s'en va pas : ajoutez |> ui.on_close(\"action\"), qui l'ôte de l'état".to_string(),
+                );
+            }
             Kind::Menu if n.events.is_empty() => {
                 self.add("UI102", &place, "ce menu ne lance rien : ajoutez |> ui.on_change(\"action\")".to_string());
             }

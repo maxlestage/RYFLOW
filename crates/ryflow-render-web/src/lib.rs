@@ -556,9 +556,14 @@ impl Writer<'_> {
                 n.children.iter().skip(1).for_each(|c| self.node(c));
                 self.put("</div></div>");
             }
-            Kind::Refresh => {
+            Kind::Refresh | Kind::More => {
+                let class = if n.kind == Kind::More { "r-more" } else { "r-refresh" };
                 let busy = if n.props.get("busy") == Some(&Value::Bool(true)) { " aria-busy=\"true\"" } else { "" };
-                self.put(&format!("<button type=\"button\" class=\"r-refresh\"{more}{busy}><span>{}</span></button>", text("label")));
+                self.put(&format!("<button type=\"button\" class=\"{class}\"{more}{busy}><span>{}</span></button>", text("label")));
+            }
+            // Un message : un lecteur d'écran le lit sans quitter ce qu'il lisait. Le toucher l'ôte.
+            Kind::Toast => {
+                self.put(&format!("<div class=\"r-toast\" role=\"status\"><button type=\"button\"{more}>{}</button></div>", text("text")));
             }
             Kind::Dialog => {
                 self.put(&format!(

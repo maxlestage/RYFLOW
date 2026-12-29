@@ -187,6 +187,8 @@ fn _composant(vue vu) = do
       [h("div" {class: "r-swipe" .._attributs(vue)} [h("div" {} take(enfants 1)) h("div" {} drop(enfants 1))]) apres]
     end
     "refresh" -> [h("button" {type: "button" class: "r-refresh" .._attributs(vue) "aria-busy": if get(p "busy") == Some(true) then "true" else () on_click: _quand(vue "press" _message)} [h("span" {} [_texte(p.label)])]) vu]
+    "more" -> [h("button" {type: "button" class: "r-more" .._attributs(vue) "aria-busy": if get(p "busy") == Some(true) then "true" else () on_click: _quand(vue "press" _message)} [h("span" {} [_texte(p.label)])]) vu]
+    "toast" -> [h("div" {class: "r-toast" role: "status"} [h("button" {type: "button" .._attributs(vue) on_click: _quand(vue "close" _message)} [_texte(p.text)])]) vu]
     "dialog" -> do
       [enfants apres] = _enfants(vue vu)
       ferme = _quand(vue "close" _message)

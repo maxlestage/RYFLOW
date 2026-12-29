@@ -146,6 +146,8 @@ fn routes(serveur) = serveur |> on_get("/api/taches" fn(req) = json(["Lire"]))
 
 `ryflow dev` lance l'application et son serveur ensemble. `ryflow build` écrit les deux dans `build/server/`, que `facile serve` lance ; `ryflow test` lance aussi `server/tests/`. Les écritures envoyées par un autre site sont refusées. Un hébergement de fichiers seuls, comme GitHub Pages, ne lance pas de serveur. Exemple entier : `exemples/messages`.
 
+`ryflow new NOM --template comptes` part d'une application avec des comptes : s'inscrire, se connecter, sortir, et des notes que chacun est seul à voir. Le mot de passe ne reste jamais dans l'application ; la connexion est un cookie signé, tenu par FACILE. Pour de vrai, donnez au serveur `DATABASE_URL` et `APP_KEY`. Exemple entier : `exemples/comptes`.
+
 ## Revenir plus tard
 
 ```rythme
@@ -330,6 +332,8 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `menu` | étiquette, des actions (`"Copier"` ou `["copier" "Copier"]`) ; `"quiet"`, `disabled` ; `act` reçoit celle que l'on a touchée | `on_change` |
 | `swipe` | une ligne, puis un à trois boutons : on les découvre en la faisant glisser vers la gauche ; avec une souris, ils restent visibles | |
 | `refresh` | étiquette, occupé : actualise l'écran quand on le tire vers le bas ; le premier composant, ou juste après la `nav_bar` | `press` |
+| `more` | étiquette, occupé : la fin d'une longue liste, qui demande la suite quand on y arrive | `press` |
+| `toast` | texte, `tone` : un message qui passe en bas de l'écran, quatre secondes ; directement dans le premier composant | `close` |
 | `popover` | étiquette, des composants : un bouton discret les montre par-dessus l'écran ; toucher à côté les referme | |
 | `list` | des composants, séparés par un trait | |
 | `dialog` | titre, des composants ; une à la fois, dans le premier composant | `on_close` |
@@ -488,6 +492,7 @@ Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de tra
 | UI014 | un `rich_text` qui contient autre chose que des morceaux et des liens, ou un morceau hors d'un `rich_text` |
 | UI015 | `nav_bar` ailleurs qu'en premier, ou qui contient autre chose que des liens, des boutons, des menus et des bulles |
 | UI016 | un `swipe` qui n'a pas une ligne, puis un à trois boutons |
+| UI018 | un `toast` ailleurs que dans le premier composant |
 | UI017 | un `refresh` ailleurs qu'en haut de l'écran |
 
 `ryflow lint` ajoute des conseils, qui n'arrêtent rien :
@@ -521,7 +526,7 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 | Phase | État |
 | --- | --- |
 | 1. Core | faite |
-| 2. UI Framework | faite : trente-quatre composants, état, navigation, douze mouvements |
+| 2. UI Framework | faite : trente-six composants, état, navigation, douze mouvements |
 | 3. Web Engine | faite : DOM, hors connexion, rechargement sans perdre l'état |
 | 4. Liquid Glass | faite : huit matières, courbure par la carte graphique, thèmes, allègement automatique |
 | 5. Mobile | hôtes, permissions et livrables faits et essayés en simulateur ; restent la signature d'Apple et de vrais appareils |

@@ -4,6 +4,7 @@
     <string name="site" translatable="false">{{site}}</string>
     <color name="fond">{{fond_clair}}</color>
     <color name="accent">{{accent}}</color>
+    <color name="icone_fond">{{icone_fond}}</color>
     <style name="Application" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/fond</item>
         <item name="android:colorAccent">@color/accent</item>

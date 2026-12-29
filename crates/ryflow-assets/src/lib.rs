@@ -77,6 +77,20 @@ fn cached(bytes: &[u8], name: &Path, cache: &Path) -> Result<Option<Vec<u8>>> {
     Ok(light)
 }
 
+/// La couleur du coin d'une image PNG, si elle en a une : ce qui l'entoure quand on l'agrandit.
+pub fn corner(bytes: &[u8]) -> Option<[u8; 3]> {
+    let mut decoder = png::Decoder::new_with_limits(std::io::Cursor::new(bytes), png::Limits { bytes: 256 << 20 });
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = decoder.read_info().ok()?;
+    let mut pixels = vec![0; reader.output_buffer_size()?];
+    let info = reader.next_frame(&mut pixels).ok()?;
+    match (info.color_type, pixels.as_slice()) {
+        (png::ColorType::Rgb, [r, g, b, ..]) | (png::ColorType::Rgba, [r, g, b, 255, ..]) => Some([*r, *g, *b]),
+        (png::ColorType::Grayscale, [l, ..]) | (png::ColorType::GrayscaleAlpha, [l, 255, ..]) => Some([*l; 3]),
+        _ => None,
+    }
+}
+
 /// La même image PNG, point par point, mieux comprimée et sans ses notes. Rien pour une image
 /// animée ou qui porte son propre profil de couleurs.
 fn png(bytes: &[u8]) -> Option<Vec<u8>> {

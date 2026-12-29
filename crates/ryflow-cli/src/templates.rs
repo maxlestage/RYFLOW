@@ -13,7 +13,7 @@ type File = (&'static str, &'static str);
 const DRAWS: &str = "use ../src/app\nuse ../src/ryflow/net\n\ntest \"le premier écran se dessine\"\n  assert_eq(app.view(net.state(app.init())).kind \"column\")\nend\n";
 
 /// Un modèle : son nom, ce qu'il montre, et ses fichiers à lui.
-const ALL: [(&str, &str, &[File]); 10] = [
+const ALL: [(&str, &str, &[File]); 11] = [
     (
         FIRST,
         "un titre et un bouton qui compte",
@@ -38,6 +38,16 @@ const ALL: [(&str, &str, &[File]); 10] = [
             ("tests/app_test.ry", include_str!("../../../exemples/messages/tests/app_test.ry")),
             ("server/api.ry", include_str!("../../../exemples/messages/server/api.ry")),
             ("server/tests/api_test.ry", include_str!("../../../exemples/messages/server/tests/api_test.ry")),
+        ],
+    ),
+    (
+        "comptes",
+        "s'inscrire, se connecter, et des notes que chacun est seul à voir",
+        &[
+            (APP_PATH, include_str!("../../../exemples/comptes/src/app.ry")),
+            ("tests/app_test.ry", include_str!("../../../exemples/comptes/tests/app_test.ry")),
+            ("server/api.ry", include_str!("../../../exemples/comptes/server/api.ry")),
+            ("server/tests/api_test.ry", include_str!("../../../exemples/comptes/server/tests/api_test.ry")),
         ],
     ),
     (

@@ -393,6 +393,41 @@ document.addEventListener("touchstart", () => {}, { passive: true });
   }).observe(document.body, { childList: true, subtree: true });
 }
 
+// La fin d'une liste demande la suite dès qu'elle approche, une fois par suite reçue ;
+// un message qui passe s'en va seul, sauf tant qu'on le tient ou qu'on le lit au clavier.
+{
+  const vue = document.querySelector("main"), prete = new WeakMap();
+  const longueur = (e) => e.parentElement ? e.parentElement.querySelectorAll("li").length + e.parentElement.children.length : 0;
+  const voir = new IntersectionObserver((tout) => tout.forEach(({ target: e, isIntersecting }) => isIntersecting && demander(e)), { rootMargin: "0px 0px 400px" });
+  const demander = (e) => {
+    if (!document.querySelector("[data-live]") || e.hasAttribute("aria-busy") || prete.get(e) === longueur(e)) return;
+    prete.set(e, longueur(e));
+    e.click();
+  };
+  let message = null, texte = "", minuterie = 0;
+  const partir = () => {
+    minuterie = setTimeout(() => (message && message.isConnected && (message.matches(":hover,:focus-visible") ? partir() : message.click())), 4000);
+  };
+  const regarder = () => {
+    for (const e of document.querySelectorAll(".r-more")) {
+      voir.unobserve(e);
+      voir.observe(e);
+    }
+    const la = document.querySelector(".r-toast>button");
+    if (la === message && (!la || la.textContent === texte)) return;
+    clearTimeout(minuterie);
+    [message, texte] = [la, la ? la.textContent : ""];
+    if (la) partir();
+  };
+  let attend = false;
+  new MutationObserver(() => {
+    if (attend) return;
+    attend = true;
+    requestAnimationFrame(() => ((attend = false), regarder()));
+  }).observe(vue, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["aria-busy", "data-live"] });
+  regarder();
+}
+
 // Les gestes d'un téléphone. Le navigateur fait glisser les lignes lui-même ; ici, on les
 // referme, on tire l'écran pour l'actualiser, et une fenêtre vers le bas pour la fermer.
 {

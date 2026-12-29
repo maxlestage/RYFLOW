@@ -1,0 +1,59 @@
+# Des comptes, et des notes que chacun est seul à voir. Le serveur est écrit avec FACILE.
+#
+# Les comptes et les notes vivent en mémoire. Pour de vrai, donnez une base et une clé :
+#   DATABASE_URL=sqlite://comptes.db APP_KEY=$(openssl rand -base64 48) facile serve build/server
+
+notes = model("notes" {auteur: field(:int {required: true}) texte: field(:text {required: true min: 1 max: 500})})
+
+fn _lu(req nom) = trim("{unwrap_or(get(unwrap_or(req.json() {}) nom) "")}")
+fn _vu(personne) = {id: personne.id nom: personne.name email: personne.email}
+
+fn _moi(req) = match req.user()
+  Some(personne) -> json(_vu(personne))
+  None -> json({id: 0 nom: "" email: ""})
+end
+
+# Un compte neuf est connecté aussitôt.
+fn _inscrire(req) = match auth.create_user({name: _lu(req "nom") email: _lu(req "email") password: "{unwrap_or(get(unwrap_or(req.json() {}) "secret") "")}"})
+  Ok(_) -> _connecter(req)
+  Err(faute) -> problem(faute.status join(values(unwrap_or(get(faute "fields") {secret: faute.error})) " "))
+end
+
+fn _connecter(req) = match auth.login({email: _lu(req "email") password: "{unwrap_or(get(unwrap_or(req.json() {}) "secret") "")}"})
+  Ok(reponse) -> reponse
+  Err(faute) -> problem(faute.status faute.error)
+end
+
+fn _sortir(_req) = match auth.logout()
+  Ok(reponse) -> reponse
+  Err(faute) -> problem(faute.status faute.error)
+end
+
+fn _siennes(req) = notes |> where(:auteur unwrap(req.user()).id)
+
+fn _lister(req) = json(_siennes(req) |> order_by(:id :desc) |> limit(100) |> db.all |> map(fn(n) = {id: n.id texte: n.texte}))
+
+fn _ecrire(req) = match db.insert(notes {auteur: unwrap(req.user()).id texte: _lu(req "texte")})
+  Ok(n) -> json({id: n.id texte: n.texte} 201)
+  Err(_) -> problem(422 "Une note a de 1 à 500 caractères.")
+end
+
+# On ne retire que les siennes : une autre n'existe pas, pour qui la demande.
+fn _retirer(req) = match _siennes(req) |> where(:id unwrap_or(parse_int(req.params.id) 0)) |> db.all
+  [note .._] -> do
+    db.delete(notes note.id)
+    json({id: note.id})
+  end
+  _ -> problem(404 "Cette note n'existe pas.")
+end
+
+fn routes(serveur) = serveur
+  |> auth.accounts({name: "Comptes"})
+  |> models([notes])
+  |> on_get("/api/moi" _moi)
+  |> on_post("/api/inscription" _inscrire)
+  |> on_post("/api/connexion" _connecter)
+  |> on_post("/api/sortie" _sortir)
+  |> on_get("/api/notes" _lister [auth.login_required])
+  |> on_post("/api/notes" _ecrire [auth.login_required])
+  |> on_delete("/api/notes/:id" _retirer [auth.login_required])

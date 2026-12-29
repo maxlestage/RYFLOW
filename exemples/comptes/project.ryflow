@@ -1,0 +1,17 @@
+format = 1
+ryflow = "0.1"
+
+[app]
+id = "app.comptes"
+name = "Comptes"
+version = "0.1.0"
+language = "fr"
+
+[targets]
+web = true
+ios = true
+android = true
+
+[theme]
+backdrop = "color"
+material = "liquid"

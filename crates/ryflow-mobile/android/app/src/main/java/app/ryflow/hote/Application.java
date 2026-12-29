@@ -32,6 +32,7 @@ import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
@@ -737,6 +738,12 @@ public final class Application extends Activity {
             String methode = demande.getString("method").toUpperCase(java.util.Locale.ROOT);
             lien.setRequestMethod(methode);
             lien.setRequestProperty("Accept", "application/json");
+            // La connexion d'un compte est un cookie : le système le garde, l'interface ne le voit jamais.
+            CookieManager cookies = CookieManager.getInstance();
+            String gardes = cookies.getCookie(lien.getURL().toString());
+            if (gardes != null) {
+                lien.setRequestProperty("Cookie", gardes);
+            }
             byte[] corps = demande.optString("body").getBytes(StandardCharsets.UTF_8);
             if (corps.length > 0) {
                 lien.setDoOutput(true);
@@ -746,6 +753,12 @@ public final class Application extends Activity {
                 }
             }
             int code = lien.getResponseCode();
+            for (Map.Entry<String, List<String>> ligne : lien.getHeaderFields().entrySet()) {
+                if ("Set-Cookie".equalsIgnoreCase(ligne.getKey())) {
+                    ligne.getValue().forEach(c -> cookies.setCookie(lien.getURL().toString(), c));
+                    cookies.flush();
+                }
+            }
             InputStream contenu = code < 400 ? lien.getInputStream() : lien.getErrorStream();
             String texte = contenu == null ? "" : new String(Ressources.tout(contenu), StandardCharsets.UTF_8);
             JSONObject rendu = new JSONObject().put("status", code).put("body", texte);

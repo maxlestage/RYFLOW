@@ -106,8 +106,8 @@ composants = [
   ["heading" "paragraph" "rich_text" "span" "badge" "avatar" "image" "video" "audio" "drawing"]
   ["field" "toggle" "choice" "slider"]
   ["button" "menu" "popover" "link" "nav_bar" "tab_bar"]
-  ["list" "swipe" "refresh" "table" "collection" "chart" "progress"]
-  ["dialog"]
+  ["list" "swipe" "refresh" "more" "table" "collection" "chart" "progress"]
+  ["dialog" "toast"]
 ]
 
 fn _ui(t) = section({class: "ui" id: "ui"} [

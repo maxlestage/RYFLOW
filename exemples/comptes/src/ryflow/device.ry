@@ -1,0 +1,105 @@
+# RYFLOW Device : ce que l'appareil sait faire, en RYTHME.
+#
+# Ce fichier est fourni par RYFLOW. Une demande part avec l'état, comme pour un
+# serveur, et la réponse revient à `act` :
+#
+#   use ryflow/net
+#   use ryflow/device
+#   "partager" -> net.with(etat [device.share({title: "Ma liste" text: "Du pain"} "partage")])
+#   "partage" -> match valeur
+#     Ok(_) -> etat
+#     Err(raison) -> {..etat raison: raison}
+#   end
+#
+# `raison` est "cancelled" quand la personne renonce, "refused" quand elle n'a pas
+# donné sa permission, "unavailable" quand l'appareil ne sait pas faire ; pour une
+# photo ou un son, "full" quand il n'a plus la place de le garder. Un navigateur
+# n'accepte qu'à la suite d'un geste, comme toucher un bouton. La position, les
+# notifications, le microphone et le déverrouillage (biometrics) se déclarent sous
+# [permissions], dans project.ryflow.
+
+## Ouvre le menu Partager de l'appareil. `quoi` a un `text`, une adresse `url`,
+## ou les deux, et un `title` au choix. `"#/tache/3"` est un écran de l'application.
+fn share(quoi action valeur = ()) = {method: "share" to: "" body: quoi action: action value: valeur}
+
+## Copie `texte`, à coller ailleurs.
+fn copy(texte action valeur = ()) = {method: "copy" to: "" body: {text: texte} action: action value: valeur}
+
+## Prend une photo, ou en choisit une. `Ok(photo)` se donne à ui.image ou à
+## ui.avatar, et se garde avec `keep` : elle est réduite, et reste sur l'appareil.
+fn photo(action valeur = ()) = {method: "photo" to: "" body: {} action: action value: valeur}
+
+## Enregistre un son du microphone, de 1 à 60 secondes. `Ok(son)` se donne à
+## ui.audio, et se garde avec `keep` : il reste sur l'appareil.
+fn record(secondes action valeur = ()) = {method: "record" to: "" body: {seconds: secondes} action: action value: valeur}
+
+## Où est l'appareil : `Ok({latitude longitude accuracy})`, la précision en mètres.
+fn locate(action valeur = ()) = {method: "locate" to: "" body: {} action: action value: valeur}
+
+## Montre une notification, `{title text}`, tout de suite ou `after` secondes plus
+## tard. La toucher ouvre l'application, à l'écran `to` s'il y en a un, comme
+## `"#/tache/3"`. Une autre du même `id` la remplace. Dans un navigateur,
+## `after` n'attend que tant que la page est ouverte.
+fn notify(quoi action valeur = ()) = {method: "notify" to: "" body: {id: "ryflow" title: "" text: "" to: "" after: 0 ..quoi} action: action value: valeur}
+
+## Retire la notification de cet `id`, montrée ou prévue. Rien ne revient à `act`.
+fn forget(id = "ryflow") = {method: "forget" to: "" body: {id: id} action: "" value: ()}
+
+## Fait vibrer l'appareil un instant : "light", "medium", "heavy", "success",
+## "warning" ou "error". Rien ne revient à `act`.
+fn haptic(genre = "light") = {method: "haptic" to: "" body: {style: genre} action: "" value: ()}
+
+## Ce que cet appareil sait faire : `Ok({share copy photo haptic locate notify record unlock contact online})`,
+## chacun "yes", "ask" si la personne n'a pas encore répondu, ou "no".
+fn can(action valeur = ()) = {method: "can" to: "" body: {} action: action value: valeur}
+
+## Appelle `act` quand la personne revient à l'application après l'avoir quittée.
+## Une seule fois : redemandez-le pour la suivante.
+fn resumed(action valeur = ()) = {method: "resumed" to: "" body: {} action: action value: valeur}
+
+## Ouvre une adresse hors de l'application : un site `https://`, un appel `tel:`,
+## un message `sms:` ou un courriel `mailto:`.
+fn open(adresse action = "" valeur = ()) = {method: "open" to: "" body: {url: adresse} action: action value: valeur}
+
+## Demande à la personne de prouver que c'est elle : son visage, son doigt ou son
+## code. `pourquoi` se lit dans la fenêtre. `Ok(true)`, ou `Err("cancelled")`. Un
+## navigateur ne sait pas le faire : `Err("unavailable")`.
+fn unlock(pourquoi action valeur = ()) = {method: "unlock" to: "" body: {reason: pourquoi} action: action value: valeur}
+
+## Range un texte secret, comme un jeton de connexion, dans le coffre de l'appareil :
+## le trousseau d'iOS, celui d'Android. `keep`, lui, ne chiffre rien.
+fn hide(nom texte action = "" valeur = ()) = {method: "hide" to: "" body: {name: nom text: texte} action: action value: valeur}
+
+## Relit un texte rangé avec `hide` : `Ok(texte)`, ou `Err("missing")`.
+fn reveal(nom action valeur = ()) = {method: "reveal" to: "" body: {name: nom} action: action value: valeur}
+
+## Retire un secret du coffre. Rien ne revient à `act`.
+fn erase(nom) = {method: "erase" to: "" body: {name: nom} action: "" value: ()}
+
+## Laisse choisir un fichier : `Ok({name size text data})`. `text` est ce qu'il contient
+## si c'est un texte ; sinon `text` est vide, et `data` le donne en `data:…;base64,`.
+## `sortes` limite le choix : `[".csv" ".txt"]`. Cinq millions d'octets au plus.
+fn file(sortes action valeur = ()) = {method: "file" to: "" body: {types: sortes} action: action value: valeur}
+
+## Donne un fichier à la personne, qui choisit où le mettre ou à qui l'envoyer.
+## `contenu` est un texte, ou un `data:…;base64,` comme une photo ou un son.
+fn save(nom contenu action = "" valeur = ()) = {method: "save" to: "" body: {name: nom content: contenu} action: action value: valeur}
+
+## Laisse choisir une personne du carnet : `Ok({name phone email})`, vides si inconnus.
+## L'application ne voit que celle-là.
+fn contact(action valeur = ()) = {method: "contact" to: "" body: {} action: action value: valeur}
+
+## Lit le texte copié ailleurs : `Ok(texte)`.
+fn paste(action valeur = ()) = {method: "paste" to: "" body: {} action: action value: valeur}
+
+## Garde l'écran allumé, ou non : une recette, une partition, un trajet. Rien ne
+## revient à `act`.
+fn awake(allume = true) = {method: "awake" to: "" body: {on: allume} action: "" value: ()}
+
+## Le nombre posé sur l'icône de l'application ; 0 le retire. Android le fait
+## lui-même, avec les notifications. Rien ne revient à `act`.
+fn badge(nombre) = {method: "badge" to: "" body: {count: nombre} action: "" value: ()}
+
+## Où l'on est : `Ok({platform system model version language})`. `platform` est
+## "ios", "android" ou "web" ; `version` celle de l'application.
+fn info(action valeur = ()) = {method: "info" to: "" body: {} action: action value: valeur}

@@ -1,5 +1,5 @@
 use crate::{Template, colors, mirror, number, write, xml};
-use ryflow_core::{Color, Error, Project, Result};
+use ryflow_core::{Color, Error, Orientation, Project, Result};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -87,6 +87,17 @@ pub fn ios(project: &Project, web: &Path, icon: Option<&Path>) -> Result<PathBuf
         ("version", app.version.to_string()),
         ("numero", number(app.version)?.to_string()),
         ("permis", given),
+        (
+            "tenue",
+            match app.orientation {
+                Orientation::Any => &["Portrait", "LandscapeLeft", "LandscapeRight"][..],
+                Orientation::Portrait => &["Portrait"],
+                Orientation::Landscape => &["LandscapeLeft", "LandscapeRight"],
+            }
+            .iter()
+            .map(|o| format!("<string>UIInterfaceOrientation{o}</string>"))
+            .collect(),
+        ),
         ("raisons", reasons),
         ("reglages", settings),
         ("fond_clair", part(light)),

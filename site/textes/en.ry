@@ -123,8 +123,11 @@ textes = {
     ["Long lists" "Beyond forty rows, only the ones you see are drawn."]
     ["Under the finger" "In the iPhone or Android app, you can feel a switch or a choice."]
     ["iPhone and Android by default" "`ryflow new` targets both, and the Web."]
+    ["A vault" "A secret is stored encrypted by the phone, behind the face, the fingerprint or the code if you ask for it."]
+    ["A database" "`ryflow/base` keeps thousands of records on the device, filters and sorts them, offline."]
+    ["Accounts" "The `comptes` template signs people up, signs them in and keeps each one's notes private, with its FACILE server."]
   ]
-  ui_texte: "Thirty-four components, written in RYTHME. Each one follows the keyboard, screen readers, dark mode and the settings of the device."
+  ui_texte: "Thirty-six components, written in RYTHME. Each one follows the keyboard, screen readers, dark mode and the settings of the device."
   ui_voir: "See each one, with its code"
   ui_groupes: ["Layout" "Text and images" "Forms" "Actions and navigation" "Data" "Over the screen"]
 
@@ -334,13 +337,13 @@ textes = {
   guide_chapeau: "Twelve steps, in order. No computer? Start with the workshop: the code is the same there."
   guide: [
     ["Install" "RYFLOW uses `rythme` and `facile`. `ryflow doctor` says what is there, and what is missing for the Web, Android or iOS."]
-    ["Create" "Ten templates are waiting: `ryflow templates` shows them. `ryflow dev` opens the app and rebuilds it at every change; the screen, the scroll and the state stay. The **Outils** button shows the journal, the state, the screen and the speed."]
+    ["Create" "Eleven templates are waiting: `ryflow templates` shows them. `ryflow dev` opens the app and rebuilds it at every change; the screen, the scroll and the state stay. The **Outils** button shows the journal, the state, the screen and the speed."]
     ["Write a screen" "Three functions are enough. `init` gives the first state, `act` the state after an action, `view` the screen of that state. Nothing is changed in place."]
     ["Several screens, and what stays" "A `screen` field in the state is the address of the screen. A link to `/note/3` leads there, and the Back button works. `keep` says what the device remembers."]
     ["The theme" "In `project.ryflow`. Colours you leave out stay those of RYFLOW; `ryflow lint` computes the contrasts. Light, dark and high contrast come built in."]
     ["Glass and motion" "Eight materials and twelve motions. They step aside for anyone who asked for less transparency or fewer animations, and on a device that is too slow."]
     ["Talk to a server" "A request is a value, returned with the state. The answer comes back to `act`. Your server is written in `server/api.ry`, with FACILE."]
-    ["The device" "Location, notifications, microphone, photo, haptics, sharing: the same function everywhere. What needs a permission is declared, and the person decides."]
+    ["The device" "Location, notifications, microphone, photo, files, contacts, vault, haptics, sharing: the same function everywhere. What needs a permission is declared, and the person decides."]
     ["Draw" "The Studio drags, tunes and colours, and only writes in your code. What it does not understand stays as it is. Components, settings, code, theme, files, builds: all in one place."]
     ["Test" "`check` visits every screen and tries every action. Your tests are written in RYTHME. `--ecrans` compares each screen with the picture you kept."]
     ["Build" "The Web comes out in `build/web/`, ready for any host. Android and iOS are real Gradle and Xcode projects, built if their tools are there."]

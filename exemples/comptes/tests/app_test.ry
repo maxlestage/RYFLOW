@@ -1,0 +1,22 @@
+use ../src/app
+use ../src/ryflow/net
+
+fn _avec(reponse) = net.state(app.act(net.state(app.init()) "moi" reponse))
+
+test "sans compte, on arrive à la connexion ; avec, à ses notes"
+  personne = _avec(Ok({id: 0 nom: "" email: ""}))
+  assert_eq(personne.screen ["entrer"])
+  assert_eq(app.enter({..personne screen: []}).screen ["entrer"])
+  assert_eq(app.enter({.._avec(Ok({id: 3 nom: "Ana" email: "a@b.fr"})) screen: ["creer"]}).screen [])
+end
+
+test "un refus efface le mot de passe, et dit pourquoi"
+  apres = app.act({..net.state(app.init()) secret: "abc"} "entre" Err("Mauvais mot de passe"))
+  assert_eq([apres.secret apres.raison] ["" "Mauvais mot de passe"])
+end
+
+test "sortir ne laisse rien derrière soi"
+  etat = {..net.state(app.init()) moi: {id: 3 nom: "Ana" email: "a@b.fr"} notes: [{id: 1 texte: "x"}] email: "a@b.fr"}
+  apres = net.state(app.act(etat "sorti" Ok(())))
+  assert_eq([apres.notes apres.moi apres.email] [[] () "a@b.fr"])
+end

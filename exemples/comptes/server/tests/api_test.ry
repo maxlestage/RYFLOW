@@ -1,0 +1,30 @@
+fn _ana() = {json: {nom: "Ana" email: "ana@exemple.fr" secret: "une phrase bien longue"}}
+
+test "on s'inscrit, on est connecté, on sort, on revient"
+  assert_eq(client.get("/api/moi").json.id 0)
+  assert_eq(client.post("/api/inscription" _ana()).status 200)
+  assert_eq(client.get("/api/moi").json.nom "Ana")
+  assert(client.post("/api/sortie").status < 300)
+  assert_eq(client.get("/api/moi").json.id 0)
+  assert_eq(client.post("/api/connexion" {json: {email: "ana@exemple.fr" secret: "pas la bonne"}}).status 401)
+  assert_eq(client.post("/api/connexion" _ana()).status 200)
+  assert_eq(client.get("/api/moi").json.email "ana@exemple.fr")
+end
+
+test "un compte refusé dit pourquoi"
+  assert_eq(client.post("/api/inscription" {json: {nom: "B" email: "pas une adresse" secret: "x"}}).status 422)
+end
+
+test "chacun ne voit que ses notes"
+  client.post("/api/sortie")
+  assert_eq(client.get("/api/notes" {headers: {accept: "application/json"}}).status 401)
+  client.login({email: "un@exemple.fr"})
+  note = client.post("/api/notes" {json: {texte: "À moi"}}).json
+  assert_eq(client.get("/api/notes").json |> map(fn(n) = n.texte) ["À moi"])
+  client.login({email: "deux@exemple.fr"})
+  assert_eq(client.get("/api/notes").json [])
+  assert_eq(client.delete("/api/notes/{note.id}").status 404)
+  client.login({email: "un@exemple.fr"})
+  assert_eq(client.delete("/api/notes/{note.id}").status 200)
+  assert_eq(client.get("/api/notes").json [])
+end

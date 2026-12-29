@@ -20,6 +20,7 @@
             android:name=".Application"
             android:exported="true"
             android:launchMode="singleTask"
+            android:screenOrientation="{{tenue}}"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|density|locale|layoutDirection"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

@@ -231,6 +231,14 @@ fn swipe(ligne boutons) = _contenant("swipe" {} [ligne] + boutons)
 ## ou juste après la nav_bar. `occupe` dit que c'est en cours ; `on_press` donne l'action.
 fn refresh(etiquette occupe = false) = _feuille("refresh" {label: etiquette busy: occupe})
 
+## La fin d'une longue liste : quand on y arrive, `on_press` lance l'action qui va chercher
+## la suite. `occupe` dit que c'est en cours. Sans suite, ne la donnez plus.
+fn more(etiquette occupe = false) = _feuille("more" {label: etiquette busy: occupe})
+
+## Un message qui passe en bas de l'écran, comme `ui.toast("C'est enregistré" "success")`.
+## `on_close` lance l'action qui l'ôte de l'état : après quatre secondes, ou en le touchant.
+fn toast(texte sens = ()) = _feuille("toast" (if sens == () then {text: texte} else {text: texte tone: sens}))
+
 ## Une fenêtre par-dessus l'écran. Une à la fois, dans le premier composant ;
 ## elle est ouverte tant que `view` la donne.
 fn dialog(titre enfants) = _contenant("dialog" {title: titre} enfants)

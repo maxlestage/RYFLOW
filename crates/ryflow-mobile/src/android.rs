@@ -1,5 +1,5 @@
 use crate::{Template, colors, mirror, number, write, xml};
-use ryflow_core::{Error, Project, Result};
+use ryflow_core::{Color, Error, Orientation, Project, Result};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -30,8 +30,19 @@ const FILES: [Template; 17] = templates![
     "app/src/main/res/xml/reseau.xml",
 ];
 
-/// Écrit le projet Gradle de l'application. `web` est son interface, `icon` son icône.
-pub fn android(project: &Project, web: &Path, icon: Option<&Path>) -> Result<PathBuf> {
+/// L'image, un peu en retrait : le tour que le téléphone découpe n'emporte rien d'elle.
+const SHAPED: &str = "<?xml version=\"1.0\" encoding=\"utf-8\"?>
+<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">
+    <background android:drawable=\"@color/icone_fond\" />
+    <foreground>
+        <inset android:drawable=\"@mipmap/icone_image\" android:inset=\"16.7%\" />
+    </foreground>
+</adaptive-icon>
+";
+
+/// Écrit le projet Gradle de l'application. `web` est son interface, `icon` son icône et la
+/// couleur qui l'entoure : Android la découpe en rond, en goutte ou en carré, selon le téléphone.
+pub fn android(project: &Project, web: &Path, icon: Option<(&Path, Color)>) -> Result<PathBuf> {
     let app = &project.manifest.app;
     let asked = project.manifest.permissions;
     let [light, dark, accent] = colors(&project.manifest);
@@ -78,19 +89,34 @@ pub fn android(project: &Project, web: &Path, icon: Option<&Path>) -> Result<Pat
         ("notifications", on(asked.notifications)),
         ("biometrics", on(asked.biometrics)),
         ("policy", policy),
+        (
+            "tenue",
+            match app.orientation {
+                Orientation::Any => "unspecified",
+                Orientation::Portrait => "portrait",
+                Orientation::Landscape => "sensorLandscape",
+            }
+            .to_string(),
+        ),
+        ("icone_fond", icon.map_or(accent, |(_, around)| around).to_string()),
     ];
     write(project, ANDROID_FOLDER, &FILES, &values)?;
     let root = project.root().join(ANDROID_FOLDER);
     let main = root.join("app/src/main");
     mirror(web, &main.join("assets/web"))?;
-    let mipmap = main.join("res/mipmap-xxxhdpi");
-    match icon {
-        Some(icon) => {
-            fs::create_dir_all(&mipmap).map_err(|e| Error::io(&mipmap, e))?;
-            fs::copy(icon, mipmap.join("icone.png")).map_err(|e| Error::io(icon, e))?;
+    let (mipmap, shaped) = (main.join("res/mipmap-xxxhdpi"), main.join("res/mipmap-anydpi"));
+    for folder in [&mipmap, &shaped] {
+        if folder.exists() {
+            fs::remove_dir_all(folder).map_err(|e| Error::io(folder, e))?;
         }
-        None if mipmap.exists() => fs::remove_dir_all(&mipmap).map_err(|e| Error::io(&mipmap, e))?,
-        None => {}
+    }
+    if let Some((icon, _)) = icon {
+        for folder in [&mipmap, &shaped] {
+            fs::create_dir_all(folder).map_err(|e| Error::io(folder, e))?;
+        }
+        fs::copy(icon, mipmap.join("icone_image.png")).map_err(|e| Error::io(icon, e))?;
+        let path = shaped.join("icone.xml");
+        fs::write(&path, SHAPED).map_err(|e| Error::io(&path, e))?;
     }
     Ok(root)
 }

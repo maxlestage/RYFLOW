@@ -93,6 +93,28 @@ pub struct App {
     /// et où les applications iOS et Android trouvent son serveur.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub site: String,
+    /// Comment on tient le téléphone. Une tablette tourne toujours.
+    #[serde(default, skip_serializing_if = "Orientation::is_any")]
+    pub orientation: Orientation,
+}
+
+/// Comment une application se tient sur un téléphone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Orientation {
+    /// Comme la personne veut.
+    #[default]
+    Any,
+    /// Debout.
+    Portrait,
+    /// Couché, comme un jeu ou une vidéo.
+    Landscape,
+}
+
+impl Orientation {
+    fn is_any(&self) -> bool {
+        *self == Orientation::Any
+    }
 }
 
 fn default_language() -> String {
@@ -230,6 +252,7 @@ impl Manifest {
                 theme: Theme::default(),
                 description: String::new(),
                 site: String::new(),
+                orientation: Orientation::Any,
             },
             // Une application neuve vise le téléphone : iPhone, Android, et le Web.
             targets: Targets { web: true, ios: true, android: true },

@@ -123,8 +123,11 @@ textes = {
     ["Listas largas" "A partir de cuarenta filas, solo se dibujan las que se ven."]
     ["Bajo el dedo" "En la aplicación de iPhone o Android, un interruptor o una elección se sienten."]
     ["iPhone y Android de entrada" "`ryflow new` apunta a ambos, y a la Web."]
+    ["Una caja fuerte" "Un secreto se guarda cifrado por el teléfono, tras el rostro, la huella o el código si usted lo pide."]
+    ["Una base de datos" "`ryflow/base` guarda miles de fichas en el dispositivo, las filtra y las ordena, sin red."]
+    ["Cuentas" "La plantilla `comptes` registra, conecta y guarda para cada uno sus notas, con su servidor FACILE."]
   ]
-  ui_texte: "Treinta y cuatro componentes, escritos en RYTHME. Cada uno respeta el teclado, los lectores de pantalla, el modo oscuro y los ajustes del dispositivo."
+  ui_texte: "Treinta y seis componentes, escritos en RYTHME. Cada uno respeta el teclado, los lectores de pantalla, el modo oscuro y los ajustes del dispositivo."
   ui_voir: "Ver cada uno, con su código"
   ui_groupes: ["Disposición" "Texto e imágenes" "Formularios" "Acciones y navegación" "Datos" "Sobre la pantalla"]
 
@@ -334,13 +337,13 @@ textes = {
   guide_chapeau: "Doce pasos, en orden. ¿Sin ordenador? Empiece por el taller: allí el código es el mismo."
   guide: [
     ["Instalar" "RYFLOW usa `rythme` y `facile`. `ryflow doctor` dice qué hay, y qué falta para la Web, Android o iOS."]
-    ["Crear" "Diez plantillas esperan: `ryflow templates` las muestra. `ryflow dev` abre la aplicación y la rehace en cada cambio; la pantalla, el desplazamiento y el estado se quedan. El botón **Outils** muestra el diario, el estado, la pantalla y la velocidad."]
+    ["Crear" "Once plantillas esperan: `ryflow templates` las muestra. `ryflow dev` abre la aplicación y la rehace en cada cambio; la pantalla, el desplazamiento y el estado se quedan. El botón **Outils** muestra el diario, el estado, la pantalla y la velocidad."]
     ["Escribir una pantalla" "Bastan tres funciones. `init` da el primer estado, `act` el estado que sigue a una acción, `view` la pantalla de ese estado. Nada se cambia en el sitio."]
     ["Varias pantallas, y lo que queda" "Un campo `screen` en el estado es la dirección de la pantalla. Un enlace a `/note/3` lleva a ella, y el botón Atrás funciona. `keep` dice qué guarda el dispositivo."]
     ["El tema" "En `project.ryflow`. Los colores que no escriba siguen siendo los de RYFLOW; `ryflow lint` calcula los contrastes. Claro, oscuro y alto contraste vienen de serie."]
     ["El cristal y los movimientos" "Ocho materias y doce movimientos. Se apartan para quien pidió menos transparencia o menos animaciones, y en un dispositivo demasiado lento."]
     ["Hablar con un servidor" "Una petición es un valor, devuelto con el estado. La respuesta vuelve a `act`. Su servidor se escribe en `server/api.ry`, con FACILE."]
-    ["El dispositivo" "Ubicación, notificaciones, micrófono, foto, vibración, compartir: la misma función en todas partes. Lo que necesita permiso se declara, y la persona decide."]
+    ["El dispositivo" "Ubicación, notificaciones, micrófono, foto, archivos, contactos, caja fuerte, vibración, compartir: la misma función en todas partes. Lo que necesita permiso se declara, y la persona decide."]
     ["Dibujar" "El Studio arrastra, ajusta y colorea, y solo escribe en su código. Lo que no entiende queda tal cual. Componentes, ajustes, código, tema, archivos, compilación: todo en el mismo lugar."]
     ["Probar" "`check` visita cada pantalla e intenta cada acción. Sus pruebas se escriben en RYTHME. `--ecrans` compara cada pantalla con la imagen que guardó."]
     ["Compilar" "La Web sale en `build/web/`, lista para cualquier alojamiento. Android e iOS son proyectos Gradle y Xcode de verdad, compilados si sus herramientas están ahí."]

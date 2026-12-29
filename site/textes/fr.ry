@@ -130,8 +130,11 @@ textes = {
     ["De longues listes" "Au-delà de quarante lignes, seules celles que l'on voit sont dessinées."]
     ["Sous le doigt" "Dans l'application iPhone ou Android, un interrupteur et un choix se sentent."]
     ["iPhone et Android d'office" "`ryflow new` vise les deux, et le Web."]
+    ["Un coffre" "Un secret se garde chiffré par le téléphone, derrière le visage, l'empreinte ou le code si vous le demandez."]
+    ["Une base de données" "`ryflow/base` garde des milliers de fiches sur l'appareil, les filtre et les trie, sans réseau."]
+    ["Des comptes" "Le modèle `comptes` sait inscrire, connecter et garder à chacun ses notes, avec son serveur FACILE."]
   ]
-  ui_texte: "Trente-quatre composants, écrits en RYTHME. Chacun suit le clavier, les lecteurs d'écran, le mode sombre et les réglages de l'appareil."
+  ui_texte: "Trente-six composants, écrits en RYTHME. Chacun suit le clavier, les lecteurs d'écran, le mode sombre et les réglages de l'appareil."
   ui_voir: "Voir chacun, avec son code"
   ui_groupes: ["Disposition" "Texte et image" "Formulaires" "Actions et navigation" "Données" "Par-dessus l'écran"]
 
@@ -349,13 +352,13 @@ textes = {
   guide_chapeau: "Douze pas, dans l'ordre. Sans ordinateur, commencez par l'atelier : le code y est le même."
   guide: [
     ["Installer" "RYFLOW se sert de `rythme` et de `facile`. `ryflow doctor` dit ce qui est là, et ce qui manque pour le Web, Android ou iOS."]
-    ["Créer" "Dix modèles attendent : `ryflow templates` les montre. `ryflow dev` ouvre l'application et la refait à chaque changement ; l'écran, le défilement et l'état restent. Le bouton **Outils** montre le journal, l'état, l'écran et la vitesse."]
+    ["Créer" "Onze modèles attendent : `ryflow templates` les montre. `ryflow dev` ouvre l'application et la refait à chaque changement ; l'écran, le défilement et l'état restent. Le bouton **Outils** montre le journal, l'état, l'écran et la vitesse."]
     ["Écrire un écran" "Trois fonctions suffisent. `init` donne le premier état, `act` l'état qui suit une action, `view` l'écran de cet état. Rien ne se change sur place."]
     ["Plusieurs écrans, et ce qui reste" "Un champ `screen` dans l'état est l'adresse de l'écran. Un lien vers `/note/3` y mène, et le bouton Retour marche. `keep` dit ce que l'appareil garde."]
     ["Le thème" "Dans `project.ryflow`. Les couleurs non écrites restent celles de RYFLOW ; `ryflow lint` calcule les contrastes. Clair, sombre et contraste élevé viennent d'office."]
     ["Le verre et les mouvements" "Huit matières et douze mouvements. Ils s'effacent chez qui a demandé moins de transparence ou d'animations, et sur un appareil trop lent."]
     ["Parler à un serveur" "Une demande est une valeur, rendue avec l'état. La réponse revient à `act`. Votre serveur s'écrit dans `server/api.ry`, avec FACILE."]
-    ["L'appareil" "Position, notifications, microphone, photo, vibration, partage : la même fonction partout. Ce qui demande une permission se déclare, et la personne décide."]
+    ["L'appareil" "Position, notifications, microphone, photo, fichiers, contacts, coffre, vibration, partage : la même fonction partout. Ce qui demande une permission se déclare, et la personne décide."]
     ["Dessiner" "Le Studio glisse, règle et colore, et n'écrit que dans votre code. Ce qu'il ne comprend pas reste tel quel. Composants, réglages, code, thème, fichiers, construction : tout est au même endroit."]
     ["Tester" "`check` visite chaque écran et essaie chaque action. Vos tests s'écrivent en RYTHME. `--ecrans` compare chaque écran à l'image que vous avez gardée."]
     ["Construire" "Le Web sort dans `build/web/`, prêt pour n'importe quel hébergement. Android et iOS sont de vrais projets Gradle et Xcode, construits si leurs outils sont là."]

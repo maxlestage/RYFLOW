@@ -34,6 +34,22 @@ Le projet natif s'écrit partout, dans `build/android/` (Gradle) et `build/ios/`
 | Android | Java 17, Gradle 9.6 ou plus, le SDK (`ANDROID_HOME`) ; Android 8 ou plus sur l'appareil |
 | iOS | un Mac et Xcode 16 ou plus ; iOS 17 ou plus sur l'appareil |
 
+## Sans ordinateur
+
+GitHub construit l'application à votre place, depuis un téléphone :
+
+1. dans le Studio ou l'atelier, **Partager** donne un lien : toute l'application est dedans ;
+2. dans le dépôt, onglet **Actions → Fabriquer une application → Run workflow** : collez le lien, choisissez Android ou iOS ;
+3. le résultat est en bas de la page du lancement, sous **Artifacts**.
+
+Sans clé, Android donne un APK d'essai, qui s'installe directement. Sans compte développeur d'Apple, l'application iOS se construit mais ne s'installe sur aucun iPhone. Avec vos clés, rangées dans les secrets du dépôt, elles se publient : `RYFLOW_ANDROID_KEYSTORE_BASE64`, `RYFLOW_ANDROID_PASSWORD`, `RYFLOW_ANDROID_ALIAS`, `RYFLOW_APPLE_TEAM`, `RYFLOW_APPLE_KEY_BASE64`, `RYFLOW_APPLE_KEY_ID`, `RYFLOW_APPLE_KEY_ISSUER`.
+
+`ryflow receive LIEN` fait la même chose sur un ordinateur : le lien devient un projet, avec les permissions que son code demande.
+
+## L'icône et la tenue
+
+`assets/icone.png` est l'icône. Android la découpe en rond, en goutte ou en carré, selon le téléphone : elle y est un peu réduite, sur la couleur de son coin. `orientation = "portrait"` (ou `"landscape"`), dans `[app]`, dit comment on tient le téléphone ; sans elle, l'écran tourne. Une tablette tourne toujours.
+
 ## Signer
 
 Aucune clé ne s'écrit dans le projet.
@@ -42,6 +58,7 @@ Aucune clé ne s'écrit dans le projet.
 | --- | --- |
 | `RYFLOW_ANDROID_KEYSTORE`, `RYFLOW_ANDROID_PASSWORD`, `RYFLOW_ANDROID_ALIAS` | le fichier de clés, son mot de passe et le nom de la clé |
 | `RYFLOW_APPLE_TEAM` | l'équipe d'un compte développeur d'Apple : elle donne le `.ipa` |
+| `RYFLOW_APPLE_KEY`, `RYFLOW_APPLE_KEY_ID`, `RYFLOW_APPLE_KEY_ISSUER` | une clé d'App Store Connect (son fichier, son numéro, son émetteur) : elle signe sans personne devant l'écran |
 | `RYFLOW_APPLE_METHOD` | `app-store-connect` (d'office), `release-testing`, `debugging` ou `enterprise` |
 
 Sans clé, l'APK publié et l'application iOS se construisent, mais ne s'installent pas sur un appareil.
@@ -51,9 +68,9 @@ Sans clé, l'APK publié et l'application iOS se construisent, mais ne s'install
 - Les liens `fr.exemple.carnet:/note/3` ouvrent l'écran `#/note/3`. Avec `site`, les liens https aussi, si votre serveur le confirme (`assetlinks.json` pour Android).
 - Le geste Retour va à l'écran d'avant, puis quitte. Les barres du système, l'encoche et le clavier ne couvrent rien.
 - La taille du texte, le mode sombre et la réduction des animations sont ceux de l'appareil.
-- Les demandes à `/api/...` partent vers `site`, par l'hôte : il n'y a pas de règle CORS à ouvrir.
+- Les demandes à `/api/...` partent vers `site`, par l'hôte : il n'y a pas de règle CORS à ouvrir. Le cookie d'une connexion est gardé par le système ; l'interface ne le voit pas.
 - Une notification prévue survit à la fermeture de l'application et au redémarrage du téléphone.
 
 ## Ce qui est essayé
 
-À chaque changement, `exemples/appareil` est construite pour les deux plateformes, puis essayée dans un émulateur Android et un simulateur d'iPhone : permissions, position, son, copie, notification, rappel, lien, retour. L'émulateur de ces essais n'a pas de carte graphique : le verre y est opaque, et son dessin n'est donc pas essayé sur Android. Un simulateur ne remplace pas un vrai appareil, surtout pour le verre, la vibration, l'appareil photo et la fluidité.
+À chaque changement, `exemples/appareil` est construite pour les deux plateformes, puis essayée dans un émulateur Android et un simulateur d'iPhone : permissions, position, son, copie, notification, rappel, coffre, base de données, lien, retour. L'émulateur de ces essais n'a pas de carte graphique : le verre y est opaque, et son dessin n'est donc pas essayé sur Android. La signature d'Apple et la connexion d'un compte ne sont pas encore essayées dans ces applications. Un simulateur ne remplace pas un vrai appareil, surtout pour le verre, la vibration, l'appareil photo et la fluidité.

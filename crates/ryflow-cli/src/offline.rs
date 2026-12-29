@@ -2,7 +2,7 @@
 //! s'installe sur l'écran d'accueil.
 
 use crate::{live, web};
-use ryflow_core::{DARK, Error, LIGHT, Project, Result, Theme};
+use ryflow_core::{DARK, Error, LIGHT, Orientation, Project, Result, Theme};
 use ryflow_ui_ir::Value;
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
@@ -130,10 +130,15 @@ pub fn prepare(project: &Project) -> Result<Files> {
         String::new()
     };
     let manifest = format!(
-        "{{\"name\":{0},\"short_name\":{0},\"lang\":{1},\"start_url\":\"../\",\"scope\":\"../\",\"display\":\"standalone\",\"background_color\":\"{2}\",\"theme_color\":\"{2}\",\"icons\":[{icons}]}}\n",
+        "{{\"name\":{0},\"short_name\":{0},\"lang\":{1},\"start_url\":\"../\",\"scope\":\"../\",\"display\":\"standalone\",{3}\"background_color\":\"{2}\",\"theme_color\":\"{2}\",\"icons\":[{icons}]}}\n",
         text(&app.name),
         text(&app.language),
         colors.background,
+        match app.orientation {
+            Orientation::Any => "",
+            Orientation::Portrait => "\"orientation\":\"portrait\",",
+            Orientation::Landscape => "\"orientation\":\"landscape\",",
+        },
     );
     let folder = format!("{}/{}", web::FOLDER, live::FOLDER);
     project.write(format!("{folder}/app.webmanifest"), &manifest)?;

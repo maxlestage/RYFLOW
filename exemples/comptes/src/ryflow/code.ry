@@ -1,0 +1,16 @@
+# RYFLOW Code : exécuter du RYTHME que quelqu'un a écrit dans l'application.
+#
+# Ce fichier est fourni par RYFLOW. Une demande part avec l'état, comme pour un
+# serveur, et la réponse revient à `act` :
+#
+#   use ryflow/net
+#   use ryflow/code
+#   net.with(etat [code.execute("print(1 + 1)" "fini")])
+#
+# `act` reçoit "fini", avec `Ok("2\n")`, ce que le programme a écrit, ou
+# `Err({message: "..." line: 3})`, sa première erreur et sa ligne.
+
+## Exécute `programme` à part : il ne voit ni l'application, ni la page, ni un
+## serveur, et s'arrête après quelques millions d'appels. Il peut écrire
+## `use ryflow/ui` et `use ryflow/net`. Une valeur en dernier revient avec la réponse.
+fn execute(programme action valeur = ()) = {method: "run" to: "" body: programme action: action value: valeur}

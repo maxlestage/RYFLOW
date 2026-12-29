@@ -1,0 +1,90 @@
+# Des comptes et des notes privées. La connexion est tenue par le serveur : l'application ne
+# garde aucun mot de passe, et retrouve la personne à chaque ouverture.
+
+use ryflow/ui
+use ryflow/net
+
+fn init() = net.with(
+  {screen: [] moi: () attend: true raison: "" nom: "" email: "" secret: "" texte: "" notes: []}
+  [net.load("/api/moi" "moi")]
+)
+
+fn _demander(etat demande) = net.with({..etat attend: true raison: ""} [demande])
+fn _notes(etat) = net.with(etat [net.load("/api/notes" "notes")])
+
+fn _phrase(raison) = match raison
+  "network" -> "Pas de réseau : réessayez."
+  "timeout" -> "Le serveur ne répond pas : réessayez."
+  _ -> raison
+end
+
+# Un lien ou le bouton Retour ne mènent pas à un écran qui n'est pas pour cette personne.
+fn enter(etat) = if etat.moi != () and etat.moi.id == 0 and not contains([["entrer"] ["creer"]] etat.screen) then {..etat screen: ["entrer"]}
+  else if etat.moi != () and etat.moi.id != 0 and etat.screen != [] then {..etat screen: []}
+  else etat
+
+fn act(etat action valeur) = match action
+  "moi" -> match valeur
+    Ok(moi) if moi.id != 0 -> _notes({..etat attend: false moi: moi secret: "" screen: []})
+    Ok(moi) -> {..etat attend: false moi: moi screen: if etat.screen == ["creer"] then ["creer"] else ["entrer"]}
+    Err(raison) -> {..etat attend: false raison: _phrase(raison)}
+  end
+  "nom" -> {..etat nom: valeur}
+  "email" -> {..etat email: valeur}
+  "secret" -> {..etat secret: valeur}
+  "texte" -> {..etat texte: valeur}
+  "entrer" -> _demander(etat net.submit("post" "/api/connexion" {email: etat.email secret: etat.secret} "entre"))
+  "creer" -> _demander(etat net.submit("post" "/api/inscription" {nom: etat.nom email: etat.email secret: etat.secret} "entre"))
+  "entre" -> match valeur
+    Ok(_) -> _demander(etat net.load("/api/moi" "moi"))
+    Err(raison) -> {..etat attend: false secret: "" raison: _phrase(raison)}
+  end
+  "sortir" -> _demander(etat net.submit("post" "/api/sortie" {} "sorti"))
+  "sorti" -> net.with({..net.state(init()) email: etat.email} [net.load("/api/moi" "moi")])
+  "actualiser" -> _notes({..etat attend: true})
+  "notes" -> match valeur
+    Ok(notes) -> {..etat attend: false notes: notes}
+    Err(raison) -> {..etat attend: false raison: _phrase(raison)}
+  end
+  "ecrire" -> if trim(etat.texte) == "" then etat else _demander(etat net.submit("post" "/api/notes" {texte: etat.texte} "ecrite"))
+  "ecrite" -> match valeur
+    Ok(note) -> {..etat attend: false texte: "" notes: [note] + etat.notes}
+    Err(raison) -> {..etat attend: false raison: _phrase(raison)}
+  end
+  # Elle part tout de suite de l'écran, et revient si le serveur refuse.
+  "jeter" -> net.with({..etat notes: etat.notes |> filter(fn(n) = n.id != valeur)} [net.submit("delete" "/api/notes/{valeur}" {} "jetee")])
+  "jetee" -> match valeur
+    Ok(_) -> etat
+    Err(raison) -> _notes({..etat raison: _phrase(raison)})
+  end
+  _ -> net.with({..etat attend: true raison: ""} [net.load("/api/moi" "moi")])
+end
+
+fn _faute(etat) = if etat.raison == "" then [] else [ui.badge(etat.raison "danger") |> ui.named("raison")]
+
+fn _porte(etat titre champs bouton action autre) = ui.column({gap: 20} [
+  ui.heading(titre)
+  ui.glass_card({padding: 20 gap: 16} [
+    ..champs
+    ui.field("Courriel" etat.email) |> ui.kind("email") |> ui.on_change("email") |> ui.named("email")
+    ui.field("Mot de passe" etat.secret) |> ui.kind("password") |> ui.on_change("secret") |> ui.on_submit(action) |> ui.named("secret")
+    .._faute(etat)
+    ui.button(if etat.attend then "Un instant…" else bouton) |> ui.on_press(action) |> ui.disabled(etat.attend) |> ui.named("valider")
+  ])
+  autre
+])
+
+fn view(etat) = match etat
+  {moi: () raison: ""} -> ui.column({gap: 20} [ui.heading("Comptes") ui.progress("Un instant…")])
+  {moi: ()} -> ui.column({gap: 20} [ui.heading("Comptes") .._faute(etat) ui.button("Réessayer") |> ui.on_press("reessayer")])
+  {screen: ["creer"]} -> _porte(etat "Créer un compte" [ui.field("Nom" etat.nom) |> ui.kind("name") |> ui.on_change("nom") |> ui.named("nom")] "Créer" "creer" ui.link("J'ai déjà un compte" "/entrer" "quiet"))
+  {screen: ["entrer"]} -> _porte(etat "Se connecter" [] "Entrer" "entrer" ui.link("Créer un compte" "/creer" "quiet"))
+  _ -> ui.column({gap: 16} [
+    ui.nav_bar("Bonjour {etat.moi.nom}" [ui.button("Sortir") |> ui.icon("close") |> ui.compact() |> ui.on_press("sortir") |> ui.named("sortir")])
+    ui.refresh("Actualiser" etat.attend) |> ui.on_press("actualiser")
+    ui.field("Une note" etat.texte) |> ui.on_change("texte") |> ui.on_submit("ecrire") |> ui.named("texte")
+    ui.button("Ajouter") |> ui.on_press("ecrire") |> ui.named("ajouter")
+    .._faute(etat)
+    ui.list(etat.notes |> map(fn(n) = ui.swipe(ui.paragraph(n.texte) [ui.button("Jeter") |> ui.icon("trash") |> ui.on_press("jeter" n.id)])))
+  ])
+end

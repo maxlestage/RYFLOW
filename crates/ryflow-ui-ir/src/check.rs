@@ -329,6 +329,9 @@ impl Checker {
                 "un refresh va en haut de l'écran : le premier de son ui.column, ou juste après la nav_bar".to_string(),
             );
         }
+        if node.kind == Kind::Toast && depth != 2 {
+            self.add("UI018", &place, "un toast va directement dans le premier composant de l'écran".to_string());
+        }
         if node.kind == Kind::Dialog && (depth != 2 || std::mem::replace(&mut self.dialogs, true)) {
             self.add("UI012", &place, "une seule fenêtre dialog à la fois, directement dans le premier composant de l'écran".to_string());
         }

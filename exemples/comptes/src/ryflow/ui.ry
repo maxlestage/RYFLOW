@@ -1,0 +1,261 @@
+# RYFLOW UI : les composants d'un écran, en RYTHME.
+#
+# Ce fichier est fourni par RYFLOW. Chaque fonction donne un simple
+# enregistrement : il se compare, se transforme et se teste comme les autres.
+#
+#   use ryflow/ui
+#   ui.column({gap: 16} [
+#     ui.heading("Bonjour")
+#     ui.button("Continuer") |> ui.on_press("continuer")
+#   ])
+
+fn _contenant(genre options enfants) = {kind: genre props: options children: enfants}
+fn _feuille(genre props) = {kind: genre props: props}
+fn _regle(vue nom valeur) = {..vue props: put(vue.props nom valeur)}
+fn _evenement(vue nom action valeur) = {..vue events: put(unwrap_or(get(vue "events") {}) nom (if valeur == () then action else [action valeur]))}
+
+## Des composants l'un sous l'autre. Options : gap, padding, align.
+fn column(options enfants) = _contenant("column" options enfants)
+
+## Des composants côte à côte. Options : gap, padding, align.
+fn row(options enfants) = _contenant("row" options enfants)
+
+## Des composants l'un sur l'autre, le dernier devant. `ui.place` dit où chacun se met.
+fn stack(options enfants) = _contenant("stack" options enfants)
+
+## Des composants en colonnes égales : autant que la largeur en permet, chacune
+## d'au moins `min`. Options : min (160 sans rien dire), gap, padding.
+fn grid(options enfants) = _contenant("grid" options enfants)
+
+## Des composants sur une seule ligne, que l'on fait glisser du doigt ou avec
+## les flèches du clavier. `etiquette` dit ce qu'ils sont à qui ne les voit pas.
+fn scroll(etiquette enfants) = _contenant("scroll" {label: etiquette} enfants)
+
+## Un panneau de verre. Options : material, blur, opacity, radius,
+## reflection, refraction, dynamic_light, shadow, noise, gap, padding.
+fn glass_card(options enfants) = _contenant("glass_card" options enfants)
+
+## Les écrans principaux, en bas de l'application : des liens, comme
+## `ui.link("Accueil" "/")`. Une par écran, dans le premier composant.
+fn tab_bar(liens) = _contenant("tab_bar" {} liens)
+
+## Le titre d'un écran, en haut, qui reste visible quand l'écran glisse ; il remplace
+## `heading`. Des liens, des boutons et des menus vont à droite, et un lien d'icône
+## "back", écrit en premier, va à gauche. Le premier composant d'un écran.
+fn nav_bar(titre actions = []) = _contenant("nav_bar" {title: titre} actions)
+
+## Un titre.
+fn heading(texte) = _feuille("heading" {text: texte})
+
+## Un paragraphe.
+fn paragraph(texte) = _feuille("paragraph" {text: texte})
+
+## Un mot mis en valeur, comme un état ou un nombre. `sens` : accent, success,
+## warning, danger. La couleur ne suffit pas : le texte doit tout dire.
+fn badge(texte sens = ()) = _feuille("badge" (if sens == () then {text: texte} else {text: texte tone: sens}))
+
+## Une personne : sa photo, ou ses initiales dans un rond.
+fn avatar(nom photo = ()) = _feuille("avatar" (if photo == () then {name: nom} else {name: nom source: photo}))
+
+## Un bouton ; `"quiet"` pour une action secondaire, plus discrète.
+fn button(etiquette look = ()) = _feuille("button" (if look == () then {label: etiquette} else {label: etiquette look: look}))
+
+## Un lien vers un écran de l'application, comme `"/tache/3"`, ou une adresse
+## https ; `"main"` ou `"quiet"` lui donne la forme d'un bouton.
+fn link(etiquette adresse look = ()) = _feuille("link" (if look == () then {label: etiquette to: adresse} else {label: etiquette to: adresse look: look}))
+
+## Une image et ce qu'elle montre ; `""` pour une image décorative.
+fn image(source description) = _feuille("image" {source: source description: description})
+
+## La même image, coupée à ces proportions : "1:1", "4:3", "3:4", "3:2", "2:3",
+## "16:9" ou "9:16". Sa place est prise avant qu'elle arrive : rien ne saute.
+fn ratio(image proportions) = _regle(image "ratio" proportions)
+
+## Un champ de saisie, et ce qu'il contient.
+fn field(etiquette valeur = ()) = _feuille("field" (if valeur == () then {label: etiquette} else {label: etiquette value: valeur}))
+
+## Le même champ, pour autre chose qu'un texte : number, date, time, email,
+## password, phone, url, search, name, otp pour le code reçu par message, long pour
+## plusieurs lignes, ou code. `act` reçoit
+## toujours un texte : `"2.5"`, `"2026-12-31"`, `"18:30"`, ou `""`.
+fn kind(champ sorte) = _regle(champ "kind" sorte)
+
+## Le même champ, avec une explication dessous.
+fn hint(champ texte) = _regle(champ "hint" texte)
+
+## Le même champ, avec ce qui n'y va pas, à la place de l'explication ; `""` si tout va bien.
+fn error(champ texte) = _regle(champ "error" texte)
+
+## Le même bouton, champ, interrupteur ou choix, que l'on ne peut pas toucher.
+fn disabled(vue eteint = true) = _regle(vue "disabled" eteint)
+
+## Le même bouton, lien ou menu, avec une icône devant son étiquette ; au-dessus dans
+## `tab_bar`. Les noms sont dans docs/architecture.md : "plus", "trash", "home"…
+fn icon(vue nom) = _regle(vue "icon" nom)
+
+## Le même bouton, dont on ne voit que l'icône. L'étiquette est toujours lue à voix haute.
+fn compact(vue seule = true) = _regle(vue "compact" seule)
+
+## Un mouvement : "fade" "rise" "drop" "left" "right" "zoom" ou "flip" amènent le
+## composant, "bounce" et "shake" attirent l'œil, "pulse" "float" et "spin" durent.
+## Rien ne bouge chez qui a demandé moins d'animations à son appareil.
+fn animate(vue mouvement) = _regle(vue "animate" mouvement)
+
+## Combien de secondes attendre avant, et combien il dure.
+fn delay(vue secondes) = _regle(vue "delay" secondes)
+fn duration(vue secondes) = _regle(vue "duration" secondes)
+
+## Quand il commence : "now", ou "view", au passage du composant pendant le défilement.
+fn trigger(vue quand) = _regle(vue "trigger" quand)
+
+## Où il se met dans un `stack` : "center" "top" "bottom" "start" "end", deux à la
+## fois comme "top-end", ou "fill" pour prendre toute la place.
+fn place(vue ou) = _regle(vue "place" ou)
+
+## Sa largeur au plus et sa hauteur au moins, en pixels. `grow` prend la place qui reste.
+fn max_width(vue pixels) = _regle(vue "max_width" pixels)
+fn min_height(vue pixels) = _regle(vue "min_height" pixels)
+fn grow(vue prend = true) = _regle(vue "grow" prend)
+
+## Les mêmes composants, qui arrivent l'un après l'autre.
+fn stagger(enfants mouvement = "rise" ecart = 0.06) = enfants |> enumerate |> map(fn([i vue]) = vue |> animate(mouvement) |> delay(i * ecart))
+
+## Un texte fait de plusieurs morceaux : des textes, ui.bold, ui.italic, ui.mark,
+## ui.code et des ui.link. Les espaces entre deux morceaux s'écrivent dans les textes.
+fn rich_text(morceaux) = _contenant("rich_text" {} morceaux |> map(fn(x) = if type_of(x) == "Text" then span(x) else x))
+
+## Un morceau de `rich_text`, dans l'un de ces styles : "strong" "emphasis" "mark" "code" "strike".
+fn span(texte style = ()) = _feuille("span" (if style == () then {text: texte} else {text: texte style: style}))
+
+## Un morceau en gras.
+fn bold(texte) = span(texte "strong")
+
+## Un morceau en italique.
+fn italic(texte) = span(texte "emphasis")
+
+## Un morceau surligné.
+fn mark(texte) = span(texte "mark")
+
+## Un morceau de code.
+fn code(texte) = span(texte "code")
+
+## Un bouton qui ouvre des actions, dont on touche une seule : `["Copier"
+## "Supprimer"]`, ou `[["copier" "Copier"] …]`. Avec `on_change`, `act` reçoit
+## celle que l'on a touchée. `"quiet"` pour un bouton plus discret.
+fn menu(etiquette actions look = ()) = do
+  props = {label: etiquette options: actions |> map(fn(a) = if type_of(a) == "List" then a else [a a])}
+  _feuille("menu" (if look == () then props else {..props look: look}))
+end
+
+## Un bouton discret qui montre ces composants par-dessus l'écran : une explication,
+## quelques réglages. Toucher à côté referme la bulle, sans rien lancer.
+fn popover(etiquette enfants) = _contenant("popover" {label: etiquette} enfants)
+
+## Un interrupteur, allumé ou non.
+fn toggle(etiquette allume) = _feuille("toggle" {label: etiquette on: allume})
+
+## Une question et ses réponses, dont une seule est choisie : des textes, ou
+## `[valeur texte]` quand ce qu'on lit n'est pas ce que l'application garde.
+fn choice(etiquette reponses valeur) = _feuille("choice" {label: etiquette options: reponses |> map(fn(r) = if type_of(r) == "List" then r else [r r]) value: valeur})
+
+## Un nombre entre `bas` et `haut`, que l'on règle en faisant glisser. `act` reçoit un nombre.
+fn slider(etiquette valeur bas haut) = _feuille("slider" {label: etiquette value: valeur low: bas high: haut})
+
+## Le même réglage, qui avance de `pas` en `pas` ; de 1 en 1 sans rien dire.
+fn step(reglage pas) = _regle(reglage "step" pas)
+
+## Où en est un travail, de 0 à 1. Sans `valeur`, on ne sait pas quand il finira.
+fn progress(etiquette valeur = ()) = _feuille("progress" (if valeur == () then {label: etiquette} else {label: etiquette value: valeur}))
+
+## Des nombres à comparer, en barres : `[["Lundi" 12] ["Mardi" 8]]`, sans nombre négatif.
+fn chart(etiquette valeurs) = _feuille("chart" {label: etiquette points: valeurs})
+
+## Une vidéo, que l'on lance soi-même. Sa description est lue par un lecteur d'écran.
+fn video(source description) = _feuille("video" {source: source description: description})
+
+## L'image montrée avant qu'une vidéo commence.
+fn poster(video image) = _regle(video "poster" image)
+
+## Un son, que l'on lance soi-même, sous son nom.
+fn audio(etiquette source) = _feuille("audio" {label: etiquette source: source})
+
+## Un dessin, de cette largeur et de cette hauteur, qui prend toute la place :
+## `x` va vers la droite et `y` vers le bas. Sa description est lue à voix haute.
+fn drawing(description largeur hauteur formes) = _feuille("drawing" {description: description width: largeur height: hauteur shapes: formes})
+
+## Un rond autour de `x` et `y`. Une couleur est "text", "soft", "accent",
+## "success", "warning", "danger", qui suivent le thème, ou "#ff8800".
+fn disc(x y rayon couleur = "accent") = ["disc" x y rayon couleur]
+
+## Un rectangle, depuis son coin en haut à gauche.
+fn box(x y largeur hauteur couleur = "accent") = ["box" x y largeur hauteur couleur]
+
+## Un trait qui passe par ces points, `[[0 0] [10 20] ..]`.
+fn stroke(points couleur = "text" epaisseur = 2) = ["stroke" points epaisseur couleur]
+
+## Une forme pleine dont ces points sont les coins.
+fn polygon(points couleur = "accent") = ["polygon" points couleur]
+
+## Une ligne souple qui passe par ces points.
+fn curve(points couleur = "text" epaisseur = 2) = ["curve" points epaisseur couleur]
+
+## Une forme pleine, sans aucun coin, qui passe par ces points.
+fn blob(points couleur = "accent") = ["blob" points couleur]
+
+## Une couleur qui passe de l'une à l'autre, vers le bas ou vers la droite, pour
+## remplir une forme : `ui.box(0 0 200 80 ui.fade("#8ec5ff" "#ffffff"))`.
+fn fade(de vers sens = "down") = ["fade" de vers sens]
+
+## Des textes et des nombres en lignes : `[["Équipe" "Points"] ["Rouge" 12]]`.
+## La première ligne nomme les colonnes, et la première colonne nomme les lignes.
+fn table(etiquette lignes) = _feuille("table" {label: etiquette rows: lignes})
+
+## Des éléments en vignettes, autant de colonnes que la largeur en permet :
+## `[["tarte" "Tarte aux pommes" "45 minutes" "assets/tarte.webp"] …]`, soit une
+## clé, un titre, puis au choix un texte et une image. Avec `on_change`, `act`
+## reçoit la clé de celui que l'on a touché.
+fn collection(etiquette elements) = do
+  complet = fn(e) = if type_of(e) == "List" then take(e + (if len(e) == 1 then e else []) + ["" ""] 4) else [e e "" ""]
+  _feuille("collection" {label: etiquette items: elements |> map(complet)})
+end
+
+## Des composants l'un sous l'autre, séparés par un trait.
+fn list(enfants) = _contenant("list" {} enfants)
+
+## Une ligne que l'on fait glisser vers la gauche pour découvrir un à trois boutons,
+## comme dans les messages d'un téléphone : `ui.swipe(ligne [ui.button("Jeter") |> ui.on_press("jeter" id)])`.
+## Avec une souris, les boutons restent visibles.
+fn swipe(ligne boutons) = _contenant("swipe" {} [ligne] + boutons)
+
+## Ce qui actualise l'écran quand on le tire vers le bas : le premier composant de l'écran,
+## ou juste après la nav_bar. `occupe` dit que c'est en cours ; `on_press` donne l'action.
+fn refresh(etiquette occupe = false) = _feuille("refresh" {label: etiquette busy: occupe})
+
+## La fin d'une longue liste : quand on y arrive, `on_press` lance l'action qui va chercher
+## la suite. `occupe` dit que c'est en cours. Sans suite, ne la donnez plus.
+fn more(etiquette occupe = false) = _feuille("more" {label: etiquette busy: occupe})
+
+## Un message qui passe en bas de l'écran, comme `ui.toast("C'est enregistré" "success")`.
+## `on_close` lance l'action qui l'ôte de l'état : après quatre secondes, ou en le touchant.
+fn toast(texte sens = ()) = _feuille("toast" (if sens == () then {text: texte} else {text: texte tone: sens}))
+
+## Une fenêtre par-dessus l'écran. Une à la fois, dans le premier composant ;
+## elle est ouverte tant que `view` la donne.
+fn dialog(titre enfants) = _contenant("dialog" {title: titre} enfants)
+
+## La même fenêtre, qui lance `action` quand on touche à côté ou la touche Échap.
+fn on_close(vue action valeur = ()) = _evenement(vue "close" action valeur)
+
+## Le même composant, qui lance `action` quand on le touche. `act` reçoit
+## `valeur` avec elle : ce que l'action concerne.
+fn on_press(vue action valeur = ()) = _evenement(vue "press" action valeur)
+
+## Le même composant, qui lance `action` quand on le change. `act` reçoit ce
+## qu'il contient maintenant ; `[valeur contenu]` si une valeur est donnée ici.
+fn on_change(vue action valeur = ()) = _evenement(vue "change" action valeur)
+
+## Le même champ, qui lance `action` quand on valide au clavier.
+fn on_submit(vue action valeur = ()) = _evenement(vue "submit" action valeur)
+
+## Le même composant, avec un nom unique dans l'écran.
+fn named(vue nom) = {..vue id: nom}

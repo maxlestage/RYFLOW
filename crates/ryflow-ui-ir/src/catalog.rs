@@ -70,6 +70,10 @@ pub enum Kind {
     Swipe,
     /// Ce qui actualise l'écran quand on le tire vers le bas.
     Refresh,
+    /// La fin d'une liste, qui demande la suite quand on y arrive.
+    More,
+    /// Un message qui passe, puis s'en va.
+    Toast,
     /// Une fenêtre par-dessus l'écran, qui attend une réponse.
     Dialog,
 }
@@ -201,7 +205,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 34] = [
+    pub const ALL: [Kind; 36] = [
         Kind::Column,
         Kind::Row,
         Kind::Stack,
@@ -235,6 +239,8 @@ impl Kind {
         Kind::List,
         Kind::Swipe,
         Kind::Refresh,
+        Kind::More,
+        Kind::Toast,
         Kind::Dialog,
     ];
 
@@ -385,6 +391,8 @@ impl Kind {
             },
             Kind::List => KindSpec { name: "list", props: &[], events: &[], children: true },
             Kind::Swipe => KindSpec { name: "swipe", props: &[], events: &[], children: true },
+            Kind::More => leaf("more", const { &[needed("label", LABEL), optional("busy", Shape::Bool)] }, &["press"]),
+            Kind::Toast => leaf("toast", const { &[needed("text", LABEL), optional("tone", Shape::Choice(TONES))] }, &["close"]),
             Kind::Refresh => leaf("refresh", const { &[needed("label", LABEL), optional("busy", Shape::Bool)] }, &["press"]),
             Kind::Dialog => KindSpec { name: "dialog", props: const { &[needed("title", LABEL)] }, events: &["close"], children: true },
         }

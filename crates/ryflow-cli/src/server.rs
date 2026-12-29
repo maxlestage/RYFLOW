@@ -79,6 +79,9 @@ pub fn build(project: &Project, purpose: Purpose) -> Result<()> {
     if exists(project) {
         // Un autre site ne peut pas écrire à la place de la personne.
         app.push_str("  |> middleware(mw.csrf())\n  |> api.routes\n");
+        // Ce que FACILE dit lui-même, comme un mot de passe refusé, dans la langue de l'application.
+        let language = if project.manifest.app.language.starts_with("fr") { "fr" } else { "en" };
+        app.push_str(&format!("  |> settings({{lang: \"{language}\"}})\n"));
     }
     project.write(format!("{FOLDER}/app.ry"), &app)?;
     let checked = FACILE.run(project.root(), &["check", FOLDER, "--lang", "fr"], Duration::from_secs(60))?;

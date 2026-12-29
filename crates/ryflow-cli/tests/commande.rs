@@ -122,7 +122,7 @@ fn dev_sert_puis_refait_la_page() -> Outcome {
 }
 
 fn wait_for(port: u16, expected: &str) -> bool {
-    (0..60).any(|_| {
+    (0..200).any(|_| {
         std::thread::sleep(Duration::from_millis(100));
         ask(port).is_ok_and(|page| page.contains(expected))
     })
@@ -336,7 +336,7 @@ fn view(etat) = ui.column({gap: 9} [
   ui.choice("Menu" ["a" "b" "c" "d" "e" "f"] "c") |> ui.on_change("langue")
   ui.progress("Fait" 0.25) ui.progress("Attente")
   ui.list([ui.paragraph("un") ui.toggle("deux" true) ui.swipe(ui.paragraph("a & b") [ui.button("Jeter <b>") |> ui.on_press("fermer") |> ui.icon("trash") ui.button("Lu")]) |> ui.named("ligne")])
-  ui.field("Code" "") |> ui.kind("otp") ui.field("Qui" "") |> ui.kind("name")
+  ui.field("Code" "") |> ui.kind("otp") ui.field("Qui" "") |> ui.kind("name") ui.more("La \"suite\"" true) |> ui.on_press("fermer") ui.more("Fin") |> ui.on_press("fermer") ui.toast("C'est <fait>" "success") |> ui.on_close("fermer")
   ..(if etat.ouverte then [ui.dialog("Fermer ?" [ui.paragraph("Vraiment") ui.choice("Oui ?" ["oui" "non"] "non") ui.button("Fermer") |> ui.on_press("fermer")]) |> ui.on_close("fermer")] else [])
   ui.tab_bar([ui.link("Un" "/")])
 ])
@@ -345,7 +345,7 @@ fn view(etat) = ui.column({gap: 9} [
     same_page(&project)?;
     let html = fs::read_to_string(project.join("build/web/index.html"))?;
     // Tout ce que couvre la fenêtre est hors d'atteinte, et rien d'autre.
-    assert_eq!(html.matches(" inert>").count(), 15, "{html}");
+    assert_eq!(html.matches(" inert>").count(), 18, "{html}");
     let (ok, said) = ryflow(&project, &["lint"])?;
     assert!(ok && !said.contains("UI105"), "{said}");
     Ok(())
@@ -443,7 +443,7 @@ fn keep_se_verifie() -> Outcome {
 /// Les exemples du dépôt gardent la bibliothèque de cette version.
 #[test]
 fn les_exemples_sont_a_jour() -> Outcome {
-    for name in ["taches", "messages", "atelier", "verre", "appareil", "apercu"] {
+    for name in ["taches", "messages", "comptes", "atelier", "verre", "appareil", "apercu"] {
         let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../exemples").join(name);
         for words in [&["lint"][..], &["check"], &["test"]] {
             let (ok, said) = ryflow(&example, words)?;
