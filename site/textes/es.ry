@@ -75,7 +75,7 @@ textes = {
   verre_titre: "El cristal es un material, no un tema."
   verre_texte: "Ocho materiales, ajustables uno por uno. Y siempre una alternativa opaca: ningún componente exige Liquid Glass."
   verre_ouvrir: "Tocar el cristal de verdad"
-  verre_note: "Demostración en CSS. Todos estos ajustes ya funcionan en una aplicación RYFLOW, donde la luz sigue el desplazamiento y la tarjeta gráfica curva las formas del fondo en el borde del cristal. Sin tarjeta gráfica el cristal sigue ahí, sin esa curvatura."
+  verre_note: "Demostración en CSS. Todos estos ajustes ya funcionan en una aplicación RYFLOW, donde la luz sigue el desplazamiento y la tarjeta gráfica curva las formas del fondo en el borde del cristal. Sin tarjeta gráfica el cristal sigue ahí, sin esa curvatura. Y si el dispositivo no da abasto, los efectos se retiran uno a uno."
   verre: {
     materiau: "Material"
     flou: "Desenfoque"

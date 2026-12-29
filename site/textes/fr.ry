@@ -81,7 +81,7 @@ textes = {
   verre_titre: "Le verre est une matière, pas un thème."
   verre_texte: "Huit matériaux, réglables un par un. Et toujours un repli opaque : aucun composant n'exige le Liquid Glass."
   verre_ouvrir: "Toucher le vrai verre"
-  verre_note: "Démonstration en CSS. Tous ces réglages marchent déjà dans une application RYFLOW, où la lumière suit le défilement, et où la carte graphique courbe les formes du fond au bord du verre. Sans carte graphique, le verre reste, sans cette courbure."
+  verre_note: "Démonstration en CSS. Tous ces réglages marchent déjà dans une application RYFLOW, où la lumière suit le défilement, et où la carte graphique courbe les formes du fond au bord du verre. Sans carte graphique, le verre reste, sans cette courbure. Et si l'appareil ne suit pas, les effets se retirent un par un."
   verre: {
     materiau: "Matériau"
     flou: "Flou"

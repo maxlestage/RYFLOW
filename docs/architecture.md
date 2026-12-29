@@ -367,6 +367,10 @@ Aucun style ne sait déformer dans Safari ce qui est derrière un panneau. RYFLO
 
 `toucher.js` accompagne toute application qui réagit : la pastille d'un choix ou des onglets coule de l'ancienne place à la nouvelle, au doigt comme au clavier. On peut aussi glisser le doigt sur les onglets ou les réponses : la pastille suit, et la case sous le doigt est choisie quand on le lève. Un interrupteur se tire de la même façon, et le bouton d'un réglage grossit tant qu'on le tient. Une fenêtre, un menu ou une bulle sort du bouton que l'on a touché, comme une goutte qui s'étire, et y rentre en se fermant : c'est une copie muette du panneau qui bouge, retirée aussitôt après. Un écran grandit depuis ce que l'on a touché, recule quand on revient, et glisse du côté de l'onglet choisi ; il ne sort jamais des marges, et rien ne s'ajoute au retour que Safari anime déjà. Boutons et interrupteurs s'enfoncent, en CSS. Rien de cela ne bouge si l'appareil demande moins d'animations.
 
+### Sur un appareil lent
+
+Pendant un geste ou un défilement, `toucher.js` mesure le temps entre deux images. S'il dépasse 40 ms, plus de la moitié du temps et deux fois de suite, `data-allege` monte d'un palier sur la page : 1, la courbure se dessine moins finement ; 2, plus de courbure ni de lumière qui bouge ; 3, le verre est opaque. Si le dernier palier n'accélère rien, tout revient. Un téléphone limité à 30 images par seconde garde son verre.
+
 ### Sans verre
 
 Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de transparence ou plus de contraste, ou si le navigateur ne sait pas flouter, le panneau est opaque.

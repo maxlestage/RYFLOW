@@ -129,7 +129,9 @@ void main() {
   }
 
   function dessiner() {
-    const fond = calme.matches || !verres.length ? null : lireFond();
+    // Ce que `toucher.js` a dû retirer à un appareil trop lent.
+    const allege = document.documentElement.dataset.allege || 0;
+    const fond = calme.matches || allege > 1 || !verres.length ? null : lireFond();
     cadre.hidden = !fond;
     if (!fond) return void (avant = "");
     const corps = document.body.getBoundingClientRect(), large = document.documentElement.clientWidth;
@@ -152,7 +154,7 @@ void main() {
       const coupe = r ? [k.left - x0, k.top - y0, k.width, k.height, rangees.get(r).force * clair] : [0, 0, large, hauteur, clair];
       boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0, ...coupe]);
     }
-    const net = Math.min(devicePixelRatio || 1, 2);
+    const net = allege > 0 ? 1 : Math.min(devicePixelRatio || 1, 2);
     const vu = JSON.stringify([boites, x0, y0, haut, large, hauteur, net, fond, doigt.force && [doigt.x, doigt.y]]);
     if (vu === avant) return;
     avant = vu;
@@ -239,6 +241,8 @@ void main() {
   // Le glissement d'une rangée ne remonte pas jusqu'à la page : on l'écoute en descendant.
   addEventListener("scroll", reveiller, { passive: true, capture: true });
   addEventListener("resize", reveiller);
+  // Une arrivée plus lente que prévu : le verre se redessine une fois en place.
+  addEventListener("animationend", reveiller);
   addEventListener("pointerdown", toucher, { passive: true });
   addEventListener("pointermove", (e) => doigt.but && e.isPrimary && (Object.assign(doigt, { x: e.clientX, y: e.clientY }), reveiller()), { passive: true });
   // Un doigt qui fait défiler la page donne `pointercancel`.
@@ -248,5 +252,6 @@ void main() {
   const main = document.querySelector("main");
   new MutationObserver(revoir).observe(main, { childList: true, subtree: true, attributes: true });
   new ResizeObserver(reveiller).observe(main);
+  new MutationObserver(reveiller).observe(document.documentElement, { attributes: true, attributeFilter: ["data-allege"] });
   revoir();
 })();

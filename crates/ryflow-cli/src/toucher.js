@@ -322,3 +322,49 @@ document.addEventListener("touchstart", () => {}, { passive: true });
     }
   }).observe(document.body, { childList: true, subtree: true });
 }
+
+// Un appareil qui ne suit pas perd les effets un par un : la finesse de la courbure,
+// puis la courbure et la lumière, puis la transparence. Rien ne se mesure au repos,
+// et si alléger ne sert à rien, le verre n'y était pour rien : il revient.
+{
+  const LENT = 40, FENETRE = 20;
+  const calme = matchMedia("(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)");
+  let ecarts = [], avant = 0, jusque = 0, attente = performance.now() + 2500, tourne = false, lentes = 0, palier = 0, premier = 0, fini = false;
+  const passer = (n) => {
+    palier = n;
+    if (n) document.documentElement.dataset.allege = n;
+    else delete document.documentElement.dataset.allege;
+  };
+  function juger(heure) {
+    const milieu = ecarts.sort((a, b) => a - b)[FENETRE / 2];
+    ecarts = [];
+    if (palier === 3) {
+      fini = true;
+      if (milieu > premier * 0.85) passer(0);
+      return;
+    }
+    lentes = milieu > LENT ? lentes + 1 : 0;
+    // Une lenteur passagère ne compte pas : il en faut deux de suite pour commencer.
+    if (lentes < (palier ? 1 : 2)) return;
+    if (!palier) premier = milieu;
+    lentes = 0;
+    attente = heure + 400;
+    passer(palier + 1);
+  }
+  function mesurer(heure) {
+    const ecart = heure - avant;
+    if (avant && avant > attente && ecart < 250) ecarts.push(ecart);
+    avant = heure;
+    if (ecarts.length === FENETRE) juger(heure);
+    if (heure < jusque && !fini) requestAnimationFrame(mesurer);
+    else tourne = false;
+  }
+  const bouger = (e) => {
+    if (fini || calme.matches || (e.type === "pointermove" && !e.buttons)) return;
+    jusque = performance.now() + 400;
+    if (tourne) return;
+    [tourne, avant] = [true, 0];
+    requestAnimationFrame(mesurer);
+  };
+  for (const nom of ["scroll", "pointerdown", "pointermove", "click"]) addEventListener(nom, bouger, { passive: true, capture: true });
+}
