@@ -18,3 +18,4 @@ photos = true
 microphone = true
 location = true
 notifications = true
+biometrics = true

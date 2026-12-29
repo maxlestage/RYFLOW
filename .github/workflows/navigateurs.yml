@@ -76,6 +76,7 @@ jobs:
           node navigateurs.mjs
           node studio.mjs ../target/release/ryflow
           node gestes.mjs ../target/release/ryflow
+          node applications.mjs
 
       - name: La vitesse
         run: |

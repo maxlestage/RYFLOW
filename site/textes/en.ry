@@ -126,6 +126,9 @@ textes = {
     ["A vault" "A secret is stored encrypted by the phone, behind the face, the fingerprint or the code if you ask for it."]
     ["A database" "`ryflow/base` keeps thousands of records on the device, filters and sorts them, offline."]
     ["Accounts" "The `comptes` template signs people up, signs them in and keeps each one's notes private, with its FACILE server."]
+    ["A fix, right away" "`ryflow update` signs a new version. Phones check it, take it without going through the store, and return to the previous one if it does not start."]
+    ["From a link to an app" "`ryflow receive` turns the link given by the Studio into a project: the code, the theme, the icon and the permissions."]
+    ["The small things people expect" "A list that asks for more when you reach its end, and a message that shows up then leaves, with `ui.more` and `ui.toast`."]
   ]
   ui_texte: "Thirty-six components, written in RYTHME. Each one follows the keyboard, screen readers, dark mode and the settings of the device."
   ui_voir: "See each one, with its code"

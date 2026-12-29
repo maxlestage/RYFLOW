@@ -65,7 +65,7 @@ fn _pas(etat resultat) = match resultat
     Err(_) -> _fautive(etat t.pas_un_ecran 0)
     Ok(pas) -> do
       # Un essai attend, partage, copie et prend des photos, mais ne parle à aucun serveur.
-      [attentes autres] = partition(pas.demandes fn(d) = contains(["wait" "share" "copy" "photo" "haptic" "forget" "can" "resumed"] d.method))
+      [attentes autres] = partition(pas.demandes fn(d) = contains(essai.sait d.method))
       m = {
         ..etat.marche
         etat: pas.etat
@@ -74,7 +74,7 @@ fn _pas(etat resultat) = match resultat
       }
       # Ce que son `keep` rend revient à l'essai suivant.
       tenu = if pas.garde == () or pas.garde == _garde(unwrap_or(_projet(etat m.id) {})) then etat else _changer(etat m.id fn(x) = {..x garde: pas.garde})
-      plus_tard = attentes |> map(fn(d) = {..d action: "tic" value: [m.essai d.action d.value]})
+      plus_tard = attentes |> map(fn(d) = {..essai.chez_lui(d "{m.id}" m.code) action: "tic" value: [m.essai d.action d.value]})
       suite = match m.file
         [geste ..file] -> _avancer({..tenu marche: {..m file: file}} geste)
         [] -> do

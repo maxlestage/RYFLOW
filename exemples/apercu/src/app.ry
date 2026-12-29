@@ -46,7 +46,7 @@ fn _pas(etat resultat) = match resultat
   Ok(sortie) -> match essai.lire(sortie)
     Err(_) -> {..etat marche: {..etat.marche occupe: false file: [] faute: "0|"}}
     Ok(pas) -> do
-      [attentes autres] = partition(pas.demandes fn(d) = contains(["wait" "share" "copy" "photo" "haptic" "forget" "can" "resumed" "locate" "notify" "record"] d.method))
+      [attentes autres] = partition(pas.demandes fn(d) = contains(essai.sait + ["locate" "notify" "record" "unlock" "contact"] d.method))
       m = {..etat.marche etat: pas.etat vue: pas.vue occupe: false faute: "" file: etat.marche.file + (autres |> map(fn(d) = essai.reponse(d.action d.value Err("forbidden"))))}
       suite = match m.file
         [geste ..file] -> _avancer({..etat marche: {..m file: file}} geste)
@@ -56,7 +56,7 @@ fn _pas(etat resultat) = match resultat
           {..etat gardes: gardes theme: essai.couleurs(pas "system") marche: {..m ecran: ecran} screen: m.base + ecran}
         end
       end
-      net.with(net.state(suite) net.asked(suite) + (attentes |> map(fn(d) = {..d action: "tic" value: [m.essai d.action d.value]})))
+      net.with(net.state(suite) net.asked(suite) + (attentes |> map(fn(d) = {..essai.chez_lui(d m.nom m.code) action: "tic" value: [m.essai d.action d.value]})))
     end
   end
 end

@@ -49,6 +49,17 @@ print(\"{_marque}\" + to_json(\{etat: inspect(_apres) ecran: _ecran(_apres) vue:
 "
 end
 
+## Ce qu'un essai peut demander à l'appareil. Il ne parle à aucun serveur.
+sait = ["wait" "share" "copy" "photo" "haptic" "forget" "can" "resumed" "open" "hide" "reveal" "erase" "file" "save" "paste" "awake" "badge" "info" "base"]
+
+## Une demande, rangée à part de celles des autres applications : aucune ne lit les fiches ni
+## les secrets d'une autre. Un secret ne se relit que par le code même qui l'a rangé.
+fn chez_lui(demande nom code) = match demande.method
+  "base" -> {..demande body: {..demande.body table: "a{join(take(chars(sha256(nom)) 12) "")}_{demande.body.table}"}}
+  "hide" | "reveal" | "erase" -> {..demande body: {..demande.body name: "{sha256("{nom} {code}")} {demande.body.name}"}}
+  _ -> demande
+end
+
 # Ce que chaque composant doit avoir pour se dessiner.
 _besoins = {
   column: [] row: [] stack: [] grid: [] scroll: ["label"] glass_card: [] list: [] swipe: [] refresh: ["label"] more: ["label"] toast: ["text"] tab_bar: [] nav_bar: ["title"] dialog: ["title"] rich_text: [] span: ["text"] heading: ["text"] paragraph: ["text"] badge: ["text"] avatar: ["name"] button: ["label"]

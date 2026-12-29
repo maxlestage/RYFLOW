@@ -295,7 +295,8 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
     let beside = format!("new URL(\"{}\", import.meta.url)", engine.trim_start_matches(FOLDER).trim_start_matches('/'));
     // L'application marche dans n'importe quel dossier : le script cherche son moteur à côté de lui.
     let mut script = String::from_utf8_lossy(script).replace("\"/_facile/facile.wasm\"", &beside);
-    let shares = ryflow_rythme::DEVICE.iter().any(|m| program.contains(&format!("method: \"{m}\"")));
+    // Un programme écrit dans l'application peut tout demander : elle décide ce qu'elle transmet.
+    let shares = !libraries.is_empty() || ryflow_rythme::DEVICE.iter().any(|m| program.contains(&format!("method: \"{m}\"")));
     ryflow_rythme::allowed(project, |m| program.contains(&format!("method: \"{m}\"")))?;
     let native = purpose == Purpose::Native;
     let who = match (shares, native) {

@@ -126,6 +126,9 @@ textes = {
     ["Una caja fuerte" "Un secreto se guarda cifrado por el teléfono, tras el rostro, la huella o el código si usted lo pide."]
     ["Una base de datos" "`ryflow/base` guarda miles de fichas en el dispositivo, las filtra y las ordena, sin red."]
     ["Cuentas" "La plantilla `comptes` registra, conecta y guarda para cada uno sus notas, con su servidor FACILE."]
+    ["Una corrección, enseguida" "`ryflow update` firma una versión nueva. Los teléfonos la comprueban, la toman sin pasar por la tienda, y vuelven a la anterior si no arranca."]
+    ["De un enlace a una aplicación" "`ryflow receive` hace un proyecto del enlace que da el Studio: el código, el tema, el icono y los permisos."]
+    ["Los pequeños gestos esperados" "Una lista que pide más al llegar al final, y un mensaje que pasa y se va, con `ui.more` y `ui.toast`."]
   ]
   ui_texte: "Treinta y seis componentes, escritos en RYTHME. Cada uno respeta el teclado, los lectores de pantalla, el modo oscuro y los ajustes del dispositivo."
   ui_voir: "Ver cada uno, con su código"
