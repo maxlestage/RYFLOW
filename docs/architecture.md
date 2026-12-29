@@ -83,6 +83,7 @@ accent = "#ffab85"
 | `release-small` | sans les commentaires, et rien de gardé : l'appareil ne donne aucune place, mais il faut du réseau |
 | `release-performance` | comme `release`, et la page s'ouvre toujours depuis l'appareil, sans attendre le réseau ; une nouvelle version se voit à l'ouverture suivante |
 
+- Le programme envoyé ne contient que les fonctions de RYFLOW et les composants dont l'application se sert : plus il est court, plus vite elle répond. Si un écran peut venir d'ailleurs (`net.load`, `net.submit`, `code.execute`, un enregistrement écrit à la main), tous les composants restent.
 - Gardée, l'application s'ouvre hors connexion. Les adresses `/api/...` passent toujours par le réseau.
 - Une version se garde entière ou pas du tout, et le moteur ne se retélécharge que s'il a changé.
 - Les fichiers de `assets/` de plus de 2 Mo restent sur le serveur ; une vidéo ou un son plus petit se lit hors connexion.

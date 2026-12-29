@@ -4,10 +4,14 @@
 //! commencent une ligne, celles d'un fichier. Chaque module devient un bloc
 //! `do … end` qui rend ses définitions dans un enregistrement ; `ui.button`
 //! s'écrit donc de la même façon. Le résultat est vérifié par `facile check`.
+//!
+//! Le téléphone lit ce fichier en entier avant de réagir : des bibliothèques de
+//! RYFLOW, seules les fonctions dont l'application se sert y vont.
 
 use crate::{APP_PATH, Package};
 use ryflow_core::{Error, Result};
-use std::collections::BTreeMap;
+use ryflow_ui_ir::Kind;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -45,20 +49,192 @@ pub(crate) fn defines(source: &str, name: &str) -> bool {
     lines(source).any(|(line, free)| free && start(line) == Some(Start::Function(name)))
 }
 
+/// Un projet en un seul fichier.
+#[derive(Debug)]
+pub struct Bundled {
+    /// Le programme ; `_app` y est l'interface.
+    pub code: String,
+    /// Les seuls composants que l'application peut montrer ; rien si l'on ne peut pas le savoir.
+    pub kinds: Option<BTreeSet<&'static str>>,
+}
+
+/// Un fichier du projet, devenu un bloc.
+struct Block {
+    shown: String,
+    name: String,
+    /// Ses valeurs, avec les blocs qu'il utilise, dans son ordre.
+    values: String,
+    functions: Vec<(String, String)>,
+    /// Les noms donnés aux blocs qu'il utilise.
+    imports: Vec<(String, String)>,
+    exports: Vec<String>,
+}
+
+impl Block {
+    /// Une bibliothèque de RYFLOW ?
+    fn is_library(&self) -> bool {
+        self.shown.starts_with("src/ryflow/")
+    }
+
+    /// Le code du bloc, avec les fonctions gardées ; toutes pour un fichier du projet.
+    fn body(&self, kept: &Kept) -> String {
+        let functions = self.functions.iter().filter(|(name, _)| self.keeps(kept, name)).map(|(_, text)| text.as_str());
+        std::iter::once(self.values.as_str()).chain(functions).collect()
+    }
+
+    fn keeps(&self, kept: &Kept, name: &str) -> bool {
+        !self.is_library() || kept.contains(&(self.name.clone(), name.to_string()))
+    }
+}
+
+/// Les fonctions gardées : leur bloc et leur nom.
+type Kept = BTreeSet<(String, String)>;
+
 struct Bundle<'a> {
     packages: &'a BTreeMap<String, Package>,
     types: String,
-    blocks: String,
+    blocks: Vec<Block>,
     /// Le nom du bloc de chaque fichier ; rien tant qu'il n'est pas fini.
     modules: BTreeMap<PathBuf, Option<String>>,
 }
 
 /// Le projet entier : un bloc par fichier, `_app` pour celui de l'interface.
-pub(crate) fn write(root: &Path, packages: &BTreeMap<String, Package>) -> Result<String> {
+pub(crate) fn write(root: &Path, packages: &BTreeMap<String, Package>) -> Result<Bundled> {
     let root = fs::canonicalize(root).map_err(|e| Error::io(root, e))?;
-    let mut bundle = Bundle { packages, types: String::new(), blocks: String::new(), modules: BTreeMap::new() };
+    let mut bundle = Bundle { packages, types: String::new(), blocks: Vec::new(), modules: BTreeMap::new() };
     let app = bundle.module(&root, &root.join(APP_PATH))?;
-    Ok(format!("{}{}_app = {app}\n", bundle.types, bundle.blocks))
+    let kept = kept(&bundle.blocks);
+    let kinds = kinds(&bundle.blocks, &kept);
+    let mut code = std::mem::take(&mut bundle.types);
+    for block in &bundle.blocks {
+        let functions = |n: &String| block.functions.iter().all(|(f, _)| f != n) || block.keeps(&kept, n);
+        let record: Vec<String> =
+            block.exports.iter().filter(|n| !n.starts_with('_') && functions(n)).map(|n| format!("{n}: {n}")).collect();
+        code.push_str(&format!("# {}\n{} = do\n{}{{{}}}\nend\n\n", block.shown, block.name, block.body(&kept), record.join(" ")));
+    }
+    code.push_str(&format!("_app = {app}\n"));
+    Ok(Bundled { code, kinds })
+}
+
+/// Le code seul : ni commentaires ni textes, mais ce qu'un texte calcule entre accolades.
+fn bare(code: &str) -> String {
+    places(code).map(|(c, place, _)| if place == Place::Code { c } else { ' ' }).collect()
+}
+
+/// Les noms d'un code, et le caractère qui précède et qui suit chacun.
+fn names(bare: &str) -> impl Iterator<Item = (Option<char>, &str, Option<char>)> {
+    let plain = |c: char| c.is_alphanumeric() || c == '_';
+    let mut at = 0;
+    std::iter::from_fn(move || {
+        let from = at + bare[at..].find(plain)?;
+        let to = bare[from..].find(|c| !plain(c)).map_or(bare.len(), |n| from + n);
+        at = to;
+        Some((bare[..from].chars().next_back(), &bare[from..to], bare[to..].chars().next()))
+    })
+}
+
+/// Ce qu'un code prend à un bloc qu'il nomme `alias` ; rien s'il s'en sert autrement
+/// que par `alias.nom` : tout est alors à garder.
+fn taken<'a>(bare: &'a str, alias: &str) -> Option<BTreeSet<&'a str>> {
+    let all: Vec<_> = names(bare).collect();
+    let mut found = BTreeSet::new();
+    for (i, (before, name, after)) in all.iter().enumerate() {
+        if *name != alias || *before == Some('.') {
+            continue;
+        }
+        match all.get(i + 1) {
+            Some((Some('.'), next, _)) if *after == Some('.') => found.insert(*next),
+            _ => return None,
+        };
+    }
+    Some(found)
+}
+
+/// Les fonctions des bibliothèques de RYFLOW dont le projet se sert, de proche en proche.
+fn kept(blocks: &[Block]) -> Kept {
+    let mut kept = Kept::new();
+    loop {
+        let before = kept.len();
+        for block in blocks {
+            let mut body = block.body(&kept);
+            for (alias, name) in &block.imports {
+                body = body.replacen(&format!("{alias} = {name}\n"), "\n", 1);
+            }
+            let body = bare(&body);
+            for (alias, name) in &block.imports {
+                let taken = taken(&body, alias);
+                for used in blocks.iter().filter(|b| b.name == *name && b.is_library()) {
+                    let functions = used.functions.iter().map(|(f, _)| f);
+                    kept.extend(
+                        functions.filter(|f| taken.as_ref().is_none_or(|t| t.contains(f.as_str()))).map(|f| (name.clone(), f.clone())),
+                    );
+                }
+            }
+            if block.is_library() {
+                let called: BTreeSet<&str> = names(&body).map(|(_, name, _)| name).collect();
+                let functions = block.functions.iter().map(|(f, _)| f);
+                // Un nom défini n'est pas un nom appelé, mais le bloc ne contient que ce qui est gardé.
+                kept.extend(functions.filter(|f| called.contains(f.as_str())).map(|f| (block.name.clone(), f.clone())));
+            }
+        }
+        if kept.len() == before {
+            return kept;
+        }
+    }
+}
+
+/// Les composants que l'application peut montrer. Un écran qui viendrait d'un serveur, d'un
+/// programme écrit dans l'application ou d'un enregistrement fait à la main peut tous les demander.
+fn kinds(blocks: &[Block], kept: &Kept) -> Option<BTreeSet<&'static str>> {
+    let mut code = String::new();
+    for block in blocks {
+        let body = without_comments(&block.body(kept));
+        if block.is_library() {
+            let outside = |(name, _): &(String, String)| ["load", "submit", "execute"].contains(&name.as_str()) && block.keeps(kept, name);
+            if block.functions.iter().any(outside) {
+                return None;
+            }
+        } else if body.contains("\"kind\"")
+            || names(&bare(&body))
+                .any(|(_, name, after)| name == "ryflow_ask" || (["kind", "method"].contains(&name) && after == Some(':')))
+        {
+            return None;
+        }
+        code.push_str(&body);
+    }
+    Some(Kind::ALL.iter().map(|k| k.spec().name).filter(|name| code.contains(&format!("\"{name}\""))).collect())
+}
+
+/// Le même code sans les définitions dont `roots` ne se sert pas, même de loin.
+pub fn reachable(code: &str, roots: &[&str]) -> String {
+    let mut items: Vec<(&str, String)> = Vec::new();
+    for (line, free) in lines(code) {
+        let name = match start(line).filter(|_| free) {
+            Some(Start::Function(name) | Start::Value(name)) => Some(name),
+            _ => None,
+        };
+        match (name, items.last_mut()) {
+            (None, Some((_, text))) => {
+                text.push_str(line);
+                text.push('\n');
+            }
+            _ => items.push((name.unwrap_or_default(), format!("{line}\n"))),
+        }
+    }
+    let bodies: Vec<String> = items.iter().map(|(_, text)| bare(text)).collect();
+    let mut kept: BTreeSet<&str> = roots.iter().copied().chain([""]).collect();
+    loop {
+        let before = kept.len();
+        for ((name, _), body) in items.iter().zip(&bodies) {
+            if kept.contains(name) {
+                kept.extend(names(body).map(|(_, name, _)| name));
+            }
+        }
+        if kept.len() == before {
+            break;
+        }
+    }
+    items.into_iter().filter(|(name, _)| kept.contains(name)).map(|(_, text)| text).collect()
 }
 
 impl Bundle<'_> {
@@ -101,17 +277,19 @@ impl Bundle<'_> {
         let source = fs::read_to_string(&path).map_err(|e| Error::io(&path, e))?;
         // Dans un bloc, une valeur se définit avant ce qui s'en sert : les
         // valeurs passent devant les fonctions, chacune dans son ordre.
-        let (mut values, mut functions, mut skipped) = (String::new(), String::new(), String::new());
+        let (mut values, mut functions, mut skipped) = (String::new(), Vec::<(String, String)>::new(), String::new());
+        let mut imports = Vec::new();
         let mut exports = Vec::new();
         let mut current = &mut values;
         for (i, (line, free)) in lines(&source).enumerate() {
             match start(line).filter(|_| free) {
                 Some(Start::Function(name)) => {
-                    exports.push(name);
-                    current = &mut functions;
+                    exports.push(name.to_string());
+                    functions.push((name.to_string(), String::new()));
+                    current = functions.last_mut().map_or(&mut skipped, |(_, text)| text);
                 }
                 Some(Start::Value(name)) => {
-                    exports.push(name);
+                    exports.push(name.to_string());
                     current = &mut values;
                 }
                 Some(Start::Type) => current = &mut self.types,
@@ -132,6 +310,7 @@ impl Bundle<'_> {
                     }
                     let block = self.module(root, &file)?;
                     values.push_str(&format!("{name} = {block}\n"));
+                    imports.push((name.to_string(), block));
                     current = &mut values;
                     continue;
                 }
@@ -142,10 +321,9 @@ impl Bundle<'_> {
         }
         exports.sort_unstable();
         exports.dedup();
-        let record: Vec<String> = exports.iter().filter(|n| !n.starts_with('_')).map(|n| format!("{n}: {n}")).collect();
         // Son rang parmi les fichiers finis : un fichier commencé n'a pas encore de nom.
         let name = format!("_module_{}", self.modules.values().flatten().count() + 1);
-        self.blocks.push_str(&format!("# {shown}\n{name} = do\n{values}{functions}{{{}}}\nend\n\n", record.join(" ")));
+        self.blocks.push(Block { shown, name: name.clone(), values, functions, imports, exports });
         self.modules.insert(path, Some(name.clone()));
         Ok(name)
     }
@@ -265,6 +443,16 @@ mod tests {
             ("x = \"deux\n\n  # lignes\"\n", "x = \"deux\n\n  # lignes\"\n"),
         ] {
             assert_eq!(without_comments(code), expected, "{code}");
+        }
+    }
+
+    #[test]
+    fn seul_ce_qui_sert_reste() {
+        let code = "a = 1\nfn b() = c(\"d {e(a)}\")\nfn c(x) = x\n# f\nfn d() = f()\nfn e(x) =\n  x\nfn f() = 2\n";
+        assert_eq!(reachable(code, &["b"]), "a = 1\nfn b() = c(\"d {e(a)}\")\nfn c(x) = x\n# f\nfn e(x) =\n  x\n");
+        assert_eq!(taken("ui.a(x.ui) |> ui.b", "ui"), Some(BTreeSet::from(["a", "b"])));
+        for all in ["ui.a(ui)", "get(ui x)", "ui [x]", "{ui: 1}"] {
+            assert_eq!(taken(all, "ui"), None, "{all}");
         }
     }
 

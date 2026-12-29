@@ -1,18 +1,49 @@
 //! Le rendu Web de RYFLOW : l'UI IR en HTML sémantique et en CSS.
 //!
 //! Le premier écran est écrit d'avance, ici. Une application qui réagit le
-//! redessine ensuite dans le navigateur avec [`LIVE`], le même rendu en
+//! redessine ensuite dans le navigateur avec [`live`], le même rendu en
 //! RYTHME ; un test vérifie que les deux donnent la même page.
 
 use ryflow_core::{Backdrop, Color, DARK, Font, LIGHT, Palette, Style};
 use ryflow_ui_ir::{Document, Kind, Node, Value};
+use std::collections::BTreeSet;
 use std::fmt::Write;
 
 const STYLE: &str = include_str!("style.css");
 
 /// Le même rendu en RYTHME, pour le navigateur : `ecran(vue actuel)` donne la vue
 /// d'un îlot de FACILE, dont chaque message est `[action valeur]`, et `[:lien ()]` pour un lien touché.
-pub const LIVE: &str = include_str!("live.ry");
+const LIVE: &str = include_str!("live.ry");
+/// Ce que l'application demande au rendu en RYTHME ; le reste n'est là que pour servir ceux-ci.
+pub const LIVE_ENTRIES: [&str; 5] = ["ecran", "lire", "ecrire", "sure", "fenetre"];
+
+/// Le même rendu en RYTHME, sans les composants que l'application ne montre jamais ;
+/// tous si l'on ne sait pas lesquels.
+pub fn live(kinds: Option<&BTreeSet<&'static str>>) -> String {
+    let Some(kinds) = kinds else { return LIVE.to_string() };
+    // Dans `_composant`, chaque composant commence une ligne : `    "row" -> …`.
+    let kind = |line: &str| -> Option<Option<&'static str>> {
+        if line.starts_with("    _ ->") {
+            return Some(None);
+        }
+        let name = line.strip_prefix("    \"")?.split_once("\" ->")?.0;
+        Kind::ALL.iter().map(|k| k.spec().name).find(|n| *n == name).map(Some)
+    };
+    let (mut inside, mut keep) = (false, true);
+    let mut out = String::with_capacity(LIVE.len());
+    for line in LIVE.lines() {
+        if line.starts_with("fn ") {
+            (inside, keep) = (line.starts_with("fn _composant("), true);
+        } else if let Some(kind) = inside.then(|| kind(line)).flatten() {
+            keep = kind.is_none_or(|k| kinds.contains(k));
+        }
+        if keep {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
+}
 
 /// Ce qui rend une page vivante, à côté d'elle.
 #[derive(Debug, Clone, Copy)]

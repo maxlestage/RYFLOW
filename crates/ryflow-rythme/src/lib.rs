@@ -17,7 +17,7 @@
 mod bundle;
 mod packages;
 
-pub use bundle::without_comments;
+pub use bundle::{Bundled, reachable, without_comments};
 pub use packages::{Package, install, packages, sync, test};
 
 use ryflow_core::{Error, Project, RYTHME, Result};
@@ -548,7 +548,7 @@ fn look(project: &Project, pages: &[(String, String)]) -> Result<Vec<Document>> 
 }
 
 /// Le projet en un seul fichier RYTHME, où `_app` porte `init`, `act` et `view`.
-pub fn bundle(project: &Project) -> Result<String> {
+pub fn bundle(project: &Project) -> Result<Bundled> {
     bundle::write(project.root(), &packages(project)?)
 }
 

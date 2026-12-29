@@ -235,7 +235,8 @@ pub fn build(project: &Project, themes: bool, accents: bool, glasses: bool, prof
     let servers: Vec<String> = project.manifest.network.servers.iter().map(|s| format!("\"{s}\"")).collect();
     let servers = servers.join(" ");
     let kept = key != "\"\"";
-    let bundle = ryflow_rythme::bundle(project)?;
+    let ryflow_rythme::Bundled { code: bundle, kinds } = ryflow_rythme::bundle(project)?;
+    let render = ryflow_rythme::reachable(&ryflow_render_web::live(kinds.as_ref()), &ryflow_render_web::LIVE_ENTRIES);
     // Une fois dans ryflow/ui ; davantage, et l'application s'en sert.
     let dialogs = bundle.matches("dialog(").count() > 1;
     // Un programme écrit dans l'application peut lui aussi dessiner des écrans.
@@ -248,8 +249,7 @@ pub fn build(project: &Project, themes: bool, accents: bool, glasses: bool, prof
     let log = profile == Profile::Debug;
     let program = format!(
         "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_accents = {accents}\n_verres = {glasses}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\n_biblios = [{libraries}]\nfn _garder(etat) = {keep}\nfn _arriver(etat) = {enter}\n{COMPONENT}",
-        bundle,
-        ryflow_render_web::LIVE
+        bundle, render
     );
     let program = if profile.is_release() { ryflow_rythme::without_comments(&program) } else { program };
     project.write("build/live/app.ry", HOST)?;

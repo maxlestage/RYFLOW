@@ -643,6 +643,47 @@ fn le_theme_regle_tout() -> Outcome {
     Ok(())
 }
 
+/// Le programme envoyé ne contient que ce dont l'application se sert, et reste entier.
+#[test]
+fn le_programme_est_leger() -> Outcome {
+    let project = project("leger")?;
+    let path = project.join("src/app.ry");
+    let read = || fs::read_to_string(project.join("build/web/_ryflow/app.ry"));
+    let app = |uses: &str, body: &str| {
+        format!(
+            "use ryflow/ui\n{uses}fn init() = 0\nfn act(etat _action _valeur) = etat + 1\nfn view(etat) = ui.column({{gap: 8}} [ui.heading(\"{{etat}}\") ui.button(\"b\") |> ui.on_press(\"c\") {body}])\n"
+        )
+    };
+    fs::write(&path, app("", ""))?;
+    same_page(&project)?;
+    let small = read()?;
+    for gone in ["fn _barres(", "fn chart(", "\"r-slider\"", "\"dialog\" ->"] {
+        assert!(!small.contains(gone), "{gone}");
+    }
+    fs::write(&path, app("", "ui.chart(\"d\" [[\"e\" 2]])"))?;
+    same_page(&project)?;
+    assert!(read()?.contains("fn _barres(") && !read()?.contains("\"r-slider\""));
+    // Dans le doute, tout reste : un composant écrit à la main, des données venues d'ailleurs.
+    let load = "use ryflow/net\nfn relire() = net.load(\"/api/a\" \"c\")\n";
+    for (uses, body) in [("", "{kind: \"badge\" props: {text: \"f\"}}"), (load, "")] {
+        fs::write(&path, app(uses, body))?;
+        same_page(&project)?;
+        assert!(read()?.contains("\"r-slider\"") && read()?.contains("fn _barres("), "{body}");
+    }
+    // Chaque composant, seul, garde tout ce qui le dessine.
+    let folder = project.join("build/seuls");
+    fs::create_dir_all(&folder)?;
+    for kind in ryflow_ui_ir::Kind::ALL {
+        let name = kind.spec().name;
+        let code = ryflow_rythme::reachable(&ryflow_render_web::live(Some(&[name].into())), &ryflow_render_web::LIVE_ENTRIES);
+        assert!(name == "toggle" || code.contains(&format!("    \"{name}\" ->")), "{name}");
+        fs::write(folder.join(format!("{name}.ry")), format!("fn h(_nom _attributs = () _enfants = ()) = ()\n{code}"))?;
+    }
+    let checked = Command::new("rythme").arg("check").arg(&folder).output()?;
+    assert!(checked.status.success(), "{}", String::from_utf8_lossy(&checked.stdout));
+    Ok(())
+}
+
 fn write_package(folder: &Path, word: &str) -> Outcome {
     fs::create_dir_all(folder.join("src"))?;
     fs::write(folder.join("rythme.toml"), "name = \"outils\"\nversion = \"1.0.0\"\nentry = \"src/outils.ry\"\n")?;
