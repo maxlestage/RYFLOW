@@ -22,7 +22,7 @@ use client/app
 app(\"RYFLOW\") |> on_get(\"/\" fn(req) = page({title: \"RYFLOW\"} [island(app.component {})]))
 ";
 /// L'îlot autour de l'application, après `_cle`, `_retient`, `_garder`, `_arriver`, `_ecrans`,
-/// `_themes`, `_fenetres`,
+/// `_themes`, `_accents`, `_fenetres`,
 /// `_journal` et `_serveurs`.
 ///
 /// Au retour des données gardées, un champ inconnu de `init`, ou d'une autre
@@ -179,8 +179,9 @@ fn view(monde) = do
   _note(\"état\" monde.etat)
   vue = _rendu.ecran(_app.view(monde.etat) (if _ecrans then monde.etat.screen else ()) monde.ouvreur)
   mode = if _themes and monde.etat.theme != \"system\" then {\"data-mode\": \"{monde.etat.theme}\"} else {}
+  teinte = if _accents and monde.etat.accent != \"\" then {\"data-accent\": \"{monde.etat.accent}\"} else {}
   neuf = if monde.neuf then {key: _rendu.ecrire(monde.etat.screen) \"data-neuf\": \"\"} else {}
-  {..vue attrs: {..vue.attrs ..mode ..neuf}}
+  {..vue attrs: {..vue.attrs ..mode ..teinte ..neuf}}
 end
 
 component = {name: \"app\" init update view}
@@ -212,8 +213,8 @@ const BENDING: [&str; 4] = ["\"liquid\"", "\"ultra\"", "\"vibrant\"", "refractio
 
 /// Écrit ce qui rend la page vivante, et ce que la page doit en
 /// savoir ; rien pour une application qui ne réagit pas.
-/// `themes` : l'état de l'application choisit-il ses couleurs ?
-pub fn build(project: &Project, themes: bool, profile: Profile) -> Result<Option<Files>> {
+/// `themes` : l'état de l'application choisit-il ses couleurs ? `accents` : et sa couleur principale ?
+pub fn build(project: &Project, themes: bool, accents: bool, profile: Profile) -> Result<Option<Files>> {
     let folder = project.root().join(web::FOLDER).join(FOLDER);
     if !ryflow_rythme::is_live(project)? {
         if folder.exists() {
@@ -245,7 +246,7 @@ pub fn build(project: &Project, themes: bool, profile: Profile) -> Result<Option
     };
     let log = profile == Profile::Debug;
     let program = format!(
-        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\n_biblios = [{libraries}]\nfn _garder(etat) = {keep}\nfn _arriver(etat) = {enter}\n{COMPONENT}",
+        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_accents = {accents}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\n_biblios = [{libraries}]\nfn _garder(etat) = {keep}\nfn _arriver(etat) = {enter}\n{COMPONENT}",
         bundle,
         ryflow_render_web::LIVE
     );

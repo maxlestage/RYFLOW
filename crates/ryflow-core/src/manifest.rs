@@ -266,6 +266,20 @@ impl Manifest {
         if self.theme.radius.is_some_and(|r| r > 32) {
             return Err(Error::Invalid("theme.radius va de 0 à 32".to_string()));
         }
+        // Ces noms vont dans les styles de la page.
+        let plain = |name: &str| {
+            (1..=24).contains(&name.len())
+                && name.starts_with(|c: char| c.is_ascii_lowercase())
+                && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        };
+        if let Some(wrong) = self.theme.accents.keys().find(|name| !plain(name)) {
+            return Err(Error::Invalid(format!(
+                "theme.accents : « {wrong} » n'est pas un nom de couleur : des lettres minuscules sans accent, des chiffres et des tirets, 24 au plus"
+            )));
+        }
+        if self.theme.accents.len() > 12 {
+            return Err(Error::Invalid("theme.accents : 12 couleurs au plus".to_string()));
+        }
         for (name, from) in &self.dependencies {
             check_dependency(name, from).map_err(|m| Error::Invalid(format!("dependencies.{name} : {m}")))?;
         }

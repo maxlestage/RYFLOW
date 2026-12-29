@@ -554,6 +554,34 @@ fn l_application_choisit_ses_couleurs() -> Outcome {
     Ok(())
 }
 
+/// Une couleur choisie parmi celles du projet ; la page écrite et la page redessinée la disent pareil.
+#[test]
+fn l_application_choisit_sa_couleur() -> Outcome {
+    let project = project("accents")?;
+    let app = |accent: &str| {
+        format!(
+            "use ryflow/ui\nfn init() = {{theme: \"dark\" accent: \"{accent}\"}}\nfn act(etat _action valeur) = {{..etat accent: valeur}}\nfn view(etat) = ui.column({{gap: 8}} [ui.heading(\"a\") ui.button(\"b\") |> ui.on_press(\"c\" \"prune\")])\n"
+        )
+    };
+    let path = project.join("src/app.ry");
+    // Sans couleurs dans le projet, un champ `accent` ne veut rien dire de particulier.
+    fs::write(&path, app("bleu"))?;
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(ok, "{said}");
+    add_to_manifest(&project, "[theme.accents]\nprune = \"#7a1fa2\"")?;
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(!ok && said.contains("`accent`") && said.contains("prune"), "{said}");
+    fs::write(&path, app("prune"))?;
+    same_page(&project)?;
+    let page = fs::read_to_string(project.join("build/web/index.html"))?;
+    assert!(page.contains("data-mode=\"dark\" data-accent=\"prune\""));
+    assert!(page.contains(":root:has([data-accent=prune]){--accent:#7a1fa2;--sur-accent:#ffffff}"));
+    fs::write(&path, app(""))?;
+    same_page(&project)?;
+    assert!(!fs::read_to_string(project.join("build/web/index.html"))?.contains("data-accent=\""));
+    Ok(())
+}
+
 fn write_package(folder: &Path, word: &str) -> Outcome {
     fs::create_dir_all(folder.join("src"))?;
     fs::write(folder.join("rythme.toml"), "name = \"outils\"\nversion = \"1.0.0\"\nentry = \"src/outils.ry\"\n")?;

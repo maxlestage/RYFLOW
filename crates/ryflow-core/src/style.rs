@@ -1,5 +1,7 @@
 //! Le style d'une application : ses couleurs, ses arrondis et sa police.
 
+use std::collections::BTreeMap;
+
 use crate::{Error, Result};
 use serde::{Deserialize, Serialize};
 
@@ -36,6 +38,21 @@ impl Color {
         Color::new(part(self.red, other.red), part(self.green, other.green), part(self.blue, other.blue))
     }
 
+    /// Blanc ou noir : ce qui se lit le mieux sur cette couleur.
+    fn opposite(self) -> Color {
+        let (white, black) = (Color::new(255, 255, 255), Color::new(0, 0, 0));
+        if white.contrast(self) >= black.contrast(self) { white } else { black }
+    }
+
+    /// Cette couleur, assombrie ou éclaircie juste assez pour un contraste de `least` sur `papers`.
+    fn legible(self, papers: [Color; 2], least: f64) -> Color {
+        let ink = papers[0].opposite();
+        (0..=50)
+            .map(|share| self.mixed(ink, f64::from(share) / 50.0))
+            .find(|c| papers.iter().all(|paper| c.contrast(*paper) >= least))
+            .unwrap_or(ink)
+    }
+
     /// Le contraste de deux couleurs, de 1 à 21 (WCAG 2).
     pub fn contrast(self, other: Color) -> f64 {
         let (a, b) = (self.light(), other.light());
@@ -69,7 +86,7 @@ impl std::fmt::Display for Color {
 }
 
 /// Le style d'une application, dans `[theme]` : tout y est facultatif.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Style {
     /// L'arrondi des boutons, de 0 à 32 ; les champs et les cartes le suivent.
@@ -84,6 +101,9 @@ pub struct Style {
     pub light: Colors,
     /// Les couleurs en sombre.
     pub dark: Colors,
+    /// Les couleurs que la personne peut choisir dans l'application, par leur nom.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub accents: BTreeMap<String, Color>,
 }
 
 /// Une police de l'appareil : rien à télécharger.
@@ -176,27 +196,33 @@ impl Colors {
     /// Ces couleurs, complétées par celles de `base`.
     pub fn palette(&self, base: Palette) -> Palette {
         let accent = self.accent.unwrap_or(base.accent);
-        let (white, black) = (Color::new(255, 255, 255), Color::new(0, 0, 0));
-        let readable = if white.contrast(accent) >= black.contrast(accent) { white } else { black };
         Palette {
             background: self.background.unwrap_or(base.background),
             text: self.text.unwrap_or(base.text),
             muted: self.muted.unwrap_or(base.muted),
             surface: self.surface.unwrap_or(base.surface),
             accent,
-            on_accent: self.on_accent.unwrap_or(if self.accent.is_some() { readable } else { base.on_accent }),
+            on_accent: self.on_accent.unwrap_or(if self.accent.is_some() { accent.opposite() } else { base.on_accent }),
         }
     }
 }
 
 impl Palette {
     /// Les mêmes, au contraste le plus fort : noir sur blanc, ou blanc sur noir.
-    /// `accent` reste s'il se lit très bien (WCAG 2, niveau AAA) ; sinon `strong` le remplace.
-    pub fn contrasted(self, dark: bool, strong: Color) -> Self {
+    /// `accent` reste s'il se lit très bien (WCAG 2, niveau AAA) ; sinon il est assombri ou éclairci.
+    pub fn contrasted(self, dark: bool) -> Self {
         let (white, black) = (Color::new(255, 255, 255), Color::new(0, 0, 0));
         let (paper, ink) = if dark { (black, white) } else { (white, black) };
-        let accent = if self.accent.contrast(paper) >= 7.0 { self.accent } else { strong };
+        let accent = self.accent.legible([paper; 2], 7.0);
         Self { background: paper, text: ink, muted: ink, surface: paper, accent, on_accent: paper }
+    }
+
+    /// Les mêmes, avec `accent` choisi dans l'application, assombri ou éclairci
+    /// s'il se lit mal sur le fond ou sur les cartes (WCAG 2, niveau AA).
+    pub fn accented(self, accent: Color) -> Self {
+        // Un peu plus que le nécessaire : les formes du fond en ont besoin pour se voir.
+        let accent = accent.legible([self.background, self.surface], 5.0);
+        Self { accent, on_accent: accent.opposite(), ..self }
     }
 
     /// Les couleurs des formes du fond : `accent` et ses deux voisines, aussi

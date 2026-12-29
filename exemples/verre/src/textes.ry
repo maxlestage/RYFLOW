@@ -16,6 +16,8 @@ _textes = {
     retour: "Aller sur le site de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/"
     themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"] ["contrast" "Contraste"]]
+    accent: "Couleur principale"
+    accents: [["bleu" "Bleu"] ["emeraude" "Vert"] ["prune" "Violet"] ["braise" "Orange"] ["rose" "Rose"]]
     reglages: {
       blur: "Flou"
       opacity: "Opacité"
@@ -60,6 +62,8 @@ _textes = {
     retour: "Go to the RYFLOW site"
     adresse: "https://maxlestage.github.io/RYFLOW/en/"
     themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"] ["contrast" "Contrast"]]
+    accent: "Main colour"
+    accents: [["bleu" "Blue"] ["emeraude" "Green"] ["prune" "Purple"] ["braise" "Orange"] ["rose" "Pink"]]
     reglages: {
       blur: "Blur"
       opacity: "Opacity"
@@ -104,6 +108,8 @@ _textes = {
     retour: "Ir al sitio de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/es/"
     themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"] ["contrast" "Contraste"]]
+    accent: "Color principal"
+    accents: [["bleu" "Azul"] ["emeraude" "Verde"] ["prune" "Morado"] ["braise" "Naranja"] ["rose" "Rosa"]]
     reglages: {
       blur: "Desenfoque"
       opacity: "Opacidad"

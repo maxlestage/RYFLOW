@@ -1,6 +1,6 @@
 //! Le modèle de projet : identifiants, versions, manifeste, création.
 
-use ryflow_core::{AppId, Color, Error, LIGHT, Manifest, Project, Version, folder_name};
+use ryflow_core::{AppId, Color, DARK, Error, LIGHT, Manifest, Project, Version, folder_name};
 use std::path::Path;
 
 const VALID: &str = "format = 1\nryflow = \"0.1\"\n[app]\nid = \"com.exemple.carnet\"\nname = \"Carnet\"\nversion = \"1.2\"\n";
@@ -116,6 +116,25 @@ fn les_couleurs_se_lisent_bien() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     assert_eq!(style("[theme.light]\naccent = \"#102030\"")?.light.palette(LIGHT).on_accent.to_string(), "#ffffff");
+    // Une couleur choisie dans l'application se lit partout, même pâle ou très sombre.
+    let chosen = style(
+        "[theme]\nbackdrop = \"color\"\n[theme.accents]\npale = \"#ffee88\"\nnuit = \"#0a0a20\"\nbleu = \"#1a56d6\"\ngris = \"#808080\"",
+    )?
+    .accents;
+    assert_eq!(chosen.len(), 4);
+    for color in chosen.values() {
+        for (dark, base) in [(false, LIGHT), (true, DARK)] {
+            let p = base.accented(*color);
+            assert!(p.accent.contrast(p.background) >= 4.5 && p.accent.contrast(p.surface) >= 4.5, "{color}, {dark}");
+            assert!(p.on_accent.contrast(p.accent) >= 4.5, "{color}, {dark}");
+            assert!(p.tints().iter().all(|t| p.text.contrast(*t) >= 4.5), "{color}, {dark}");
+            let sharp = p.contrasted(dark);
+            assert!(sharp.accent.contrast(sharp.background) >= 7.0 && sharp.on_accent.contrast(sharp.accent) >= 7.0, "{color}, {dark}");
+        }
+    }
+    // Une couleur qui se lit déjà bien n'est pas touchée.
+    assert_eq!(LIGHT.accented(chosen["bleu"]).accent, chosen["bleu"]);
+    assert!(style("[theme.accents]\n\"Bleu ciel\" = \"#1a56d6\"").is_err());
     assert_eq!(format!("{:.1}", Color::new(0, 0, 0).contrast(Color::new(255, 255, 255))), "21.0");
     Ok(())
 }

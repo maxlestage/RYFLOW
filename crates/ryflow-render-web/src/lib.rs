@@ -42,7 +42,7 @@ pub struct Kept<'a> {
 }
 
 /// Ce qui entoure l'écran.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Page<'a> {
     /// Le titre de la page.
     pub title: &'a str,
@@ -52,6 +52,8 @@ pub struct Page<'a> {
     pub theme: Option<&'a str>,
     /// `light` ou `dark`, quand c'est l'application qui le choisit.
     pub mode: Option<&'a str>,
+    /// La couleur choisie dans l'application, une de `style.accents`.
+    pub accent: Option<&'a str>,
     /// Ses couleurs, ses arrondis et sa police.
     pub style: Style,
     /// Les autres serveurs à qui elle parle.
@@ -65,8 +67,15 @@ pub struct Page<'a> {
 /// Une page HTML entière.
 pub fn page(document: &Document, page: &Page<'_>) -> String {
     let mut body = String::new();
-    let mut writer =
-        Writer { out: &mut body, titled: false, inputs: 0, begun: false, screens: page.live.is_some_and(|l| l.screens), mode: page.mode };
+    let mut writer = Writer {
+        out: &mut body,
+        titled: false,
+        inputs: 0,
+        begun: false,
+        screens: page.live.is_some_and(|l| l.screens),
+        mode: page.mode,
+        accent: page.accent,
+    };
     writer.node(document.root());
     let script = match &page.live {
         Some(live) => {
@@ -192,10 +201,29 @@ fn colors(style: &Style) -> String {
     let (day, night) = (style.light.palette(LIGHT), style.dark.palette(DARK));
     let (light, dark) = (set(&day, ".16"), set(&night, ".2"));
     // Le contraste choisi dans l'application suit encore le jour ou la nuit de l'appareil.
-    let sharp = set(&day.contrasted(false, Color::new(0, 51, 160)), "1");
-    let sharp_night = set(&night.contrasted(true, Color::new(158, 197, 255)), "1");
+    let sharp = set(&day.contrasted(false), "1");
+    let sharp_night = set(&night.contrasted(true), "1");
+    // Chaque couleur que l'on peut choisir, déjà lisible en clair, en sombre et en contraste.
+    let some = |p: &Palette| {
+        let [one, two, three] = p.tints();
+        let tints = if colorful { format!(";--teinte-1:{one};--teinte-2:{two};--teinte-3:{three}") } else { String::new() };
+        format!("--accent:{};--sur-accent:{}{tints}", p.accent, p.on_accent)
+    };
+    let accents: String = style
+        .accents
+        .iter()
+        .map(|(name, color)| {
+            let (day, night) = (day.accented(*color), night.accented(*color));
+            let (light, dark, sharp, sharp_night) =
+                (some(&day), some(&night), some(&day.contrasted(false)), some(&night.contrasted(true)));
+            let on = format!(":has([data-accent={name}])");
+            format!(
+                ":root{on}{{{light}}}\n@media (prefers-color-scheme:dark){{:root:not([data-theme=light],:has([data-mode=light])){on}{{{dark}}}}}\n:root[data-theme=dark]{on},:root:has([data-mode=dark]){on}{{{dark}}}\n:root:has([data-mode=contrast]){on}{{{sharp}}}\n@media (prefers-color-scheme:dark){{:root:has([data-mode=contrast]){on}{{{sharp_night}}}}}\n"
+            )
+        })
+        .collect();
     format!(
-        ":root{{{light};--coin:{};--police:{font}}}\n@media (prefers-color-scheme:dark){{:root:not([data-theme=light],:has([data-mode=light])){{{dark}}}}}\n:root[data-theme=dark],:root:has([data-mode=dark]){{{dark}}}\n:root:has([data-mode=contrast]){{{sharp}}}\n@media (prefers-color-scheme:dark){{:root:has([data-mode=contrast]){{{sharp_night}}}}}\n{}",
+        ":root{{{light};--coin:{};--police:{font}}}\n@media (prefers-color-scheme:dark){{:root:not([data-theme=light],:has([data-mode=light])){{{dark}}}}}\n:root[data-theme=dark],:root:has([data-mode=dark]){{{dark}}}\n:root:has([data-mode=contrast]){{{sharp}}}\n@media (prefers-color-scheme:dark){{:root:has([data-mode=contrast]){{{sharp_night}}}}}\n{accents}{}",
         style.radius.unwrap_or(32),
         if colorful { BACKDROP } else { "" }
     )
@@ -226,6 +254,7 @@ struct Writer<'a> {
     begun: bool,
     /// Pour le premier composant seulement.
     mode: Option<&'a str>,
+    accent: Option<&'a str>,
 }
 
 impl Writer<'_> {
@@ -233,6 +262,9 @@ impl Writer<'_> {
         let mut more = attributes(n);
         if let Some(mode) = self.mode.take() {
             let _ = write!(more, " data-mode=\"{}\"", escape(mode));
+        }
+        if let Some(accent) = self.accent.take() {
+            let _ = write!(more, " data-accent=\"{}\"", escape(accent));
         }
         let text = |name: &str| escape(n.text(name));
         // Derrière une fenêtre, l'écran ne répond plus.

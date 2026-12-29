@@ -19,7 +19,7 @@ matieres = {
   solid: {blur: 0 opacity: 1 radius: 24 reflection: false refraction: false dynamic_light: false}
 }
 
-fn init() = {theme: "system" matiere: "liquid" change: {} dit: ""}
+fn init() = {theme: "system" accent: "bleu" matiere: "liquid" change: {} dit: ""}
 
 fn act(etat action valeur) = match action
   # Une autre matière repart de ses propres réglages.
@@ -31,10 +31,12 @@ fn act(etat action valeur) = match action
   "copier" -> net.with(etat [device.copy(code(etat) "copie")])
   "copie" -> {..etat dit: if is_ok(valeur) then t.copie else t.pas_copie}
   "couleurs" -> {..etat theme: valeur}
+  # Un des noms de [theme.accents], dans project.ryflow.
+  "accent" -> {..etat accent: valeur}
   _ -> fail("action inconnue : {action}")
 end
 
-fn keep(etat) = {theme: etat.theme matiere: etat.matiere change: etat.change}
+fn keep(etat) = {theme: etat.theme accent: etat.accent matiere: etat.matiere change: etat.change}
 
 ## Le code de ce panneau : la matière, puis seulement ce qui a changé.
 fn code(etat) = do
@@ -72,5 +74,6 @@ fn view(etat) = ui.column({gap: 18} [
   ui.button(t.copier) |> ui.on_press("copier") |> ui.named("copier")
   ..(if etat.dit == "" then [] else [ui.badge(etat.dit "accent")])
   ui.choice(t.couleurs t.themes etat.theme) |> ui.on_change("couleurs") |> ui.named("couleurs")
+  ui.choice(t.accent t.accents etat.accent) |> ui.on_change("accent") |> ui.named("accent")
   ui.link(t.retour t.adresse)
 ])

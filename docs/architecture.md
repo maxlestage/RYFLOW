@@ -58,7 +58,8 @@ accent = "#ffab85"
 - `backdrop = "color"` met derrière l'application trois grandes formes de couleur, tirées de `accent` : le verre a alors quelque chose à montrer. RYFLOW choisit leur force pour que le texte et les liens restent lisibles dessus. Sans cette ligne, ou `"plain"`, le fond est uni ; il l'est aussi quand l'appareil demande moins de transparence ou plus de contraste.
 - `ryflow lint` calcule les contrastes et signale ce qui se lirait mal (WCAG 2, niveau AA).
 - Un champ `theme` dans l'état (`"system"`, `"light"`, `"dark"` ou `"contrast"`) laisse la personne choisir ; rendu par `keep`, son choix reste.
-- `"contrast"` donne le contraste le plus fort : noir sur blanc, ou blanc sur noir si l'appareil est en sombre, des contours francs et un verre opaque. `accent` y reste s'il se lit très bien (WCAG 2, niveau AAA) ; sinon un bleu le remplace.
+- `"contrast"` donne le contraste le plus fort : noir sur blanc, ou blanc sur noir si l'appareil est en sombre, des contours francs et un verre opaque. `accent` y reste s'il se lit très bien (WCAG 2, niveau AAA) ; sinon il est assombri ou éclairci.
+- `[theme.accents]` propose jusqu'à 12 couleurs, comme `prune = "#7a1fa2"`. Un champ `accent` dans l'état en choisit une par son nom, ou `""` pour celle du projet : boutons, liens et formes du fond changent aussitôt. RYFLOW écrit chacune d'avance, assombrie ou éclaircie s'il le faut, pour qu'elle se lise en clair, en sombre et en contraste.
 - Quand l'appareil demande plus de contraste, les contours prennent la couleur du texte.
 
 ## Publier
@@ -418,7 +419,7 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 | `[targets]` | `web`, `ios`, `android` |
 | `[permissions]` | `camera`, `microphone`, `location`, `notifications`, `photos` |
 | `[network]` | `servers` : les autres serveurs à qui l'application parle, comme `["api.exemple.fr"]`, en https |
-| `[theme]` | `radius` (0 à 32), `font` : system, rounded, serif, mono, `backdrop` : plain, color ; `[theme.light]` et `[theme.dark]` : les couleurs |
+| `[theme]` | `radius` (0 à 32), `font` : system, rounded, serif, mono, `backdrop` : plain, color ; `[theme.light]` et `[theme.dark]` : les couleurs ; `[theme.accents]` : celles que l'on peut choisir |
 | `[dependencies]` | les paquets RYTHME, un par ligne |
 | `[build]` | `profile` : development, debug, release, release-optimized, release-small, release-performance |
 

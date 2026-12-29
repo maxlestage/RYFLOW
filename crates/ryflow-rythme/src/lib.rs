@@ -9,7 +9,8 @@
 //! `act(etat action valeur)`, l'état qui suit une action ; `view` reçoit
 //! alors l'état. `keep(etat)`, au choix, donne les champs de l'état à garder
 //! sur l'appareil. Un champ `screen` donne plusieurs écrans ([`has_screens`]),
-//! un champ `theme` choisit les couleurs ([`own_theme`]).
+//! un champ `theme` choisit les couleurs ([`own_theme`]),
+//! et un champ `accent` la couleur principale ([`own_accent`]).
 //! `init` et `act` peuvent rendre, avec l'état, des demandes à un serveur. Rien ne change sur place : on peut tout tester sans écran.
 
 mod bundle;
@@ -219,6 +220,26 @@ pub fn own_theme(project: &Project) -> Result<Option<String>> {
             Ok([theme]) if ["system", "light", "dark", "contrast"].contains(&theme.as_str()) => Ok(Some(theme)),
             _ => Err(Error::Program(format!(
                 "{APP_PATH} : `theme`, dans l'état de `init`, choisit les couleurs : \"system\", \"light\", \"dark\" ou \"contrast\""
+            ))),
+        },
+    }
+}
+
+/// La couleur de départ que l'application choisit elle-même, si le projet en propose
+/// dans `[theme.accents]` : le champ `accent` de son état, un de leurs noms, ou "".
+pub fn own_accent(project: &Project) -> Result<Option<String>> {
+    let accents = &project.manifest.theme.accents;
+    if accents.is_empty() || !is_live(project)? {
+        return Ok(None);
+    }
+    let accent = "match _init\n  {accent} -> [accent]\n  _ -> ()\nend";
+    match evaluate(project, &[accent.to_string()])?.first().map(String::as_str) {
+        Some("null") | None => Ok(None),
+        Some(json) => match serde_json::from_str::<[String; 1]>(json) {
+            Ok([accent]) if accent.is_empty() || accents.contains_key(&accent) => Ok(Some(accent)),
+            _ => Err(Error::Program(format!(
+                "{APP_PATH} : `accent`, dans l'état de `init`, est un nom de [theme.accents] ({}), ou \"\" pour la couleur du projet",
+                accents.keys().cloned().collect::<Vec<_>>().join(", ")
             ))),
         },
     }

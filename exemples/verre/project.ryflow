@@ -9,3 +9,10 @@ language = "fr"
 
 [theme]
 backdrop = "color"
+
+[theme.accents]
+bleu = "#1a56d6"
+emeraude = "#0b7a4b"
+prune = "#7a1fa2"
+braise = "#c2410c"
+rose = "#d61a6b"

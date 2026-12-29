@@ -23,7 +23,9 @@ pub fn build(project: &Project, profile: Profile) -> Result<PathBuf> {
     let own = ryflow_rythme::own_theme(project)?;
     let theme = if own.is_some() { None } else { theme };
     let mode = own.as_deref().filter(|m| *m != "system");
-    let files = live::build(project, own.is_some(), profile)?;
+    let accent = ryflow_rythme::own_accent(project)?;
+    let files = live::build(project, own.is_some(), accent.is_some(), profile)?;
+    let accent = accent.as_deref().filter(|a| !a.is_empty());
     let live = files.as_ref().map(|f| Live {
         program: &f.program,
         script: &f.script,
@@ -31,7 +33,7 @@ pub fn build(project: &Project, profile: Profile) -> Result<PathBuf> {
         engine: profile.is_offline().then_some(f.engine.as_str()),
         glass: f.glass.as_deref(),
     });
-    let (style, servers) = (project.manifest.theme, project.manifest.network.servers.as_slice());
+    let (style, servers) = (project.manifest.theme.clone(), project.manifest.network.servers.as_slice());
     for name in ["app.webmanifest", "garde.js"] {
         let path = project.root().join(FOLDER).join(live::FOLDER).join(name);
         if path.exists() {
@@ -40,8 +42,10 @@ pub fn build(project: &Project, profile: Profile) -> Result<PathBuf> {
     }
     let offline = if profile.is_offline() { Some(offline::prepare(project)?) } else { None };
     let kept = offline.as_ref().map(|o| Kept { manifest: &o.manifest, script: &o.script, icon: o.icon.as_deref() });
-    let html =
-        ryflow_render_web::page(&document, &Page { title: &app.name, language: &app.language, theme, mode, style, servers, live, kept });
+    let html = ryflow_render_web::page(
+        &document,
+        &Page { title: &app.name, language: &app.language, theme, mode, accent, style, servers, live, kept },
+    );
     let assets = project.root().join(FOLDER).join("assets");
     if assets.exists() {
         fs::remove_dir_all(&assets).map_err(|e| Error::io(&assets, e))?;
