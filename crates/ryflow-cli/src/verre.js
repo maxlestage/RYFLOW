@@ -10,7 +10,7 @@ void main() {
 }`;
   const POINTS = `#version 300 es
 precision highp float;
-uniform vec4 boite, coins; uniform vec2 decale; uniform vec3 doigt, fond, formes[3], teintes[3]; uniform float grain, force;
+uniform vec4 boite, coins; uniform vec2 decale; uniform vec3 jour, doigt, fond, formes[3], teintes[3]; uniform float grain, force;
 in vec2 p; out vec4 sortie;
 vec3 derriere(vec2 x) {
   vec3 c = fond;
@@ -35,6 +35,10 @@ void main() {
   // Le bleu tourne plus que le rouge.
   vec3 c = vec3(derriere(x - pousse * .9).r, derriere(x - pousse).g, derriere(x - pousse * 1.1).b);
   c = mix(c, vec3(1), goutte * (fond.g > .5 ? 1.2 : .14));
+  // Plus on regarde le verre de biais, plus il renvoie la lumière : le bord en
+  // garde un voile, et brille là où il fait face au jour.
+  float face = dot(n, jour.xy), voile = t * t * t * (.12 + .5 * pow(max(face, 0.), 3.) + .22 * pow(max(-face, 0.), 6.));
+  c = mix(c, vec3(1), voile * jour.z);
   sortie = vec4(clamp(c, 0., 1.), 1) * clamp(.5 - d * grain, 0., 1.) * force;
 }`;
   const MARGE = 240;
@@ -66,7 +70,7 @@ void main() {
     gl.enable(gl.BLEND);
     gl.enable(gl.SCISSOR_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    ou = Object.fromEntries(["boite", "toile", "coins", "decale", "doigt", "fond", "formes", "teintes", "grain", "force"].map((n) => [n, gl.getUniformLocation(programme, n)]));
+    ou = Object.fromEntries(["boite", "toile", "coins", "decale", "jour", "doigt", "fond", "formes", "teintes", "grain", "force"].map((n) => [n, gl.getUniformLocation(programme, n)]));
     return true;
   }
 
@@ -154,7 +158,10 @@ void main() {
       const [a, c, d, e] = coins, trop = Math.min(1, b.width / (a + c), b.width / (d + e), b.height / (a + e), b.height / (c + d));
       const r = v.closest(".r-scroll"), k = r && r.getBoundingClientRect();
       const coupe = r ? [k.left - x0, k.top - y0, k.width, k.height, rangees.get(r).force * clair] : [0, 0, large, hauteur, clair];
-      boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0, ...coupe]);
+      // La même lumière que le filet des styles : son angle n'est écrit qu'une fois.
+      const angle = (parseFloat(getComputedStyle(v, "::before").getPropertyValue("--angle")) * Math.PI) / 180;
+      const jour = [Math.sin(angle), -Math.cos(angle), s.getPropertyValue("--reflection") * s.getPropertyValue("--eclat")].map((n) => n || 0);
+      boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0, ...coupe, ...jour]);
     }
     const net = allege > 0 ? 1 : Math.min(devicePixelRatio || 1, 2);
     const vu = JSON.stringify([boites, x0, y0, haut, large, hauteur, net, fond, doigt.force && [doigt.x, doigt.y]]);
@@ -182,9 +189,10 @@ void main() {
       gl.uniform4fv(ou.coins, b.slice(4, 8));
       gl.uniform3f(ou.doigt, doigt.x, doigt.y, b[8]);
       // Une rangée coupe ses verres à ses bords.
-      const [x, y, l, h, force] = b.slice(9);
+      const [x, y, l, h, force, ...jour] = b.slice(9);
       gl.scissor(Math.round(x * net), Math.round(H - (y + h) * net), Math.round(l * net), Math.round(h * net));
       gl.uniform1f(ou.force, force);
+      gl.uniform3fv(ou.jour, jour);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }

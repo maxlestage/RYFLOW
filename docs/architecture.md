@@ -349,7 +349,7 @@ Un `choice` montre toutes ses réponses jusqu'à cinq ; au-delà, il devient un 
 | `adaptive` | 28 sur iPhone et iPad, 12 ailleurs | 0.38 ou 0.8 | reflet sur iPhone et iPad |
 | `solid` | aucun | opaque | aucun |
 
-- `reflection` : un reflet blanc. Il s'affaiblit de lui-même quand le texte est clair.
+- `reflection` : un reflet blanc, et un filet de lumière sur le bord, vif du côté du jour, plus faible en face. La lumière reste en place : le filet tourne quand le panneau traverse l'écran, ou une rangée que l'on fait glisser. Le reflet s'affaiblit de lui-même quand le texte est clair.
 - `refraction` : le bord disperse la lumière, bleu d'un côté, rouge de l'autre. Avec `backdrop = "color"`, dans une application qui réagit, il courbe aussi les formes du fond.
 - `noise` : le grain d'un verre dépoli, `"soft"` ou `"strong"`. `"none"` l'enlève à `frosted`.
 - `dynamic_light` : une lumière qui se déplace avec le panneau quand l'écran défile. Un navigateur sans `animation-timeline` la montre immobile, comme un appareil qui demande moins d'animations.
@@ -368,7 +368,8 @@ Un `glass_card` dans un autre se place tout seul au-dessus, sans rien écrire :
 
 Aucun style ne sait déformer dans Safari ce qui est derrière un panneau. RYFLOW connaît les formes de son fond : `_ryflow/verre.js` les redessine, courbées, sous chaque verre qui a `refraction`, dans une seule toile WebGL 2. Il n'accompagne que les applications qui s'en servent.
 
-- Il lit les formes et les couleurs dans les styles calculés : elles ne sont écrites qu'une fois.
+- Il lit les formes, les couleurs et l'angle de la lumière dans les styles calculés : ils ne sont écrits qu'une fois.
+- Avec `reflection`, le bord renvoie d'autant plus de lumière qu'il est penché, comme un vrai verre vu de biais.
 - La toile avance avec la page, et se redessine quand quelque chose bouge. Au repos, rien ne tourne.
 - Sous le doigt, une goutte grossit le fond, le panneau gonfle un peu et se laisse tirer, puis tout revient en souplesse ; pas si l'appareil demande moins d'animations.
 - Dans une rangée qui glisse, la courbure s'efface pendant un geste rapide et revient à l'arrêt.
