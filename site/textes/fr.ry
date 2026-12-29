@@ -11,6 +11,7 @@ textes = {
   principal: "Navigation principale"
   accueil: "Accueil"
   langues: "Choisir la langue"
+  langues_pied: "Langues, en bas de page"
   dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Étapes"]]
 
   # Ouverture
@@ -357,7 +358,7 @@ textes = {
     cartes: "Profil, chiffre, avis, prix et écran vide : des cartes prêtes à servir."
     verres: "Six verres réglés avec soin : givre, bulle, encre, aurore, brume et loupe."
     aurore: "Un thème du soir : bleu nuit, vert et violet, avec des cartes douces."
-    tableur: "Un fichier CSV devient des données que `net.load` sait charger."
+    tableur: "Un fichier CSV devient des données que net.load sait charger."
     referencement: "À la publication, écrit robots.txt, le plan du site et humans.txt."
     audit: "Relit un écran : mots, boutons, profondeur, et ce qui peut gêner."
     vitrine: "Une petite boutique : des produits, une fiche, un panier et son total."

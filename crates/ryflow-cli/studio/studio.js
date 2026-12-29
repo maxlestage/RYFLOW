@@ -108,7 +108,7 @@ const large = matchMedia("(min-width:900px)");
 function panneau() {
   cote[SECTIONS[S.section][1]] = S.section;
   $("onglets").replaceChildren(h("button", { "aria-pressed": String(S.section === ""), onclick: () => ((S.section = ""), panneau()) }, "Aperçu"),
-    ...Object.entries(SECTIONS).map(([cle, [nom]]) => h("button", { "aria-pressed": String(S.section === cle), onclick: () => ((S.section = cle), panneau(), dessiner()) }, nom)));
+    ...Object.entries(SECTIONS).filter(([cle]) => cle).map(([cle, [nom]]) => h("button", { "aria-pressed": String(S.section === cle), onclick: () => ((S.section = cle), panneau(), dessiner()) }, nom)));
   for (const c of ["gauche", "droite"]) $(c).toggleAttribute("data-ouvert", S.section !== "" && SECTIONS[S.section][1] === c);
   document.body.toggleAttribute("data-grand", ["code", "fichiers", "theme", "construire"].includes(S.section));
   cadrer();

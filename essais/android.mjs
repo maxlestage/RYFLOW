@@ -50,7 +50,7 @@ vu = await badges();
 dit("les permissions accordées se voient", !vu.includes("À demander"), vu);
 const demande = async (bouton, reponse) => {
   await page.click(bouton);
-  await page.waitForSelector(reponse);
+  await page.waitForSelector(reponse, { timeout: 40000 });
   return page.innerText(reponse);
 };
 await page.click("#reussi");

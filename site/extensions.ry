@@ -32,8 +32,7 @@ fn extensions(langue) = do
         code(if contains(e.genres "template") then "ryflow new MonApp --template {e.id}" else "ryflow add {e.id}")
         small(if e.droits == [] then t.ext_rien else "{t.ext_demande} {join(e.droits ", ")}")
       ])))
-      h2(t.ext_votre)
-      markdown(t.ext_votre_texte)
+      div({class: "votre"} [h2(t.ext_votre) markdown(t.ext_votre_texte)])
     ])])
   ])
 end

@@ -140,6 +140,8 @@ public final class Application extends Activity {
 
     // --- Le cycle de vie -------------------------------------------------------
 
+    private boolean revenue;
+
     @Override
     protected void onSaveInstanceState(Bundle etat) {
         super.onSaveInstanceState(etat);
@@ -156,6 +158,17 @@ public final class Application extends Activity {
     protected void onResume() {
         super.onResume();
         page.onResume();
+        if (revenue) {
+            revenue = false;
+            page.evaluateJavascript("dispatchEvent(new Event('ryflow-reprise'))", null);
+        }
+    }
+
+    /** Appelé quand on revient après être parti ailleurs, et pas au démarrage. */
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        revenue = true;
     }
 
     @Override

@@ -42,6 +42,7 @@ regles = {
     "& code": {font_size: ".875rem" overflow_wrap: "anywhere" padding: ".55rem .7rem" border_radius: ".6rem" background: "var(--creux, rgb(127 127 127/.12))"}
     "& small": {color: "var(--doux)" font_size: ".8125rem"}
   }
+  ".votre": {display: "grid" gap: ".9rem" max_width: "46rem"}
   ".etiquettes": {display: "flex" flex_wrap: "wrap" align_items: "center" gap: ".4rem" "& span": {padding: ".15rem .6rem" border: "1px solid currentColor" border_radius: "1rem" font_size: ".8125rem"}}
   ".exigences": {
     "& li": {display: "flex" justify_content: "space-between" gap: "1rem" padding_block: ".85rem" border_top: "1px solid var(--trait)" transition: "opacity .35s, height .45s var(--sortie), padding .45s, display .45s allow-discrete" "@starting-style": {opacity: 0 height: 0 padding_block: 0}}

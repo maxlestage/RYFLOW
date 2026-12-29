@@ -441,13 +441,19 @@ fn keep_se_verifie() -> Outcome {
 /// Les exemples du dépôt gardent la bibliothèque de cette version.
 #[test]
 fn les_exemples_sont_a_jour() -> Outcome {
-    for name in ["taches", "messages", "atelier", "verre"] {
+    for name in ["taches", "messages", "atelier", "verre", "appareil", "apercu"] {
         let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../exemples").join(name);
         for words in [&["lint"][..], &["check"], &["test"]] {
             let (ok, said) = ryflow(&example, words)?;
-            assert!(ok && (words[0] != "lint" || said.contains("0 conseil")), "{name} : {said}");
+            // L'aperçu du Studio n'a pas de titre à lui : son seul conseil le dit.
+            let expected = if name == "apercu" { "1 conseil" } else { "0 conseil" };
+            assert!(ok && (words[0] != "lint" || said.contains(expected)), "{name} : {said}");
         }
     }
+    // Le même moteur d'essai, dans l'atelier et dans le Studio du site.
+    let shared =
+        |name: &str| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../exemples").join(name).join("src/essai.ry"));
+    assert_eq!(shared("atelier")?, shared("apercu")?);
     Ok(())
 }
 

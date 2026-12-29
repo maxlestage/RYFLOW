@@ -131,7 +131,7 @@ regles = {
   ".d-bascule": {width: "4.500rem" height: "2.600rem" border_radius: "2rem" animation: "d-fond 3.200s var(--sortie) infinite" "& i": {position: "absolute" top: ".25rem" left: ".25rem" width: "2.100rem" height: "2.100rem" border_radius: "2rem" background: "#fff" animation: "d-pouce 3.200s var(--sortie) infinite"}}
   ".tuile .d-bouton": {
     display: "grid" place_items: "center" width: "6.500rem" height: "2.900rem" border_radius: "2rem" background: "var(--encre)" color: "var(--fond)" overflow: "hidden" animation: "d-presse 2.800s var(--sortie) infinite"
-    "& i": {position: "absolute" width: "6rem" aspect_ratio: 1 border_radius: "50%" background: "var(--ios-v)" animation: "d-onde 2.800s ease-out infinite"}
+    "& i": {position: "absolute" width: "6rem" aspect_ratio: 1 border_radius: "50%" background: "color-mix(in srgb, var(--ios-v) 55%, transparent)" animation: "d-onde 2.800s ease-out infinite"}
     "& b": {position: "relative"}
   }
   ".tuile .d-onglets": {

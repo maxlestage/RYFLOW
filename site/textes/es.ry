@@ -10,6 +10,7 @@ textes = {
   principal: "Navegación principal"
   accueil: "Inicio"
   langues: "Elegir el idioma"
+  langues_pied: "Idiomas, al pie de la página"
   dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Etapas"]]
 
   etat: "En diseño, las siete fases abiertas"
@@ -342,7 +343,7 @@ textes = {
     cartes: "Perfil, cifra, opinión, precio y pantalla vacía: tarjetas listas para usar."
     verres: "Seis cristales ajustados con cuidado: escarcha, burbuja, tinta, aurora, bruma y lupa."
     aurore: "Un tema de noche: azul oscuro, verde y violeta, con tarjetas suaves."
-    tableur: "Un archivo CSV se convierte en datos que `net.load` sabe cargar."
+    tableur: "Un archivo CSV se convierte en datos que net.load sabe cargar."
     referencement: "Al publicar, escribe robots.txt, el mapa del sitio y humans.txt."
     audit: "Relee una pantalla: palabras, botones, profundidad y lo que puede molestar."
     vitrine: "Una pequeña tienda: productos, una ficha, una cesta y su total."

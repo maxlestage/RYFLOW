@@ -39,12 +39,17 @@ const ryflowSait = {
   // La position, une fois.
   locate() {
     if (!navigator.geolocation) throw new Error();
-    return new Promise((oui, non) =>
+    const chercher = (reglage) => new Promise((oui, non) =>
       navigator.geolocation.getCurrentPosition(
         ({ coords: c }) => oui({ latitude: c.latitude, longitude: c.longitude, accuracy: c.accuracy }),
         ({ code }) => non(Object.assign(new Error(), { raison: ["unavailable", "refused", "unavailable", "timeout"][code] })),
-        { timeout: 20000, maximumAge: 60000 },
+        { maximumAge: 60000, ...reglage },
       ));
+    // Le réseau d'abord, rapide et sobre ; sans lui, le GPS.
+    return chercher({ timeout: 8000 }).catch((e) => {
+      if (e.raison === "refused") throw e;
+      return chercher({ timeout: 20000, enableHighAccuracy: true });
+    });
   },
   // Un navigateur ne sait pas prévenir une fois la page fermée : l'attente dure tant qu'elle est ouverte.
   async notify({ id, title, text, to, after }) {
@@ -87,17 +92,22 @@ const ryflowSait = {
       online: la(navigator.onLine),
     };
   },
-  // Répond quand la personne revient à l'application, après l'avoir quittée.
+  // Répond quand la personne revient à l'application, après l'avoir quittée. L'hôte Android le
+  // dit lui-même (`ryflow-reprise`) ; ailleurs, c'est la page qui se montre de nouveau.
   resumed: () =>
     new Promise((suite) => {
       let partie = document.hidden;
-      const voir = () => {
-        if (document.hidden) return void (partie = true);
-        if (!partie) return;
+      const revenir = () => {
         document.removeEventListener("visibilitychange", voir);
+        removeEventListener("ryflow-reprise", revenir);
         suite(true);
       };
+      const voir = () => {
+        if (document.hidden) partie = true;
+        else if (partie) revenir();
+      };
       document.addEventListener("visibilitychange", voir);
+      addEventListener("ryflow-reprise", revenir);
     }),
   // Un son du microphone, qui reste sur l'appareil.
   async record({ seconds }) {

@@ -10,6 +10,7 @@ textes = {
   principal: "Main navigation"
   accueil: "Home"
   langues: "Choose a language"
+  langues_pied: "Languages, page footer"
   dock: [["studio" "Studio"] ["verre" "Glass"] ["ui" "UI"] ["route" "Roadmap"]]
 
   etat: "In design, all seven phases open"
@@ -342,7 +343,7 @@ textes = {
     cartes: "Profile, figure, review, price and empty screen: cards ready to use."
     verres: "Six carefully tuned glasses: frost, bubble, ink, aurora, mist and lens."
     aurore: "An evening theme: midnight blue, green and violet, with soft cards."
-    tableur: "A CSV file becomes data that `net.load` can read."
+    tableur: "A CSV file becomes data that net.load can read."
     referencement: "When publishing, writes robots.txt, the sitemap and humans.txt."
     audit: "Reads a screen again: words, buttons, depth, and what may get in the way."
     vitrine: "A small shop: products, a page for each, a basket and its total."

@@ -11,7 +11,7 @@
 </head>
 <body>
 <header>
-  <strong id="nom">Studio</strong>
+  <h1 id="nom">Studio</h1>
   <button id="annuler" title="Annuler (Ctrl Z)" disabled>Annuler</button>
   <button id="retablir" title="Rétablir (Ctrl Maj Z)" disabled>Rétablir</button>
   <select id="taille" aria-label="Taille de l'aperçu"></select>
@@ -22,7 +22,7 @@
 <nav id="onglets" aria-label="Panneaux"></nav>
 <main>
   <section id="gauche" aria-label="Construire l'écran"></section>
-  <section id="toile" aria-label="Aperçu">
+  <section id="toile" aria-label="Aperçu" tabindex="0">
     <div id="cadre"><iframe id="apercu" title="L'application"></iframe><div id="voile" hidden></div></div>
   </section>
   <section id="droite" aria-label="Réglages"></section>

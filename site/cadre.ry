@@ -10,12 +10,12 @@ fn mots(titre) = split(titre " ").enumerate.map(fn([i mot]) = [span({class: "m" 
 ## Un titre de section et son texte.
 fn intro(titre texte) = div({class: "intro"} [h2(mots(titre)) p({class: "monte"} texte)])
 
-fn _langues(t actuel classe) = nav({class: classe "aria-label": t.langues} langues.toutes.map(fn(autre) = a({
+fn _langues(t actuel classe) = nav({class: classe "aria-label": if classe == "langues" then t.langues else t.langues_pied} langues.toutes.map(fn(autre) = a({
   href: langues.lien(autre.code actuel)
   hreflang: autre.code
   lang: autre.code
   "aria-current": if autre.code == t.code then "true" else ()
-  "aria-label": autre.nom_langue
+  "aria-label": if classe == "langues" then "{upper(autre.code)}, {autre.nom_langue}" else autre.nom_langue
 } if classe == "langues" then upper(autre.code) else autre.nom_langue)))
 
 fn _entete(t actuel) = header({class: "entete"} [
