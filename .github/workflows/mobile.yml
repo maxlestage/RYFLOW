@@ -104,7 +104,7 @@ jobs:
           npm install --no-save --prefix essais playwright-core
           mkdir -p captures
           allumer() {
-            emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -partition-size 4096 > captures/emulateur.log 2>&1 &
+            emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader -show-kernel -memory 4096 -partition-size 4096 > captures/emulateur.log 2>&1 &
             local telephone=$!
             for i in $(seq 1 120); do
               [ "$(timeout 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
@@ -113,17 +113,21 @@ jobs:
               sleep 5
             done
             timeout 30 adb shell settings put global window_animation_scale 0
-            timeout 180 adb install -r exemples/appareil/build/livrables/*-essai.apk
+            timeout 180 adb install -r exemples/appareil/build/livrables/*-essai.apk || return 1
+            # Suivi dès le début : un système figé ne le donnerait plus.
+            adb logcat -b main,system,crash,kernel > captures/journal.txt 2>&1 &
           }
-          # Un contrôle raté est un échec. On ne recommence, une fois, que si l'émulateur lui-même est tombé.
+          # Un contrôle raté est un échec. On ne recommence, une fois, que si Android lui-même ne répond plus.
           for tour in 1 2; do
             if allumer && node essais/android.mjs captures; then exit 0; fi
-            echo "--- l'émulateur"; tail -40 captures/emulateur.log; free -m; sudo dmesg | grep -iE "killed process|segfault|oom" | tail -5 || true
-            if [ "$(timeout 20 adb get-state 2>/dev/null)" = device ]; then
-              timeout 60 adb logcat -d -t 400 '*:W' | tail -200 || true
-              exit 1
-            fi
-            echo "--- l'émulateur est tombé (tour $tour)"
+            vivant=$(timeout 20 adb shell echo oui 2>/dev/null | tr -d '\r' || true)
+            echo "--- l'émulateur"; tail -25 captures/emulateur.log
+            echo "--- l'application"; grep -E "ryflow|FATAL|ANR|lowmemorykiller" captures/journal.txt | tail -40 | cut -c1-250 || true
+            echo "--- le système"; tail -60 captures/journal.txt | cut -c1-250
+            free -m; nproc
+            [ "$vivant" = oui ] && exit 1
+            echo "--- Android ne répond plus (tour $tour)"
+            cp captures/journal.txt "captures/journal-fige-$tour.txt"
             pkill -9 -f qemu-system || true
             timeout 20 adb kill-server || true
             sleep 5
