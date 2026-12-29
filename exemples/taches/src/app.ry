@@ -65,7 +65,7 @@ fn act(etat action valeur) = match action
     _ -> {..etat taches: etat.taches |> filter(fn(x) = not x.faite)}
   end
   "masquer" -> {..etat masquer: valeur}
-  # Changer `theme` change les couleurs : "system", "light" ou "dark".
+  # Changer `theme` change les couleurs : "system", "light", "dark" ou "contrast".
   "couleurs" -> {..etat theme: valeur}
   _ -> fail("action inconnue : {action}")
 end

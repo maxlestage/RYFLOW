@@ -38,7 +38,7 @@ _textes = {
     introuvable: "Écran introuvable"
     introuvable_texte: "Cette tâche a été supprimée, ou l'adresse est fausse."
     couleurs: "Couleurs"
-    themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"]]
+    themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"] ["contrast" "Contraste"]]
     apropos: "À propos"
     retour: "Aller sur le site de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/"
@@ -80,7 +80,7 @@ _textes = {
     introuvable: "Screen not found"
     introuvable_texte: "This task was deleted, or the address is wrong."
     couleurs: "Colours"
-    themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"]]
+    themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"] ["contrast" "Contrast"]]
     apropos: "About"
     retour: "Go to the RYFLOW site"
     adresse: "https://maxlestage.github.io/RYFLOW/en/"
@@ -122,7 +122,7 @@ _textes = {
     introuvable: "Pantalla no encontrada"
     introuvable_texte: "Esta tarea se eliminó, o la dirección es incorrecta."
     couleurs: "Colores"
-    themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"]]
+    themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"] ["contrast" "Contraste"]]
     apropos: "Acerca de"
     retour: "Ir al sitio de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/es/"

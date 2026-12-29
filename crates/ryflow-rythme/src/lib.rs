@@ -207,7 +207,7 @@ pub fn has_screens(project: &Project) -> Result<bool> {
 }
 
 /// Le thème de départ que l'application choisit elle-même : son état a alors
-/// un champ `theme`, qui vaut "system", "light" ou "dark".
+/// un champ `theme`, qui vaut "system", "light", "dark" ou "contrast".
 pub fn own_theme(project: &Project) -> Result<Option<String>> {
     if !is_live(project)? {
         return Ok(None);
@@ -216,9 +216,9 @@ pub fn own_theme(project: &Project) -> Result<Option<String>> {
     match evaluate(project, &[theme.to_string()])?.first().map(String::as_str) {
         Some("null") | None => Ok(None),
         Some(json) => match serde_json::from_str::<[String; 1]>(json) {
-            Ok([theme]) if ["system", "light", "dark"].contains(&theme.as_str()) => Ok(Some(theme)),
+            Ok([theme]) if ["system", "light", "dark", "contrast"].contains(&theme.as_str()) => Ok(Some(theme)),
             _ => Err(Error::Program(format!(
-                "{APP_PATH} : `theme`, dans l'état de `init`, choisit les couleurs : \"system\", \"light\" ou \"dark\""
+                "{APP_PATH} : `theme`, dans l'état de `init`, choisit les couleurs : \"system\", \"light\", \"dark\" ou \"contrast\""
             ))),
         },
     }

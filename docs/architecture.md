@@ -57,7 +57,8 @@ accent = "#ffab85"
 - Les couleurs : `background`, `text`, `muted`, `surface`, `accent`, `on_accent`. Celles que vous n'écrivez pas restent celles de RYFLOW. Sans `on_accent`, le texte des boutons est blanc ou noir, le plus lisible.
 - `backdrop = "color"` met derrière l'application trois grandes formes de couleur, tirées de `accent` : le verre a alors quelque chose à montrer. RYFLOW choisit leur force pour que le texte et les liens restent lisibles dessus. Sans cette ligne, ou `"plain"`, le fond est uni ; il l'est aussi quand l'appareil demande moins de transparence ou plus de contraste.
 - `ryflow lint` calcule les contrastes et signale ce qui se lirait mal (WCAG 2, niveau AA).
-- Un champ `theme` dans l'état (`"system"`, `"light"` ou `"dark"`) laisse la personne choisir ; rendu par `keep`, son choix reste.
+- Un champ `theme` dans l'état (`"system"`, `"light"`, `"dark"` ou `"contrast"`) laisse la personne choisir ; rendu par `keep`, son choix reste.
+- `"contrast"` donne le contraste le plus fort : noir sur blanc, ou blanc sur noir si l'appareil est en sombre, des contours francs et un verre opaque. `accent` y reste s'il se lit très bien (WCAG 2, niveau AAA) ; sinon un bleu le remplace.
 - Quand l'appareil demande plus de contraste, les contours prennent la couleur du texte.
 
 ## Publier

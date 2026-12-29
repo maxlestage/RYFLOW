@@ -165,7 +165,7 @@ fn ink(color: &Value) -> &str {
 }
 
 /// Les formes du fond. Elles restent en place : c'est l'écran qui glisse dessus.
-const BACKDROP: &str = "body::before{content:\"\";position:fixed;z-index:-1;inset:0 0 auto;height:100lvh;pointer-events:none;background:radial-gradient(circle max(8rem,18vmax) at 4% 16%,var(--teinte-1) 99%,transparent),radial-gradient(circle max(10rem,24vmax) at 100% 48%,var(--teinte-2) 99%,transparent),radial-gradient(circle max(9rem,20vmax) at 16% 88%,var(--teinte-3) 99%,transparent)}\n@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){body::before{content:none}}\n";
+const BACKDROP: &str = "body::before{content:\"\";position:fixed;z-index:-1;inset:0 0 auto;height:100lvh;pointer-events:none;background:radial-gradient(circle max(8rem,18vmax) at 4% 16%,var(--teinte-1) 99%,transparent),radial-gradient(circle max(10rem,24vmax) at 100% 48%,var(--teinte-2) 99%,transparent),radial-gradient(circle max(9rem,20vmax) at 16% 88%,var(--teinte-3) 99%,transparent)}\n@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){body::before{content:none}}\n:root:has([data-mode=contrast]) body::before{content:none}\n";
 
 /// Les couleurs, les arrondis et la police, en CSS.
 fn colors(style: &Style) -> String {
@@ -189,9 +189,13 @@ fn colors(style: &Style) -> String {
             p.background, p.muted, p.surface, t.red, t.green, t.blue, p.accent, p.on_accent
         )
     };
-    let (light, dark) = (set(&style.light.palette(LIGHT), ".16"), set(&style.dark.palette(DARK), ".2"));
+    let (day, night) = (style.light.palette(LIGHT), style.dark.palette(DARK));
+    let (light, dark) = (set(&day, ".16"), set(&night, ".2"));
+    // Le contraste choisi dans l'application suit encore le jour ou la nuit de l'appareil.
+    let sharp = set(&day.contrasted(false, Color::new(0, 51, 160)), "1");
+    let sharp_night = set(&night.contrasted(true, Color::new(158, 197, 255)), "1");
     format!(
-        ":root{{{light};--coin:{};--police:{font}}}\n@media (prefers-color-scheme:dark){{:root:not([data-theme=light],:has([data-mode=light])){{{dark}}}}}\n:root[data-theme=dark],:root:has([data-mode=dark]){{{dark}}}\n{}",
+        ":root{{{light};--coin:{};--police:{font}}}\n@media (prefers-color-scheme:dark){{:root:not([data-theme=light],:has([data-mode=light])){{{dark}}}}}\n:root[data-theme=dark],:root:has([data-mode=dark]){{{dark}}}\n:root:has([data-mode=contrast]){{{sharp}}}\n@media (prefers-color-scheme:dark){{:root:has([data-mode=contrast]){{{sharp_night}}}}}\n{}",
         style.radius.unwrap_or(32),
         if colorful { BACKDROP } else { "" }
     )

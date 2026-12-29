@@ -75,6 +75,8 @@ void main() {
   // Les trois formes, telles que les styles les ont calculées : rien n'est écrit deux fois.
   function lireFond() {
     const style = getComputedStyle(document.body, "::before"), l = parseFloat(style.width), h = parseFloat(style.height);
+    // Un thème très contrasté retire les formes : il n'y a plus rien à courber.
+    if (style.content === "none") return null;
     const formes = [...style.backgroundImage.matchAll(/([\d.]+)px at ([\d.]+)% ([\d.]+)%, (rgb\([^)]*\))/g)];
     if (formes.length !== 3) return null;
     return {

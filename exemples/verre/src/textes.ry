@@ -15,7 +15,7 @@ _textes = {
     couleurs: "Couleurs"
     retour: "Aller sur le site de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/"
-    themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"]]
+    themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"] ["contrast" "Contraste"]]
     reglages: {
       blur: "Flou"
       opacity: "Opacité"
@@ -59,7 +59,7 @@ _textes = {
     couleurs: "Colours"
     retour: "Go to the RYFLOW site"
     adresse: "https://maxlestage.github.io/RYFLOW/en/"
-    themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"]]
+    themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"] ["contrast" "Contrast"]]
     reglages: {
       blur: "Blur"
       opacity: "Opacity"
@@ -103,7 +103,7 @@ _textes = {
     couleurs: "Colores"
     retour: "Ir al sitio de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/es/"
-    themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"]]
+    themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"] ["contrast" "Contraste"]]
     reglages: {
       blur: "Desenfoque"
       opacity: "Opacidad"

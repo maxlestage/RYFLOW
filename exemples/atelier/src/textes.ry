@@ -8,7 +8,7 @@ _textes = {
     nouvelle: "Nouvelle application"
     nouvelle_texte: "Partez d'un modèle, puis changez-le."
     couleurs: "Couleurs"
-    themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"]]
+    themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"] ["contrast" "Contraste"]]
     retour: "Aller sur le site de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/"
     sans_nom: "Sans nom"
@@ -72,7 +72,7 @@ _textes = {
     nouvelle: "New application"
     nouvelle_texte: "Start from a template, then change it."
     couleurs: "Colours"
-    themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"]]
+    themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"] ["contrast" "Contrast"]]
     retour: "Go to the RYFLOW site"
     adresse: "https://maxlestage.github.io/RYFLOW/en/"
     sans_nom: "Unnamed"
@@ -136,7 +136,7 @@ _textes = {
     nouvelle: "Nueva aplicación"
     nouvelle_texte: "Parte de un modelo y cámbialo."
     couleurs: "Colores"
-    themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"]]
+    themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"] ["contrast" "Contraste"]]
     retour: "Ir al sitio de RYFLOW"
     adresse: "https://maxlestage.github.io/RYFLOW/es/"
     sans_nom: "Sin nombre"

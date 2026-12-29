@@ -190,6 +190,15 @@ impl Colors {
 }
 
 impl Palette {
+    /// Les mêmes, au contraste le plus fort : noir sur blanc, ou blanc sur noir.
+    /// `accent` reste s'il se lit très bien (WCAG 2, niveau AAA) ; sinon `strong` le remplace.
+    pub fn contrasted(self, dark: bool, strong: Color) -> Self {
+        let (white, black) = (Color::new(255, 255, 255), Color::new(0, 0, 0));
+        let (paper, ink) = if dark { (black, white) } else { (white, black) };
+        let accent = if self.accent.contrast(paper) >= 7.0 { self.accent } else { strong };
+        Self { background: paper, text: ink, muted: ink, surface: paper, accent, on_accent: paper }
+    }
+
     /// Les couleurs des formes du fond : `accent` et ses deux voisines, aussi
     /// vives que le permet la lecture du texte et des liens posés dessus.
     pub fn tints(&self) -> [Color; 3] {

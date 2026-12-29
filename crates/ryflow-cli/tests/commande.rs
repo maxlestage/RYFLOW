@@ -540,6 +540,14 @@ fn l_application_choisit_ses_couleurs() -> Outcome {
     fs::write(&path, app("\"system\""))?;
     same_page(&project)?;
     assert!(!fs::read_to_string(project.join("build/web/index.html"))?.contains("data-mode=\"system\""));
+    fs::write(&path, app("\"contrast\""))?;
+    same_page(&project)?;
+    let page = fs::read_to_string(project.join("build/web/index.html"))?;
+    // Le violet de l'application se lit très bien sur du blanc : il reste ; pas sur du noir.
+    assert!(page.contains("data-mode=\"contrast\""));
+    assert!(page.contains(":root:has([data-mode=contrast]){--fond:#ffffff;--encre:#000000;--doux:#000000;"));
+    let sharp = page.split(":root:has([data-mode=contrast]){").nth(1).unwrap_or_default();
+    assert!(sharp.split('}').next().is_some_and(|css| css.contains("--accent:#7a1fa2;--sur-accent:#ffffff")));
     fs::write(&path, app("\"bleu\""))?;
     let (ok, said) = ryflow(&project, &["build"])?;
     assert!(!ok && said.contains("`theme`"), "{said}");

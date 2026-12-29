@@ -77,7 +77,7 @@ end
 ## Les couleurs que l'application essayée demande, ou `sinon`.
 fn couleurs(pas sinon) = do
   siennes = unwrap_or(get(pas "theme") ())
-  if contains(["system" "light" "dark"] siennes) then siennes else sinon
+  if contains(["system" "light" "dark" "contrast"] siennes) then siennes else sinon
 end
 
 ## Ce que le programme a écrit : `Ok({etat ecran vue demandes garde theme})`, ou `Err(())`.
