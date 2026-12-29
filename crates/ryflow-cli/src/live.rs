@@ -2,7 +2,7 @@
 //! dans un îlot de FACILE. RYFLOW n'a pas d'autre moteur à lui.
 
 use crate::web;
-use ryflow_core::{Backdrop, Error, FACILE, Profile, Project, Result};
+use ryflow_core::{Backdrop, Error, FACILE, Material, Profile, Project, Result};
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
@@ -279,7 +279,9 @@ pub fn build(project: &Project, themes: bool, accents: bool, glasses: bool, prof
         fs::write(&path, bytes).map_err(|e| Error::io(&path, e))?;
     }
     let theme = &project.manifest.theme;
-    let bends = theme.backdrop == Backdrop::Color && (glasses || theme.glass != Some(false)) && BENDING.iter().any(|m| bundle.contains(m));
+    let bends = theme.backdrop == Backdrop::Color
+        && (glasses || theme.glass != Some(false))
+        && (theme.material.is_some_and(Material::bends) || BENDING.iter().any(|m| bundle.contains(m)));
     let path = folder.join("verre.js");
     if bends {
         fs::write(&path, GLASS).map_err(|e| Error::io(&path, e))?;

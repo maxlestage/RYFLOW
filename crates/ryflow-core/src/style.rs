@@ -97,6 +97,18 @@ pub struct Style {
     /// Ce qu'il y a derrière l'application.
     #[serde(skip_serializing_if = "Backdrop::is_plain")]
     pub backdrop: Backdrop,
+    /// La taille des textes, en pour cent, de 80 à 130 ; elle s'ajoute au choix de l'appareil.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text: Option<u8>,
+    /// Les espaces entre les composants et dans les cartes, en pour cent, de 50 à 200.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spacing: Option<u8>,
+    /// La matière des verres qui n'en disent pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub material: Option<Material>,
+    /// L'ombre des verres qui n'en disent pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shadow: Option<Shadow>,
     /// `false` : une application classique, sans aucun verre.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub glass: Option<bool>,
@@ -107,6 +119,63 @@ pub struct Style {
     /// Les couleurs que la personne peut choisir dans l'application, par leur nom.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub accents: BTreeMap<String, Color>,
+}
+
+/// Une matière du verre, comme `material` dans `ui.glass_card`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[allow(missing_docs)]
+pub enum Material {
+    Clear,
+    Frosted,
+    Ultra,
+    Liquid,
+    Dynamic,
+    Vibrant,
+    Adaptive,
+    Solid,
+}
+
+impl Material {
+    /// Son nom, tel qu'il s'écrit.
+    pub fn name(self) -> &'static str {
+        match self {
+            Material::Clear => "clear",
+            Material::Frosted => "frosted",
+            Material::Ultra => "ultra",
+            Material::Liquid => "liquid",
+            Material::Dynamic => "dynamic",
+            Material::Vibrant => "vibrant",
+            Material::Adaptive => "adaptive",
+            Material::Solid => "solid",
+        }
+    }
+
+    /// Cette matière courbe-t-elle ce qui est derrière elle ?
+    pub fn bends(self) -> bool {
+        matches!(self, Material::Ultra | Material::Liquid | Material::Vibrant)
+    }
+}
+
+/// L'ombre d'un verre, comme `shadow` dans `ui.glass_card`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[allow(missing_docs)]
+pub enum Shadow {
+    None,
+    Soft,
+    Deep,
+}
+
+impl Shadow {
+    /// Son nom, tel qu'il s'écrit.
+    pub fn name(self) -> &'static str {
+        match self {
+            Shadow::None => "none",
+            Shadow::Soft => "soft",
+            Shadow::Deep => "deep",
+        }
+    }
 }
 
 /// Une police de l'appareil : rien à télécharger.

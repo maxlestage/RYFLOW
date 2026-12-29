@@ -266,6 +266,12 @@ impl Manifest {
         if self.theme.radius.is_some_and(|r| r > 32) {
             return Err(Error::Invalid("theme.radius va de 0 à 32".to_string()));
         }
+        if self.theme.text.is_some_and(|n| !(80..=130).contains(&n)) {
+            return Err(Error::Invalid("theme.text va de 80 à 130, en pour cent".to_string()));
+        }
+        if self.theme.spacing.is_some_and(|n| !(50..=200).contains(&n)) {
+            return Err(Error::Invalid("theme.spacing va de 50 à 200, en pour cent".to_string()));
+        }
         // Ces noms vont dans les styles de la page.
         let plain = |name: &str| {
             (1..=24).contains(&name.len())

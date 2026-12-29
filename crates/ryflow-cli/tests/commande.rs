@@ -612,6 +612,37 @@ fn le_verre_se_refuse() -> Outcome {
     Ok(())
 }
 
+/// La taille, les espaces, la matière et l'ombre du projet, pour ce qui n'en dit rien.
+#[test]
+fn le_theme_regle_tout() -> Outcome {
+    let project = project("reglages")?;
+    let path = project.join("src/app.ry");
+    fs::write(
+        &path,
+        "use ryflow/ui\nfn init() = 0\nfn act(etat _action _valeur) = etat + 1\nfn view(etat) = ui.column({gap: 8} [ui.heading(\"{etat}\") ui.glass_card({} [ui.button(\"b\") |> ui.on_press(\"c\")]) ui.glass_card({material: \"clear\" shadow: \"soft\"} [ui.paragraph(\"d\")])])\n",
+    )?;
+    let read = || fs::read_to_string(project.join("build/web/index.html"));
+    let bends = project.join("build/web/_ryflow/verre.js");
+    same_page(&project)?;
+    assert!(read()?.contains("--air:1;") && !read()?.contains(":not([data-material]))") && !bends.exists());
+    add_to_manifest(&project, "[theme]\nbackdrop = \"color\"\ntext = 110\nspacing = 125\nmaterial = \"liquid\"\nshadow = \"deep\"")?;
+    same_page(&project)?;
+    let page = read()?;
+    assert!(page.contains("--air:1.25;") && page.contains(";font-size:110%}"));
+    assert!(page.contains(".r-glass:is([data-material=liquid],:not([data-material])){--blur:6;"));
+    assert!(page.contains(".r-glass:is([data-shadow=deep],:not([data-shadow])){--ombre:"));
+    assert!(bends.exists());
+    // Chaque matière du thème est une matière de `ui.glass_card`.
+    for name in ["clear", "frosted", "ultra", "liquid", "dynamic", "vibrant", "adaptive", "solid"] {
+        let text = fs::read_to_string(project.join("project.ryflow"))?.replace("material = \"liquid\"", &format!("material = \"{name}\""));
+        let manifest = ryflow_core::Manifest::parse(&text, Path::new("project.ryflow"))?;
+        assert_eq!(manifest.theme.material.map(|m| m.name()), Some(name));
+        let card = format!("{{\"kind\":\"glass_card\",\"props\":{{\"material\":\"{name}\"}}}}");
+        assert!(ryflow_ui_ir::Document::from_json(&card).is_ok() && page.contains(&format!("[data-material={name}]")), "{name}");
+    }
+    Ok(())
+}
+
 fn write_package(folder: &Path, word: &str) -> Outcome {
     fs::create_dir_all(folder.join("src"))?;
     fs::write(folder.join("rythme.toml"), "name = \"outils\"\nversion = \"1.0.0\"\nentry = \"src/outils.ry\"\n")?;

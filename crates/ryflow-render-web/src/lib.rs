@@ -106,11 +106,12 @@ pub fn page(document: &Document, page: &Page<'_>) -> String {
     let theme = page.theme.map(|t| format!(" data-theme=\"{}\"", escape(t))).unwrap_or_default();
     let plain = if page.glass.is_none() && page.style.glass == Some(false) { " data-glass=\"false\"" } else { "" };
     format!(
-        "<!doctype html>\n<html lang=\"{}\"{theme}{plain}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta http-equiv=\"content-security-policy\" content=\"{}\">\n<title>{}</title>\n<style>\n{}{STYLE}</style>{script}{kept}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"{}\"{theme}{plain}>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<meta http-equiv=\"content-security-policy\" content=\"{}\">\n<title>{}</title>\n<style>\n{}{}</style>{script}{kept}\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n",
         escape(page.language),
         policy(page.servers),
         escape(page.title),
         colors(&page.style),
+        sheet(&page.style),
     )
 }
 
@@ -180,7 +181,24 @@ fn ink(color: &Value) -> &str {
 /// Les formes du fond. Elles restent en place : c'est l'écran qui glisse dessus.
 const BACKDROP: &str = "body::before{content:\"\";position:fixed;z-index:-1;inset:0 0 auto;height:100lvh;pointer-events:none;background:radial-gradient(circle max(8rem,18vmax) at 4% 16%,var(--teinte-1) 99%,transparent),radial-gradient(circle max(10rem,24vmax) at 100% 48%,var(--teinte-2) 99%,transparent),radial-gradient(circle max(9rem,20vmax) at 16% 88%,var(--teinte-3) 99%,transparent)}\n@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){body::before{content:none}}\n:root:has([data-mode=contrast]) body::before{content:none}\n";
 
-/// Les couleurs, les arrondis et la police, en CSS.
+/// Les styles des composants. Un verre qui ne dit ni sa matière ni son ombre suit ici les
+/// règles de celles du projet : ses attributs restent ceux que l'application a écrits.
+fn sheet(style: &Style) -> String {
+    let given = |sheet: String, name: &str, value: &str| {
+        let written = format!("[data-{name}={value}]");
+        sheet.replace(&written, &format!(":is({written},:not([data-{name}]))"))
+    };
+    let mut sheet = STYLE.to_string();
+    if let Some(material) = style.material {
+        sheet = given(sheet, "material", material.name());
+    }
+    if let Some(shadow) = style.shadow {
+        sheet = given(sheet, "shadow", shadow.name());
+    }
+    sheet
+}
+
+/// Les couleurs, les arrondis, la police, la taille des textes et les espaces, en CSS.
 fn colors(style: &Style) -> String {
     let font = match style.font {
         Font::System => "system-ui,sans-serif",
@@ -188,6 +206,7 @@ fn colors(style: &Style) -> String {
         Font::Serif => "ui-serif,\"New York\",Georgia,serif",
         Font::Mono => "ui-monospace,\"SF Mono\",Menlo,Consolas,monospace",
     };
+    let size = style.text.map_or(String::new(), |n| format!(";font-size:{n}%"));
     let colorful = style.backdrop == Backdrop::Color;
     let set = |p: &Palette, line: &str| {
         let t = p.text;
@@ -227,8 +246,9 @@ fn colors(style: &Style) -> String {
         })
         .collect();
     format!(
-        ":root{{{light};--coin:{};--police:{font}}}\n@media (prefers-color-scheme:dark){{:root:not([data-theme=light],:has([data-mode=light])){{{dark}}}}}\n:root[data-theme=dark],:root:has([data-mode=dark]){{{dark}}}\n:root:has([data-mode=contrast]){{{sharp}}}\n@media (prefers-color-scheme:dark){{:root:has([data-mode=contrast]){{{sharp_night}}}}}\n{accents}{}",
+        ":root{{{light};--coin:{};--air:{};--police:{font}{size}}}\n@media (prefers-color-scheme:dark){{:root:not([data-theme=light],:has([data-mode=light])){{{dark}}}}}\n:root[data-theme=dark],:root:has([data-mode=dark]){{{dark}}}\n:root:has([data-mode=contrast]){{{sharp}}}\n@media (prefers-color-scheme:dark){{:root:has([data-mode=contrast]){{{sharp_night}}}}}\n{accents}{}",
         style.radius.unwrap_or(32),
+        f32::from(style.spacing.unwrap_or(100)) / 100.0,
         if colorful { BACKDROP } else { "" }
     )
 }

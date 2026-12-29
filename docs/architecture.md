@@ -40,12 +40,16 @@ Une crate n'est séparée que lorsque son rôle est stable. Les autres crates du
 - Ce que `keep` rend est écrit dans le navigateur (`localStorage`, sous l'identifiant de l'application) dès qu'il change, et revient dans l'état à l'ouverture. Un champ que `init` n'a plus, ou d'une autre sorte, est laissé. `ryflow check` vérifie que tout pourra revenir.
 - `ryflow check` visite l'application : il suit les liens d'écran en écran (200 au plus), lance une fois chaque action de chacun et vérifie ce qui suit.
 
-## Couleurs, arrondis et police
+## Le thème
 
 ```toml
 [theme]
 radius = 14
 font = "rounded"
+text = 110
+spacing = 120
+material = "frosted"
+shadow = "none"
 
 [theme.light]
 accent = "#a83c12"
@@ -54,6 +58,9 @@ accent = "#a83c12"
 accent = "#ffab85"
 ```
 
+- `radius` (0 à 32) : l'arrondi. `font` : `system`, `rounded`, `serif` ou `mono`, des polices de l'appareil.
+- `text` (80 à 130) : la taille des textes, en pour cent ; elle s'ajoute à celle que la personne a réglée sur son appareil. `spacing` (50 à 200) : les espaces entre les composants et dans les cartes.
+- `material` et `shadow` : la matière et l'ombre des `glass_card` qui n'en disent pas. Ce qu'une carte écrit passe avant.
 - Les couleurs : `background`, `text`, `muted`, `surface`, `accent`, `on_accent`. Celles que vous n'écrivez pas restent celles de RYFLOW. Sans `on_accent`, le texte des boutons est blanc ou noir, le plus lisible.
 - `backdrop = "color"` met derrière l'application trois grandes formes de couleur, tirées de `accent` : le verre a alors quelque chose à montrer. RYFLOW choisit leur force pour que le texte et les liens restent lisibles dessus. Sans cette ligne, ou `"plain"`, le fond est uni ; il l'est aussi quand l'appareil demande moins de transparence ou plus de contraste.
 - `ryflow lint` calcule les contrastes et signale ce qui se lirait mal (WCAG 2, niveau AA).

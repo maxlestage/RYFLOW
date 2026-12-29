@@ -59,6 +59,9 @@ fn manifeste_strict() {
     assert_eq!(refuse(&format!("{VALID}[network]\nservers = [\"api.a-b.fr\"]\n")), "");
     for (wrong, expected) in [
         ("[theme]\nradius = 40", "theme.radius va de 0 à 32"),
+        ("[theme]\ntext = 60", "theme.text va de 80 à 130"),
+        ("[theme]\nspacing = 20", "theme.spacing va de 50 à 200"),
+        ("[theme]\nmaterial = \"bois\"", "material"),
         ("[theme]\nfont = \"comic\"", "comic"),
         ("[theme]\nbackdrop = \"photo\"", "photo"),
         ("[theme.light]\naccent = \"bleu\"", "« bleu » n'est pas une couleur"),
