@@ -302,6 +302,8 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `table` | étiquette, `[["Équipe" "Points"] ["Rouge" 12]]` : la première ligne nomme les colonnes ; plus large que l'écran, il glisse seul sur le côté | |
 | `collection` | étiquette, `[["tarte" "Tarte" "45 minutes" "assets/tarte.webp"] …]` : une clé, un titre, puis au choix un texte et une image | `on_change` : la clé de l'élément touché |
 | `menu` | étiquette, des actions (`"Copier"` ou `["copier" "Copier"]`) ; `"quiet"`, `disabled` ; `act` reçoit celle que l'on a touchée | `on_change` |
+| `swipe` | une ligne, puis un à trois boutons : on les découvre en la faisant glisser vers la gauche ; avec une souris, ils restent visibles | |
+| `refresh` | étiquette, occupé : actualise l'écran quand on le tire vers le bas ; le premier composant, ou juste après la `nav_bar` | `press` |
 | `popover` | étiquette, des composants : un bouton discret les montre par-dessus l'écran ; toucher à côté les referme | |
 | `list` | des composants, séparés par un trait | |
 | `dialog` | titre, des composants ; une à la fois, dans le premier composant | `on_close` |
@@ -388,7 +390,7 @@ Un `choice` montre toutes ses réponses jusqu'à cinq ; au-delà, il devient un 
 | `clear` | 2 | 0.08 | reflet |
 | `frosted` | 26 | 0.46 | reflet, grain léger |
 | `ultra` | 10 | 0.14 | reflet, bord, couleurs vives |
-| `liquid` | 6 | 0.18 | reflet, bord, lumière ; ses coins se déforment pendant le défilement |
+| `liquid` | 6 | 0.18 | reflet, bord, lumière ; avec une souris, ses coins se déforment pendant le défilement |
 | `dynamic` | 16 | 0.3 | reflet, lumière ; adoucit les contrastes de ce qui passe derrière |
 | `vibrant` | 12 | 0.22 | reflet, bord, lumière, couleurs très vives |
 | `adaptive` | 28 sur iPhone et iPad, 12 ailleurs | 0.38 ou 0.8 | reflet sur iPhone et iPad |
@@ -418,15 +420,21 @@ Aucun style ne sait déformer dans Safari ce qui est derrière un panneau. RYFLO
 - La toile avance avec la page, et se redessine quand quelque chose bouge. Au repos, rien ne tourne.
 - Sous le doigt, une goutte grossit le fond, le panneau gonfle un peu et se laisse tirer, puis tout revient en souplesse ; pas si l'appareil demande moins d'animations.
 - Dans une rangée qui glisse, la courbure s'efface pendant un geste rapide et revient à l'arrêt.
-- Seul le fond se courbe. Un verre dans un autre ou dans une fenêtre garde le verre des styles, comme un appareil sans WebGL 2 ou qui demande moins de transparence ou plus de contraste.
+- La toile dessine aussi le flou et les couleurs de la matière, pour toutes les cartes à la fois : `data-toile` sur la page le dit aux styles, qui ne demandent plus un flou par carte à chaque image. Sur un fond uni, il n'y a rien à flouter.
+- La lumière qui traverse le verre pendant le défilement est dessinée par la toile elle aussi. Au doigt, aucun effet des styles ne suit le défilement : chacun ferait repeindre la carte entière à chaque image. Sur une page de sept cartes, un défilement repeint ainsi sept fois moins de pixels.
+- Seul le fond se courbe. Un verre dans un autre, dans une fenêtre, dans une rangée ou sur une image garde le verre des styles, comme un appareil sans WebGL 2 ou qui demande moins de transparence ou plus de contraste.
 
 ### Au toucher
 
-`toucher.js` accompagne toute application qui réagit : la pastille d'un choix ou des onglets coule de l'ancienne place à la nouvelle, au doigt comme au clavier. On peut aussi glisser le doigt sur les onglets ou les réponses : la pastille suit, et la case sous le doigt est choisie quand on le lève. Un interrupteur se tire de la même façon, et le bouton d'un réglage grossit tant qu'on le tient. Une fenêtre, un menu ou une bulle sort du bouton que l'on a touché, comme une goutte qui s'étire, et y rentre en se fermant : c'est une copie muette du panneau qui bouge, retirée aussitôt après. Un écran grandit depuis ce que l'on a touché, recule quand on revient, et glisse du côté de l'onglet choisi ; il ne sort jamais des marges, et rien ne s'ajoute au retour que Safari anime déjà. Boutons et interrupteurs s'enfoncent, en CSS. Rien de cela ne bouge si l'appareil demande moins d'animations.
+`toucher.js` accompagne toute application qui réagit : la pastille d'un choix ou des onglets coule de l'ancienne place à la nouvelle, au doigt comme au clavier. On peut aussi glisser le doigt sur les onglets ou les réponses : la pastille suit, et la case sous le doigt est choisie quand on le lève. Un interrupteur se tire de la même façon, et le bouton d'un réglage grossit tant qu'on le tient. Une fenêtre, un menu ou une bulle sort du bouton que l'on a touché, comme une goutte qui s'étire, et y rentre en se fermant : c'est une copie muette du panneau qui bouge, retirée aussitôt après. Un écran grandit depuis ce que l'on a touché, recule quand on revient, et glisse du côté de l'onglet choisi ; il ne sort jamais des marges, et rien ne s'ajoute au retour que Safari anime déjà. Boutons et interrupteurs s'enfoncent, en CSS.
+
+Les gestes d'un téléphone : une ligne `swipe` glisse par le navigateur lui-même, et se referme quand on touche ailleurs ; `refresh` suit le doigt quand l'écran est tout en haut ; une fenêtre qui a `on_close`, un menu et une bulle se tirent vers le bas pour se fermer. Le geste n'est écouté que le temps qu'il dure : le défilement n'attend rien.
+
+ Rien de cela ne bouge si l'appareil demande moins d'animations.
 
 ### Sur un appareil lent
 
-Pendant un geste ou un défilement, `toucher.js` mesure le temps entre deux images. S'il dépasse 40 ms, plus de la moitié du temps et deux fois de suite, `data-allege` monte d'un palier sur la page : 1, la courbure se dessine moins finement ; 2, plus de courbure ni de lumière qui bouge ; 3, le verre est opaque. Si le dernier palier n'accélère rien, tout revient. Un téléphone limité à 30 images par seconde garde son verre.
+Pendant un geste ou un défilement, `toucher.js` mesure le temps entre deux images. S'il dépasse 40 ms, plus de la moitié du temps et deux fois de suite, `data-allege` monte d'un palier sur la page : 1, la courbure se dessine moins finement ; 2, plus de courbure ; 3, le verre est opaque. Si le dernier palier n'accélère rien, tout revient. Un téléphone limité à 30 images par seconde garde son verre.
 
 ### Sans verre
 
@@ -451,6 +459,8 @@ Le reste du verre est en CSS, sans programme. Si l'appareil demande moins de tra
 | UI013 | la valeur d'un `slider` hors de ses bornes |
 | UI014 | un `rich_text` qui contient autre chose que des morceaux et des liens, ou un morceau hors d'un `rich_text` |
 | UI015 | `nav_bar` ailleurs qu'en premier, ou qui contient autre chose que des liens, des boutons, des menus et des bulles |
+| UI016 | un `swipe` qui n'a pas une ligne, puis un à trois boutons |
+| UI017 | un `refresh` ailleurs qu'en haut de l'écran |
 
 `ryflow lint` ajoute des conseils, qui n'arrêtent rien :
 
@@ -483,7 +493,7 @@ Un fichier TOML, au format 1. Un champ inconnu est refusé.
 | Phase | État |
 | --- | --- |
 | 1. Core | faite |
-| 2. UI Framework | faite : trente-deux composants, état, navigation, douze mouvements |
+| 2. UI Framework | faite : trente-quatre composants, état, navigation, douze mouvements |
 | 3. Web Engine | faite : DOM, hors connexion, rechargement sans perdre l'état |
 | 4. Liquid Glass | faite : huit matières, courbure par la carte graphique, thèmes, allègement automatique |
 | 5. Mobile | hôtes, permissions et livrables faits et essayés en simulateur ; restent la signature d'Apple et de vrais appareils |

@@ -10,3 +10,11 @@ language = "fr"
 [theme]
 backdrop = "color"
 material = "liquid"
+
+# Une application installée depuis le Studio peut demander ce qu'elle veut : la personne décide.
+[permissions]
+camera = true
+photos = true
+microphone = true
+location = true
+notifications = true

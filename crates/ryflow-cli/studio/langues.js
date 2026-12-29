@@ -1,6 +1,11 @@
 // Les mots du Studio en anglais et en espagnol. Le français est écrit dans la page.
 window.ryflowMots = { en: {
     "Retour au site": "Back to the site",
+    "Sur votre téléphone": "On your phone",
+    "Une icône sur l'écran d'accueil, un plein écran, et ses données gardées : une vraie application, sans ordinateur.": "An icon on the home screen, full screen, and its data kept: a real app, without a computer.",
+    "Installer": "Install",
+    "Ligne à glisser": "Swipe row",
+    "Tirer pour actualiser": "Pull to refresh",
     "Au doigt : appuyez un instant, puis glissez.": "With a finger: press for a moment, then drag.",
     "Studio": "Studio",
     "Annuler": "Undo",
@@ -198,6 +203,11 @@ window.ryflowMots = { en: {
   },
   es: {
     "Retour au site": "Volver al sitio",
+    "Sur votre téléphone": "En su teléfono",
+    "Une icône sur l'écran d'accueil, un plein écran, et ses données gardées : une vraie application, sans ordinateur.": "Un icono en la pantalla de inicio, pantalla completa y sus datos guardados: una aplicación de verdad, sin ordenador.",
+    "Installer": "Instalar",
+    "Ligne à glisser": "Fila deslizable",
+    "Tirer pour actualiser": "Tirar para actualizar",
     "Au doigt : appuyez un instant, puis glissez.": "Con el dedo: mantenga pulsado un momento y arrastre.",
     "Studio": "Studio",
     "Annuler": "Deshacer",
@@ -398,6 +408,9 @@ window.ryflowMots = { en: {
 // Les textes des composants neufs, pour qu'ils parlent la langue de la page.
 window.ryflowDepart = { en: {
     "Un texte": "Some text",
+    "Glissez cette ligne": "Swipe this row",
+    "Jeter": "Delete",
+    "Actualiser": "Refresh",
     "Un": "One",
     "Deux": "Two",
     "Ce que montre l'image": "What the image shows",
@@ -446,6 +459,9 @@ window.ryflowDepart = { en: {
   },
   es: {
     "Un texte": "Un texto",
+    "Glissez cette ligne": "Deslice esta fila",
+    "Jeter": "Borrar",
+    "Actualiser": "Actualizar",
     "Un": "Uno",
     "Deux": "Dos",
     "Ce que montre l'image": "Lo que muestra la imagen",

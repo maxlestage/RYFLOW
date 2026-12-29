@@ -53,7 +53,7 @@ const NOMS = {
   column: "Colonne", row: "Rangée", stack: "Superposés", grid: "Grille", scroll: "Défilement", glass_card: "Carte de verre", nav_bar: "Barre du haut", tab_bar: "Onglets", heading: "Titre",
   paragraph: "Texte", rich_text: "Texte riche", span: "Morceau", badge: "Badge", avatar: "Avatar", button: "Bouton", link: "Lien", image: "Image", video: "Vidéo", audio: "Son",
   drawing: "Dessin", field: "Champ", toggle: "Interrupteur", choice: "Choix", slider: "Réglage", progress: "Progression", chart: "Graphique", table: "Tableau",
-  collection: "Collection", menu: "Menu", popover: "Bulle", list: "Liste", dialog: "Fenêtre",
+  collection: "Collection", menu: "Menu", popover: "Bulle", list: "Liste", swipe: "Ligne à glisser", refresh: "Tirer pour actualiser", dialog: "Fenêtre",
 };
 const PROPS = {
   gap: "Espace entre", padding: "Marge intérieure", align: "Alignement", min: "Largeur minimale", material: "Matière", blur: "Flou", opacity: "Opacité", radius: "Arrondi", reflection: "Reflet",
@@ -129,7 +129,7 @@ function dessiner() {
 
 const PANNEAUX = {
   ajouter() {
-    const groupes = { "Mise en page": ["column", "row", "stack", "grid", "scroll", "glass_card", "list"], Contenu: ["heading", "paragraph", "rich_text", "badge", "avatar", "image", "video", "audio", "drawing"], "À toucher": ["button", "link", "field", "toggle", "choice", "slider", "menu", "popover"], Données: ["progress", "chart", "table", "collection"], Navigation: ["nav_bar", "tab_bar", "dialog"] };
+    const groupes = { "Mise en page": ["column", "row", "stack", "grid", "scroll", "glass_card", "list", "swipe", "refresh"], Contenu: ["heading", "paragraph", "rich_text", "badge", "avatar", "image", "video", "audio", "drawing"], "À toucher": ["button", "link", "field", "toggle", "choice", "slider", "menu", "popover"], Données: ["progress", "chart", "table", "collection"], Navigation: ["nav_bar", "tab_bar", "dialog"] };
     return [h("h2", {}, "Glissez un composant dans l'aperçu, ou touchez-le"), large.matches ? null : h("p", { class: "vide" }, "Au doigt : appuyez un instant, puis glissez."), ...Object.entries(groupes).flatMap(([nom, genres]) => [h("h3", {}, nom), h("div", { class: "grille" }, ...genres.map((g) => h("button", { "data-genre": g, onpointerdown: (e) => prendre(e, g), ontouchmove: (e) => enMain && e.preventDefault(), oncontextmenu: (e) => e.preventDefault(), onclick: () => ajouter(g) }, NOMS[g])))])];
   },
   arbre() {

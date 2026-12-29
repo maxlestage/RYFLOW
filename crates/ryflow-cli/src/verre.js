@@ -11,9 +11,12 @@ void main() {
   p = boite.xy + vec2(gl_VertexID & 1, gl_VertexID >> 1) * boite.zw;
   gl_Position = vec4(p / toile * vec2(2, -2) + vec2(-1, 1), 0, 1);
 }`;
+  // La lumière : sa largeur, en pixels.
+  const LARGEUR = 288;
   const POINTS = `#version 300 es
 precision highp float;
-uniform vec4 boite, coins, matiere; uniform vec2 decale; uniform vec3 jour, doigt, fond, formes[3], teintes[3]; uniform float grain, force;
+#define LARGEUR ${LARGEUR}.
+uniform vec4 boite, coins, matiere; uniform vec2 decale; uniform vec3 jour, doigt, reflet, fond, formes[3], teintes[3]; uniform float grain, force;
 in vec2 p; out vec4 sortie;
 vec3 derriere(vec2 x) {
   vec3 c = fond;
@@ -46,6 +49,8 @@ void main() {
   // garde un voile, et brille là où il fait face au jour.
   float face = dot(n, jour.xy), voile = t * t * t * (.12 + .5 * pow(max(face, 0.), 3.) + .22 * pow(max(-face, 0.), 6.));
   c = mix(c, vec3(1), voile * jour.z);
+  // Une lumière traverse le verre pendant que la page défile.
+  c = mix(c, vec3(1), clamp(reflet.z * (1. - distance(p, boite.xy + reflet.xy) * 2. / LARGEUR), 0., 1.));
   sortie = vec4(clamp(c, 0., 1.), 1) * clamp(.5 - d * grain, 0., 1.) * force;
 }`;
   const MARGE = 240;
@@ -79,7 +84,7 @@ void main() {
     gl.enable(gl.BLEND);
     gl.enable(gl.SCISSOR_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    ou = Object.fromEntries(["boite", "toile", "coins", "decale", "jour", "doigt", "fond", "formes", "teintes", "grain", "force", "matiere"].map((n) => [n, gl.getUniformLocation(programme, n)]));
+    ou = Object.fromEntries(["boite", "toile", "coins", "decale", "jour", "doigt", "fond", "formes", "teintes", "grain", "force", "matiere", "reflet"].map((n) => [n, gl.getUniformLocation(programme, n)]));
     return true;
   }
 
@@ -178,12 +183,15 @@ void main() {
       const r = v.closest(".r-scroll"), k = r && r.getBoundingClientRect();
       const coupe = r ? [k.left - x0, k.top - y0, k.width, k.height, rangees.get(r).force * clair] : [0, 0, large, hauteur, clair];
       // La même lumière que le filet des styles : son angle n'est écrit qu'une fois.
-      const angle = (parseFloat(getComputedStyle(v, "::before").getPropertyValue("--angle")) * Math.PI) / 180;
+      // Elle tourne pendant que le verre traverse l'écran, sauf dans une rangée, où les styles s'en chargent.
+      const chemin = sage.matches ? 0.5 : Math.min(1, Math.max(0, (innerHeight - b.top) / (innerHeight + b.height)));
+      const angle = ((r ? parseFloat(getComputedStyle(v, "::before").getPropertyValue("--angle")) : -15 - 60 * chemin) * Math.PI) / 180;
       const jour = [Math.sin(angle), -Math.cos(angle), s.getPropertyValue("--reflection") * s.getPropertyValue("--eclat")].map((n) => n || 0);
       // Dans une rangée, les styles floutent déjà : la toile n'ajoute que la courbure.
       const lu = (nom) => parseFloat(s.getPropertyValue(nom)) || 0;
+      const reflet = r || allege > 1 ? [0, 0, 0] : [16 + (b.width - 32) * chemin, 272 - 256 * chemin, lu("--dynamic_light") * lu("--eclat") * 1.3];
       const matiere = r ? [0, 1, 1, 1] : [lu("--blur"), lu("--sature"), lu("--contraste"), allege > 1 ? 0 : lu("--refraction")];
-      boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0, ...coupe, ...jour, ...matiere]);
+      boites.push([b.left - x0, b.top - y0, b.width, b.height, ...coins.map((n) => n * trop), v === doigt.verre ? doigt.force : 0, ...coupe, ...jour, ...matiere, ...reflet]);
     }
     const net = allege > 0 ? 1 : Math.min(devicePixelRatio || 1, 2);
     const vu = JSON.stringify([boites, x0, y0, haut, large, hauteur, net, fond, doigt.force && [doigt.x, doigt.y]]);
@@ -215,7 +223,8 @@ void main() {
       gl.scissor(Math.round(x * net), Math.round(H - (y + h) * net), Math.round(l * net), Math.round(h * net));
       gl.uniform1f(ou.force, force);
       gl.uniform3fv(ou.jour, b.slice(14, 17));
-      gl.uniform4fv(ou.matiere, b.slice(17));
+      gl.uniform4fv(ou.matiere, b.slice(17, 21));
+      gl.uniform3fv(ou.reflet, b.slice(21));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }

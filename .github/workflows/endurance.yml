@@ -1,6 +1,7 @@
 name: Endurance
 
-# Pourquoi l'émulateur Android se fige : les mêmes quarante changements d'écran, avec un réglage différent.
+# Cent vingt changements d'écran dans un émulateur Android, deux fois. `css` ajoute un style, pour
+# savoir ce que coûte un effet : c'est ainsi que les coins animés du verre ont été mis en cause.
 
 on:
   push:
@@ -16,10 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nom: une-toile, css: "" }
-          - { nom: sans-reflet, css: ".r-glass.r-glass::before,.r-glass.r-glass::after{animation:none!important}" }
-          - { nom: sans-arrivee, css: "[data-neuf]>*{animation:none!important}" }
-          - { nom: sans-coins, css: ".r-glass.r-glass{animation:none!important}[data-neuf]>.r-glass{animation:r-entre .35s both!important}" }
+          - { nom: telle-quelle, css: "" }
+          - { nom: encore, css: "" }
     name: ${{ matrix.nom }}
     runs-on: ubuntu-latest
     timeout-minutes: 40

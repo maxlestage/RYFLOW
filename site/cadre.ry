@@ -32,6 +32,7 @@ fn _plan(t) = do
       ["ui" t.pied_exemple vers("/exemple/")]
     ]
     produit: [
+      [t.pied_mobile ici("mobile")]
       [t.pied_studio ici("studio")]
       [t.pied_verre ici("verre")]
       [t.pied_composants ici("ui")]

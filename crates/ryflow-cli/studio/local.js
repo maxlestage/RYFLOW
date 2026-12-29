@@ -16,10 +16,12 @@
     if ("erreur" in rendu) throw new Error(rendu.erreur);
     return rendu.ok;
   };
+  // Depuis l'atelier, « Installer » passe par ici sans s'arrêter.
+  const direct = new URLSearchParams(location.search).has("installer");
   const pret = fetch(new URL("editeur.wasm", document.currentScript.src))
     .then((r) => r.arrayBuffer())
     .then((octets) => WebAssembly.instantiate(octets))
-    .then(({ instance }) => (editeur = instance.exports));
+    .then(({ instance }) => ((editeur = instance.exports), direct && (projet(), history.replaceState(null, "", "?id=" + ici), installer())));
 
   // --- Les applications ----------------------------------------------------------
   const tout = () => {
@@ -134,6 +136,15 @@
     }
   }
 
+  // Toute l'application est dans l'adresse : l'icône posée sur l'écran d'accueil la contient.
+  const installer = () => {
+    const x = projet(), octets = dit.encode(x.projet || "");
+    let theme = "";
+    for (const o of octets) theme += String.fromCharCode(o);
+    theme = theme ? btoa(theme).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "") : "0";
+    location.href = new URL(`apercu/#/app/${theme}/${paquet(x.nom || "Application", x.code)}`, location.href).href;
+  };
+
   // --- Ce qui change dans la page --------------------------------------------------
   function brancher(p) {
     page = p;
@@ -178,7 +189,8 @@
         }
       };
       return [
-        h("h2", {}, "Partager"), h("p", {}, "Un lien contient toute l'application : celui qui l'ouvre peut l'essayer et la garder."), h("div", { class: "ligne" }, h("button", { class: "fort", onclick: envoyerLien }, "Envoyer un lien")),
+        h("h2", {}, "Sur votre téléphone"), h("p", {}, "Une icône sur l'écran d'accueil, un plein écran, et ses données gardées : une vraie application, sans ordinateur."), h("div", { class: "ligne" }, h("button", { class: "fort", "data-cle": "installer", onclick: installer }, "Installer")),
+        h("h2", {}, "Partager"), h("p", {}, "Un lien contient toute l'application : celui qui l'ouvre peut l'essayer et la garder."), h("div", { class: "ligne" }, h("button", { onclick: envoyerLien }, "Envoyer un lien")),
         h("h2", {}, "Emporter"), h("p", {}, "Ces deux fichiers, dans un projet de ryflow new, donnent le Web, Android et iOS."),
         h("div", { class: "ligne" }, h("button", { onclick: () => telecharger("app.ry", x.code) }, "app.ry"), h("button", { onclick: () => telecharger("project.ryflow", x.projet || 'format = 1\nryflow = "0.1"\n\n[app]\nid = "app.studio"\nname = "Application"\nversion = "0.1.0"\n') }, "project.ryflow")),
       ];

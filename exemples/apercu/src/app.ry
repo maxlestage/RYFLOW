@@ -1,5 +1,7 @@
 # L'aperçu du Studio, quand il tourne sur le site : il reçoit une application par son
-# adresse, `#/essai/PAQUET`, l'exécute, et montre son écran. Il ne garde rien.
+# adresse, l'exécute, et montre son écran.
+#   #/essai/PAQUET        pendant qu'on la dessine : rien n'est gardé
+#   #/app/THEME/PAQUET    sur l'écran d'accueil d'un téléphone : ce que rend son `keep` l'est
 
 use ryflow/ui
 use ryflow/net
@@ -11,22 +13,29 @@ use langue
 
 _attend = {fr: "Un instant…" en: "One moment…" es: "Un momento…"}[langue.code]
 
-fn init() = {screen: [] theme: "system" marche: () tour: 0}
+fn init() = {screen: [] theme: "system" marche: () tour: 0 gardes: {}}
+
+fn keep(etat) = {gardes: etat.gardes}
+
+fn _garde(etat m) = if m.base[0] == "app" then unwrap_or(get(etat.gardes m.nom) "\{\}") else "\{\}"
 
 fn _avancer(etat geste) = if etat.marche.occupe then {..etat marche: {..etat.marche file: etat.marche.file + [geste]}} else do
   m = etat.marche
-  net.with({..etat marche: {..m occupe: true} tour: etat.tour + 1} [code.execute(essai.programme(m.code m.etat geste) "pas" etat.tour + 1)])
+  net.with({..etat marche: {..m occupe: true} tour: etat.tour + 1} [code.execute(essai.programme(m.code m.etat geste _garde(etat m)) "pas" etat.tour + 1)])
 end
 
 # Un code nouveau garde l'écran où l'on était, mais repart de son `init`.
 fn enter(etat) = match etat.screen
-  ["essai" paquet ..reste] -> match essai.deballer(paquet)
-    Some([_ ecrit]) -> do
-      m = etat.marche
-      if m != () and m.code == ecrit then (if m.ecran == reste then etat else _avancer({..etat marche: {..m ecran: reste}} ["ecran" reste]))
-      else _avancer({..etat marche: {essai: etat.tour paquet: paquet code: ecrit etat: "()" vue: (if m == () then () else m.vue) ecran: reste faute: "" occupe: false file: []}} ["debut" reste])
-    end
-    _ -> etat
+  ["essai" paquet ..reste] -> _ouvrir(etat ["essai" paquet] paquet reste)
+  ["app" theme paquet ..reste] -> _ouvrir(etat ["app" theme paquet] paquet reste)
+  _ -> etat
+end
+
+fn _ouvrir(etat base paquet reste) = match essai.deballer(paquet)
+  Some([nom ecrit]) -> do
+    m = etat.marche
+    if m != () and m.code == ecrit then (if m.ecran == reste then etat else _avancer({..etat marche: {..m ecran: reste}} ["ecran" reste]))
+    else _avancer({..etat marche: {essai: etat.tour base: base nom: nom code: ecrit etat: "()" vue: (if m == () then () else m.vue) ecran: reste faute: "" occupe: false file: []}} ["debut" reste])
   end
   _ -> etat
 end
@@ -37,13 +46,14 @@ fn _pas(etat resultat) = match resultat
   Ok(sortie) -> match essai.lire(sortie)
     Err(_) -> {..etat marche: {..etat.marche occupe: false file: [] faute: "0|"}}
     Ok(pas) -> do
-      [attentes autres] = partition(pas.demandes fn(d) = contains(["wait" "share" "copy" "photo" "haptic" "forget" "can" "resumed"] d.method))
+      [attentes autres] = partition(pas.demandes fn(d) = contains(["wait" "share" "copy" "photo" "haptic" "forget" "can" "resumed" "locate" "notify" "record"] d.method))
       m = {..etat.marche etat: pas.etat vue: pas.vue occupe: false faute: "" file: etat.marche.file + (autres |> map(fn(d) = essai.reponse(d.action d.value Err("forbidden"))))}
       suite = match m.file
         [geste ..file] -> _avancer({..etat marche: {..m file: file}} geste)
         [] -> do
           ecran = if pas.ecran == () then m.ecran else pas.ecran |> map(fn(x) = "{x}")
-          {..etat theme: essai.couleurs(pas "system") marche: {..m ecran: ecran} screen: ["essai" m.paquet] + ecran}
+          gardes = if m.base[0] == "app" and pas.garde != () then put(etat.gardes m.nom pas.garde) else etat.gardes
+          {..etat gardes: gardes theme: essai.couleurs(pas "system") marche: {..m ecran: ecran} screen: m.base + ecran}
         end
       end
       net.with(net.state(suite) net.asked(suite) + (attentes |> map(fn(d) = {..d action: "tic" value: [m.essai d.action d.value]})))
@@ -65,7 +75,7 @@ end
 fn view(etat) = match etat.marche
   () -> ui.column({gap: 16} [ui.progress(_attend)])
   m -> do
-    vue = if m.vue == () then ui.column({gap: 16} (if m.faute == "" then [ui.progress(_attend)] else [])) else essai.montrer(m.vue "/essai/{m.paquet}")
+    vue = if m.vue == () then ui.column({gap: 16} (if m.faute == "" then [ui.progress(_attend)] else [])) else essai.montrer(m.vue "/" + join(m.base "/"))
     if m.faute == "" then vue else {..vue children: vue.children + [ui.paragraph(m.faute) |> ui.named("ryflow_faute")]}
   end
 end

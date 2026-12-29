@@ -327,6 +327,7 @@ fn act(etat action valeur) = match action
 end
 fn view(etat) = ui.column({gap: 9} [
   ui.nav_bar("Choix & <co>" [ui.link("Retour" "/") |> ui.icon("back") ui.button("Ok") |> ui.on_press("fermer") |> ui.icon("check") |> ui.compact() ui.menu("Plus" ["a"]) |> ui.on_change("langue")]) |> ui.named("barre")
+  ui.refresh("Actualiser \"tout\"" etat.ouverte) |> ui.on_press("fermer")
   ui.popover("Aide <?>" [ui.heading("Bonjour") ui.field("Dedans") ui.button("Oui") |> ui.on_press("fermer")]) |> ui.icon("info") |> ui.compact() ui.popover("Autre" [ui.paragraph("a")]) |> ui.named("autre") |> ui.disabled()
   ui.heading("Choix")
   ui.field("Nom <b>" "\"x\" > y") |> ui.on_submit("fermer")
@@ -334,7 +335,8 @@ fn view(etat) = ui.column({gap: 9} [
   ui.choice("Sans réponse" ["a" "b" "c" "d" "e" "f"] "")
   ui.choice("Menu" ["a" "b" "c" "d" "e" "f"] "c") |> ui.on_change("langue")
   ui.progress("Fait" 0.25) ui.progress("Attente")
-  ui.list([ui.paragraph("un") ui.toggle("deux" true)])
+  ui.list([ui.paragraph("un") ui.toggle("deux" true) ui.swipe(ui.paragraph("a & b") [ui.button("Jeter <b>") |> ui.on_press("fermer") |> ui.icon("trash") ui.button("Lu")]) |> ui.named("ligne")])
+  ui.field("Code" "") |> ui.kind("otp") ui.field("Qui" "") |> ui.kind("name")
   ..(if etat.ouverte then [ui.dialog("Fermer ?" [ui.paragraph("Vraiment") ui.choice("Oui ?" ["oui" "non"] "non") ui.button("Fermer") |> ui.on_press("fermer")]) |> ui.on_close("fermer")] else [])
   ui.tab_bar([ui.link("Un" "/")])
 ])
@@ -343,7 +345,7 @@ fn view(etat) = ui.column({gap: 9} [
     same_page(&project)?;
     let html = fs::read_to_string(project.join("build/web/index.html"))?;
     // Tout ce que couvre la fenêtre est hors d'atteinte, et rien d'autre.
-    assert_eq!(html.matches(" inert>").count(), 12, "{html}");
+    assert_eq!(html.matches(" inert>").count(), 15, "{html}");
     let (ok, said) = ryflow(&project, &["lint"])?;
     assert!(ok && !said.contains("UI105"), "{said}");
     Ok(())
@@ -718,7 +720,11 @@ fn le_programme_est_leger() -> Outcome {
 fn les_projets_natifs() -> Outcome {
     let project = project("natif")?;
     let manifest = project.join("project.ryflow");
-    let before = fs::read_to_string(&manifest)?;
+    // Une application neuve vise les deux ; ici, on les retire d'abord.
+    let new = fs::read_to_string(&manifest)?;
+    assert!(new.contains("ios = true") && new.contains("android = true"));
+    let before = new.replace("ios = true", "ios = false").replace("android = true", "android = false");
+    fs::write(&manifest, &before)?;
     // Sans les outils de la machine : seule l'écriture se vérifie ici.
     let build = |target: &str| -> Result<(bool, String), Box<dyn Error>> {
         let path = std::env::var("PATH")?;
@@ -1070,6 +1076,8 @@ fn chaque_profil_a_son_effet() -> Outcome {
     }
     // La même application donne la même version : rien à retélécharger.
     assert_eq!(versions[0], versions[4]);
+    let manifest = fs::read_to_string(project.join("project.ryflow"))?;
+    fs::write(project.join("project.ryflow"), manifest.replace("ios = true", "ios = false"))?;
     // Sans rien dire, on publie ; un autre contenu est une autre version.
     fs::write(project.join("assets/été 1.txt"), "b")?;
     assert!(ryflow(&project, &["build"])?.0);

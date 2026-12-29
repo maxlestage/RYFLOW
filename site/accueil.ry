@@ -86,6 +86,19 @@ fn _demo("chart") = span({class: "d-barres"} (0..4).map(fn(i) = h("i" {style: {"
 fn _demo("slider") = span({class: "d-reglage"} [h("i") h("b")])
 fn _demo(_) = span({class: "d-feuille"} [h("i") h("b")])
 
+fn _geste("swipe") = span({class: "g-ligne"} [h("i") h("b") h("u")])
+fn _geste("refresh") = span({class: "g-tirer"} [h("b") h("i") h("i") h("i")])
+fn _geste(_) = span({class: "d-feuille"} [h("i") h("b")])
+
+fn _mobile(t) = section({class: "mobile" id: "mobile"} [
+  div({class: "large"} [
+    cadre.intro(t.mobile_titre t.mobile_texte)
+    ul({class: "gestes"} zip(["swipe" "refresh" "dialog"] t.mobile).enumerate.map(fn([i [nom [titre texte]]]) = li({class: "tuile monte" style: {"--i": i}} [span({class: "geste" "aria-hidden": "true"} _geste(nom)) h3(titre) markdown(texte)])))
+    ul({class: "atouts"} t.mobile_points.map(fn([titre texte]) = li({class: "monte"} [h3(titre) markdown(texte)])))
+    div({class: "actions monte"} [a({class: "bouton plein" href: langues.lien(t.code "/studio/")} t.mobile_installer)])
+  ])
+])
+
 ## Les composants de RYFLOW, par groupe, dans l'ordre de `ui_groupes`. Un test
 ## vérifie que ce sont ceux de la bibliothèque, tous et eux seuls.
 composants = [
@@ -93,7 +106,7 @@ composants = [
   ["heading" "paragraph" "rich_text" "span" "badge" "avatar" "image" "video" "audio" "drawing"]
   ["field" "toggle" "choice" "slider"]
   ["button" "menu" "popover" "link" "nav_bar" "tab_bar"]
-  ["list" "table" "collection" "chart" "progress"]
+  ["list" "swipe" "refresh" "table" "collection" "chart" "progress"]
   ["dialog"]
 ]
 
@@ -212,6 +225,6 @@ fn _fin(t) = section({class: "fin"} [
 fn accueil(langue) = do
   t = langues.textes(langue)
   cadre.page_du_site(langue {titre: t.titre description: t.description chemin: "/"} [
-    _ouverture(t) _metamorphose(t) _pile(t) _studio(t) _verre(t) _ui(t) _compilation(t) _performances(t) _securite(t) _exemple(t) _atelier(t) _cli(t) _route(t) _fin(t)
+    _ouverture(t) _metamorphose(t) _pile(t) _mobile(t) _studio(t) _verre(t) _ui(t) _compilation(t) _performances(t) _securite(t) _exemple(t) _atelier(t) _cli(t) _route(t) _fin(t)
   ])
 end

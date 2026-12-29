@@ -29,3 +29,8 @@ async function ryflowServeur(chemin, init = {}) {
     throw new TypeError("Failed to fetch");
   }
 }
+
+// Un interrupteur ou un choix se sent sous le doigt, comme ceux du système.
+addEventListener("change", (e) => {
+  if (e.isTrusted && e.target.matches("[role=switch],[type=radio]")) ryflowHote("haptic", { style: "light" }).catch(() => {});
+}, true);

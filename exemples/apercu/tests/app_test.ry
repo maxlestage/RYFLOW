@@ -10,3 +10,13 @@ test "une adresse lance une application"
   assert_eq(net.asked(rendu)[0].method "run")
   assert_eq(app.enter({..app.init() screen: ["essai" "abime"]}).marche ())
 end
+
+test "une application installée garde ce que rend son keep, une autre non"
+  code = "use ryflow/ui\nfn init() = \{n: 0\}\nfn act(etat _a _v) = \{n: etat.n + 1\}\nfn keep(etat) = etat\nfn view(etat) = ui.column(\{\} [ui.heading(\"\{etat.n\}\")])\n"
+  paquet = essai.emballer("Mon jeu" code)
+  sortie = "@atelier \{\"etat\": \"\{n: 4\}\", \"ecran\": null, \"vue\": \{\"kind\": \"heading\", \"props\": \{\"text\": \"4\"\}\}, \"demandes\": [], \"garde\": \"\{n: 4\}\", \"theme\": null\}"
+  for [base attendu] in [[["app" "0"] {"Mon jeu": "\{n: 4\}"}] [["essai"] {}]] do
+    ouverte = net.state(app.enter({..app.init() screen: base + [paquet]}))
+    assert_eq(net.state(app.act(ouverte "pas" [ouverte.tour Ok(sortie)])).gardes attendu)
+  end
+end

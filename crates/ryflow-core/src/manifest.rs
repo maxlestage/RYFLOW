@@ -229,7 +229,8 @@ impl Manifest {
                 description: String::new(),
                 site: String::new(),
             },
-            targets: Targets::default(),
+            // Une application neuve vise le téléphone : iPhone, Android, et le Web.
+            targets: Targets { web: true, ios: true, android: true },
             permissions: Permissions::default(),
             network: Network::default(),
             theme: Style::default(),

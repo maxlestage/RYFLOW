@@ -66,6 +66,10 @@ pub enum Kind {
     Popover,
     /// Des composants séparés par un trait.
     List,
+    /// Une ligne que l'on fait glisser pour découvrir ce que l'on peut en faire.
+    Swipe,
+    /// Ce qui actualise l'écran quand on le tire vers le bas.
+    Refresh,
     /// Une fenêtre par-dessus l'écran, qui attend une réponse.
     Dialog,
 }
@@ -186,7 +190,7 @@ const COMPACT: PropSpec = after("compact", Shape::Bool);
 /// Le style d'un morceau de texte ; ordinaire sans rien dire.
 const STYLES: &[&str] = &["strong", "emphasis", "mark", "code", "strike"];
 /// Ce que contient un champ ; un texte sur une ligne sans rien dire.
-const FIELDS: &[&str] = &["number", "date", "time", "email", "password", "phone", "url", "search", "long", "code"];
+const FIELDS: &[&str] = &["number", "date", "time", "email", "password", "phone", "url", "search", "long", "code", "name", "otp"];
 const NOTE: Shape = Shape::Text { max: 500, empty: true };
 const AMOUNT: Shape = Shape::Number(-1_000_000.0, 1_000_000.0);
 /// Ce qu'un badge veut dire ; rien de particulier sans rien dire.
@@ -197,7 +201,7 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 32] = [
+    pub const ALL: [Kind; 34] = [
         Kind::Column,
         Kind::Row,
         Kind::Stack,
@@ -229,6 +233,8 @@ impl Kind {
         Kind::Menu,
         Kind::Popover,
         Kind::List,
+        Kind::Swipe,
+        Kind::Refresh,
         Kind::Dialog,
     ];
 
@@ -378,6 +384,8 @@ impl Kind {
                 children: true,
             },
             Kind::List => KindSpec { name: "list", props: &[], events: &[], children: true },
+            Kind::Swipe => KindSpec { name: "swipe", props: &[], events: &[], children: true },
+            Kind::Refresh => leaf("refresh", const { &[needed("label", LABEL), optional("busy", Shape::Bool)] }, &["press"]),
             Kind::Dialog => KindSpec { name: "dialog", props: const { &[needed("title", LABEL)] }, events: &["close"], children: true },
         }
     }

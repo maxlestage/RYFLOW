@@ -21,6 +21,8 @@ pub(crate) fn parameters(kind: Kind) -> &'static [&'static str] {
         Kind::Scroll | Kind::Popover => &["label", "*"],
         Kind::NavBar | Kind::Dialog => &["title", "*"],
         Kind::TabBar | Kind::List | Kind::RichText => &["*"],
+        Kind::Swipe => &["*", "*"],
+        Kind::Refresh => &["label", "busy"],
         Kind::Heading | Kind::Paragraph => &["text"],
         Kind::Span => &["text", "style"],
         Kind::Badge => &["text", "tone"],
@@ -87,6 +89,8 @@ pub fn starter(kind: Kind) -> &'static str {
         Kind::Menu => "ui.menu(\"Actions\" [\"Copier\" \"Effacer\"])",
         Kind::Popover => "ui.popover(\"En savoir plus\" [ui.paragraph(\"Une explication\")])",
         Kind::List => "ui.list([ui.paragraph(\"Un\") ui.paragraph(\"Deux\")])",
+        Kind::Swipe => "ui.swipe(ui.paragraph(\"Glissez cette ligne\") [ui.button(\"Jeter\") |> ui.icon(\"trash\")])",
+        Kind::Refresh => "ui.refresh(\"Actualiser\")",
         Kind::Dialog => "ui.dialog(\"Une question\" [ui.button(\"Oui\")])",
     }
 }

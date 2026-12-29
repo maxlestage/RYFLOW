@@ -107,7 +107,24 @@ textes = {
   }
 
   ui_titre: "Components that move just right."
-  ui_texte: "Thirty-two components, written in RYTHME. Each one follows the keyboard, screen readers, dark mode and the settings of the device."
+  mobile_titre: "Made for the thumb."
+  mobile_texte: "A RYFLOW application is a phone application first: its gestures, its keyboard, its full screen. The large screen comes next."
+  mobile_installer: "Make an app for my phone"
+  pied_mobile: "On the phone"
+  mobile: [
+    ["Swipe a row" "`ui.swipe` reveals one to three buttons behind a row."]
+    ["Pull to refresh" "`ui.refresh` follows the finger, then runs your action."]
+    ["Pull to close" "A dialog goes down with one gesture; halfway, it comes back."]
+  ]
+  mobile_points: [
+    ["On the home screen" "From the Studio to an icon on your phone, without a computer. It opens full screen, offline, and keeps its data."]
+    ["The right keyboard" "Email, number, phone, name, code received by message: each field calls its own, and the tab bar makes room for it."]
+    ["Light glass" "A single canvas draws the blur of every card. Nothing is drawn when nothing moves."]
+    ["Long lists" "Beyond forty rows, only the ones you see are drawn."]
+    ["Under the finger" "In the iPhone or Android app, you can feel a switch or a choice."]
+    ["iPhone and Android by default" "`ryflow new` targets both, and the Web."]
+  ]
+  ui_texte: "Thirty-four components, written in RYTHME. Each one follows the keyboard, screen readers, dark mode and the settings of the device."
   ui_voir: "See each one, with its code"
   ui_groupes: ["Layout" "Text and images" "Forms" "Actions and navigation" "Data" "Over the screen"]
 

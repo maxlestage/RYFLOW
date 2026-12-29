@@ -1,5 +1,68 @@
-// Dans l'aperçu du Studio : dit quel composant est touché, et où l'on peut en poser un.
-{
+// Ouvert seul, à `#/app/THEME/PAQUET`, l'aperçu est une application : il l'habille, et explique
+// comment la poser sur l'écran d'accueil. Toute l'application est dans l'adresse.
+if (window.parent === window && location.hash.startsWith("#/app/")) {
+  const [, , theme, paquet] = location.hash.split("/"), lire = (x) => new TextDecoder().decode(Uint8Array.from(atob(x.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
+  const MOTS = {
+    fr: ["Touchez Partager", "puis « Sur l'écran d'accueil ».", "Installer", "Plus tard", "Dans le menu du navigateur, touchez « Installer l'application »."],
+    en: ["Tap Share", "then “Add to Home Screen”.", "Install", "Later", "In the browser menu, tap “Install app”."],
+    es: ["Toque Compartir", "y luego «Añadir a pantalla de inicio».", "Instalar", "Más tarde", "En el menú del navegador, toque «Instalar aplicación»."],
+  }[document.documentElement.lang] || [];
+  let nom = "Application";
+  try {
+    nom = JSON.parse(lire(paquet))[0] || nom;
+  } catch {}
+  const tete = document.head, icone = new URL("assets/icone.png", location.href).href, base = location.href.split("#")[0];
+  const poser = (balise, quoi) => tete.append(Object.assign(document.createElement(balise), quoi));
+  document.title = nom;
+  // iOS garde l'adresse de la page quand elle n'a pas de manifeste ; Android en veut un, à son nom.
+  for (const e of tete.querySelectorAll("link[rel=manifest],link[rel=apple-touch-icon],meta[name^=apple-mobile]")) e.remove();
+  for (const [name, content] of [["apple-mobile-web-app-capable", "yes"], ["mobile-web-app-capable", "yes"], ["apple-mobile-web-app-title", nom], ["apple-mobile-web-app-status-bar-style", "default"]]) poser("meta", { name, content });
+  poser("link", { rel: "apple-touch-icon", href: icone });
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  if (!ios) poser("link", { rel: "manifest", href: "data:application/manifest+json," + encodeURIComponent(JSON.stringify({ id: base + "?" + encodeURIComponent(nom), name: nom, short_name: nom.slice(0, 12), start_url: base + `#/app/${theme}/${paquet}`, scope: base, display: "standalone", icons: [{ src: icone, sizes: "512x512", type: "image/png", purpose: "any" }] })) });
+  // Son thème, calculé par l'éditeur du Studio, puis gardé pour s'ouvrir sans réseau.
+  const habiller = (css) => css && (document.querySelector("style").textContent = css);
+  if (theme && theme !== "0") {
+    const cle = "ryflow:theme:" + theme;
+    const garde = localStorage.getItem(cle);
+    if (garde) habiller(garde);
+    else {
+      const studio = document.currentScript.src;
+      fetch(new URL("editeur.wasm", studio)).then((r) => r.arrayBuffer()).then((o) => WebAssembly.instantiate(o)).then(({ instance: { exports: e } }) => {
+        for (const o of new TextEncoder().encode(JSON.stringify({ quoi: "projet", projet: lire(theme) }))) e.entree(o);
+        const { ok } = JSON.parse(new TextDecoder().decode(Uint8Array.from({ length: e.demander() }, (_, i) => e.sortie(i))));
+        if (ok) habiller(ok.css), localStorage.setItem(cle, ok.css);
+      }).catch(() => {});
+    }
+  }
+  // La façon de l'installer, une fois, et jamais dans l'application installée.
+  const installee = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  let proposer = null;
+  addEventListener("beforeinstallprompt", (e) => (e.preventDefault(), (proposer = e), dire()));
+  function dire() {
+    let b = document.getElementById("ryflow_installer");
+    if (!b) {
+      b = document.createElement("aside");
+      b.id = "ryflow_installer";
+      b.style.cssText = "position:fixed;z-index:99;inset:auto .75rem calc(.75rem + env(safe-area-inset-bottom));display:grid;gap:.6rem;max-width:26rem;margin-inline:auto;padding:1rem 1.1rem;border-radius:1.4rem;background:#04222a;color:#fff;font:1rem/1.4 system-ui,sans-serif;box-shadow:0 1rem 3rem rgb(0 12 16/.4)";
+      document.body.append(b);
+    }
+    const bouton = (texte, fort, faire) => {
+      const x = Object.assign(document.createElement("button"), { type: "button", textContent: texte, onclick: faire });
+      x.style.cssText = `min-height:44px;padding:.5rem 1.1rem;border:0;border-radius:2rem;font:600 1rem system-ui,sans-serif;box-shadow:none;${fort ? "background:#fff;color:#04222a" : "background:#ffffff1f;color:#fff"}`;
+      return x;
+    };
+    const texte = document.createElement("p"), rangee = document.createElement("div");
+    rangee.style.cssText = "display:flex;gap:.6rem;flex-wrap:wrap";
+    texte.textContent = proposer ? `${nom}` : ios ? `${MOTS[0]}, ${MOTS[1]}` : MOTS[4];
+    if (proposer) rangee.append(bouton(MOTS[2], true, async () => (await proposer.prompt(), b.remove())));
+    rangee.append(bouton(MOTS[3], false, () => b.remove()));
+    b.replaceChildren(texte, rangee);
+  }
+  if (!installee) addEventListener("DOMContentLoaded", dire);
+  // Elle garde ses données même quand l'appareil manque de place.
+  else navigator.storage?.persist?.();
+} else {
   const studio = window.parent, dire = (quoi) => studio.postMessage({ ryflow: true, ...quoi }, "*");
   let essai = false, vise = "", glisse = null, tot = null;
   const cadre = document.createElement("div"), trait = document.createElement("div");

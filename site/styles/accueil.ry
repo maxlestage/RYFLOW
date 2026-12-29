@@ -121,6 +121,36 @@ regles = {
     "& p": {color: "var(--doux)"}
   }
 
+  # --- Sur téléphone ---
+  ".gestes": {
+    display: "grid" grid_template_columns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))" gap: ".75rem" margin_bottom: "2.500rem"
+    "& .tuile": {place_items: "start" grid_template_rows: "7rem auto auto" gap: ".35rem" padding: "1.250rem"}
+    "& p": {color: "var(--doux)"}
+    "& .geste": {display: "grid" place_items: "center" width: "100%" height: "100%" overflow: "hidden"}
+    "& .d-feuille": {position: "relative" display: "block" height: "6rem"}
+    "& code": {font_size: ".875em"}
+  }
+  ".atouts": {
+    display: "grid" grid_template_columns: "repeat(auto-fit, minmax(min(100%, 17rem), 1fr))" gap: "0 2rem" margin_bottom: "2rem"
+    "& li": {display: "grid" gap: ".3rem" align_content: "start" padding_block: "1.100rem" border_top: "1px solid var(--trait)"}
+    "& p": {color: "var(--doux)"} "& code": {font_size: ".875em"}
+  }
+  ".g-ligne": {
+    position: "relative" display: "block" width: "min(13rem, 100%)" height: "3.200rem" overflow: "hidden" border_radius: "1rem" background: "var(--creux)"
+    "& i": {position: "absolute" z_index: 1 inset: 0 border_radius: "1rem" background: "linear-gradient(var(--trait) 0 0) 1rem 1.050rem / 7rem .4rem no-repeat, linear-gradient(var(--trait) 0 0) 1rem 1.850rem / 4.500rem .4rem no-repeat, var(--fond)" animation: "g-glisse 3.400s var(--sortie) infinite"}
+    "& u": {position: "absolute" inset: "0 0 0 auto" width: "4.200rem" background: "var(--ios-v)" border_radius: "0 1rem 1rem 0"}
+    "& b": {position: "absolute" z_index: 2 top: "1.100rem" left: "8.500rem" width: "1.500rem" height: "1.500rem" border_radius: "50%" background: "color-mix(in srgb, var(--encre) 30%, transparent)" animation: "g-doigt-l 3.400s var(--sortie) infinite"}
+  }
+  ".g-tirer": {
+    position: "relative" display: "grid" align_content: "start" gap: ".5rem" width: "min(9rem, 100%)" height: "6.500rem" padding: ".6rem" overflow: "hidden" border_radius: "1rem 1rem 0 0" background: "var(--creux)"
+    "& i": {height: "1.250rem" border_radius: ".4rem" background: "var(--fond)" animation: "g-tire 3.400s var(--sortie) infinite"}
+    "& b": {position: "absolute" top: ".6rem" left: "50%" width: "1.300rem" height: "1.300rem" margin_left: "-.65rem" border: "3px solid var(--web-v)" border_right_color: "transparent" border_radius: "50%" animation: "g-rond 3.400s linear infinite"}
+  }
+  "@keyframes g-glisse": {"0%, 18%, 82%, 100%": {translate: "0 0"} "40%, 62%": {translate: "-4.200rem 0"}}
+  "@keyframes g-doigt-l": {"0%, 8%": {opacity: 0 translate: "0 0"} "18%": {opacity: 1 translate: "0 0"} "40%": {opacity: 1 translate: "-4.200rem 0"} "50%, 100%": {opacity: 0 translate: "-4.200rem 0"}}
+  "@keyframes g-tire": {"0%, 12%, 88%, 100%": {translate: "0 0"} "38%, 70%": {translate: "0 2.100rem"}}
+  "@keyframes g-rond": {"0%, 14%": {opacity: 0 rotate: "0deg"} "38%": {opacity: 1 rotate: "250deg"} "70%": {opacity: 1 rotate: "1330deg"} "80%, 100%": {opacity: 0 rotate: "1500deg"}}
+
   # --- Les composants ---
   ".mur": {display: "grid" grid_template_columns: "repeat(2, minmax(0, 1fr))" gap: ".75rem" margin_bottom: "1.500rem"}
   ".tuile": {

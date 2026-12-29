@@ -114,7 +114,24 @@ textes = {
 
   # Composants
   ui_titre: "Des composants qui bougent juste."
-  ui_texte: "Trente-deux composants, écrits en RYTHME. Chacun suit le clavier, les lecteurs d'écran, le mode sombre et les réglages de l'appareil."
+  mobile_titre: "Fait pour le pouce."
+  mobile_texte: "Une application RYFLOW est d'abord une application de téléphone : ses gestes, son clavier, son plein écran. Le grand écran vient ensuite."
+  mobile_installer: "Créer une application pour mon téléphone"
+  pied_mobile: "Sur téléphone"
+  mobile: [
+    ["Glisser une ligne" "`ui.swipe` découvre un à trois boutons derrière une ligne."]
+    ["Tirer pour actualiser" "`ui.refresh` suit le doigt, puis lance votre action."]
+    ["Tirer pour fermer" "Une fenêtre se baisse d'un geste ; à demi, elle revient."]
+  ]
+  mobile_points: [
+    ["Sur l'écran d'accueil" "Du Studio à une icône sur votre téléphone, sans ordinateur. Elle s'ouvre en plein écran, sans réseau, et garde ses données."]
+    ["Le bon clavier" "Courriel, nombre, téléphone, nom, code reçu par message : chaque champ appelle le sien, et la barre d'onglets lui laisse la place."]
+    ["Un verre léger" "Une seule toile dessine le flou de toutes les cartes. Rien ne se dessine quand rien ne bouge."]
+    ["De longues listes" "Au-delà de quarante lignes, seules celles que l'on voit sont dessinées."]
+    ["Sous le doigt" "Dans l'application iPhone ou Android, un interrupteur et un choix se sentent."]
+    ["iPhone et Android d'office" "`ryflow new` vise les deux, et le Web."]
+  ]
+  ui_texte: "Trente-quatre composants, écrits en RYTHME. Chacun suit le clavier, les lecteurs d'écran, le mode sombre et les réglages de l'appareil."
   ui_voir: "Voir chacun, avec son code"
   ui_groupes: ["Disposition" "Texte et image" "Formulaires" "Actions et navigation" "Données" "Par-dessus l'écran"]
 

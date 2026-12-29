@@ -80,7 +80,9 @@ _champs = {
   password: {type: "password" autocomplete: "current-password"}
   phone: {type: "tel" autocomplete: "tel"}
   url: {type: "url" autocomplete: "url"}
-  search: {type: "search" autocomplete: "off"}
+  search: {type: "search" autocomplete: "off" enterkeyhint: "search"}
+  name: {autocomplete: "name" autocapitalize: "words"}
+  otp: {inputmode: "numeric" autocomplete: "one-time-code"}
   code: {class: "r-code" autocapitalize: "off" autocorrect: "off" autocomplete: "off" spellcheck: "false"}
 }
 
@@ -180,11 +182,16 @@ fn _composant(vue vu) = do
       [enfants apres] = _enfants(vue vu)
       [h("ul" {class: "r-list" role: "list" .._attributs(vue)} enfants |> map(fn(x) = h("li" {} [x]))) apres]
     end
+    "swipe" -> do
+      [enfants apres] = _enfants(vue vu)
+      [h("div" {class: "r-swipe" .._attributs(vue)} [h("div" {} take(enfants 1)) h("div" {} drop(enfants 1))]) apres]
+    end
+    "refresh" -> [h("button" {type: "button" class: "r-refresh" .._attributs(vue) "aria-busy": if get(p "busy") == Some(true) then "true" else () on_click: _quand(vue "press" _message)} [h("span" {} [_texte(p.label)])]) vu]
     "dialog" -> do
       [enfants apres] = _enfants(vue vu)
       ferme = _quand(vue "close" _message)
       titre = _texte(p.title)
-      [h("div" {class: "r-voile"} [
+      [h("div" {class: "r-voile" "data-ferme": if ferme == () then () else "true"} [
         h("div" {class: "r-dehors" on_click: ferme} [])
         h("div" {
           class: "r-dialog" role: "dialog" "aria-modal": "true" "aria-label": titre tabindex: "-1" .._attributs(vue)

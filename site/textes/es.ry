@@ -107,7 +107,24 @@ textes = {
   }
 
   ui_titre: "Componentes que se mueven bien."
-  ui_texte: "Treinta y dos componentes, escritos en RYTHME. Cada uno respeta el teclado, los lectores de pantalla, el modo oscuro y los ajustes del dispositivo."
+  mobile_titre: "Hecho para el pulgar."
+  mobile_texte: "Una aplicación RYFLOW es ante todo una aplicación de teléfono: sus gestos, su teclado, su pantalla completa. La pantalla grande viene después."
+  mobile_installer: "Crear una aplicación para mi teléfono"
+  pied_mobile: "En el teléfono"
+  mobile: [
+    ["Deslizar una fila" "`ui.swipe` descubre de uno a tres botones detrás de una fila."]
+    ["Tirar para actualizar" "`ui.refresh` sigue el dedo y luego lanza su acción."]
+    ["Tirar para cerrar" "Una ventana baja con un gesto; a medias, vuelve."]
+  ]
+  mobile_points: [
+    ["En la pantalla de inicio" "Del Studio a un icono en su teléfono, sin ordenador. Se abre a pantalla completa, sin red, y guarda sus datos."]
+    ["El teclado adecuado" "Correo, número, teléfono, nombre, código recibido por mensaje: cada campo llama al suyo, y la barra de pestañas le deja sitio."]
+    ["Un cristal ligero" "Un solo lienzo dibuja el desenfoque de todas las tarjetas. Nada se dibuja cuando nada se mueve."]
+    ["Listas largas" "A partir de cuarenta filas, solo se dibujan las que se ven."]
+    ["Bajo el dedo" "En la aplicación de iPhone o Android, un interruptor o una elección se sienten."]
+    ["iPhone y Android de entrada" "`ryflow new` apunta a ambos, y a la Web."]
+  ]
+  ui_texte: "Treinta y cuatro componentes, escritos en RYTHME. Cada uno respeta el teclado, los lectores de pantalla, el modo oscuro y los ajustes del dispositivo."
   ui_voir: "Ver cada uno, con su código"
   ui_groupes: ["Disposición" "Texto e imágenes" "Formularios" "Acciones y navegación" "Datos" "Sobre la pantalla"]
 

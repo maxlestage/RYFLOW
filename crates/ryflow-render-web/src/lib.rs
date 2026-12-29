@@ -548,10 +548,24 @@ impl Writer<'_> {
                 }
                 self.put("</ul>");
             }
+            // Le navigateur fait glisser la ligne lui-même ; ses boutons restent atteignables au clavier.
+            Kind::Swipe => {
+                self.put(&format!("<div class=\"r-swipe\"{more}><div>"));
+                n.children.iter().take(1).for_each(|c| self.node(c));
+                self.put("</div><div>");
+                n.children.iter().skip(1).for_each(|c| self.node(c));
+                self.put("</div></div>");
+            }
+            Kind::Refresh => {
+                let busy = if n.props.get("busy") == Some(&Value::Bool(true)) { " aria-busy=\"true\"" } else { "" };
+                self.put(&format!("<button type=\"button\" class=\"r-refresh\"{more}{busy}><span>{}</span></button>", text("label")));
+            }
             Kind::Dialog => {
                 self.put(&format!(
-                    "<div class=\"r-voile\"><div class=\"r-dehors\"></div><div class=\"r-dialog\" role=\"dialog\" aria-modal=\"true\" aria-label=\"{0}\" tabindex=\"-1\"{more}><h2>{0}</h2>",
-                    text("title")
+                    "<div class=\"r-voile\"{1}><div class=\"r-dehors\"></div><div class=\"r-dialog\" role=\"dialog\" aria-modal=\"true\" aria-label=\"{0}\" tabindex=\"-1\"{more}><h2>{0}</h2>",
+                    text("title"),
+                    // Une fenêtre qui se ferme se tire aussi vers le bas.
+                    if n.events.contains_key("close") { " data-ferme=\"true\"" } else { "" }
                 ));
                 n.children.iter().for_each(|c| self.node(c));
                 self.put("</div></div>");
@@ -729,7 +743,7 @@ impl Writer<'_> {
 
 /// Ce que chaque sorte de champ dit au clavier du téléphone. Un nombre reste un
 /// texte : un vrai champ de nombre s'efface pendant qu'on y écrit « 1, ».
-const FIELDS: [(&str, &str); 9] = [
+const FIELDS: [(&str, &str); 11] = [
     ("number", " inputmode=\"decimal\" autocomplete=\"off\""),
     ("date", " type=\"date\""),
     ("time", " type=\"time\""),
@@ -737,7 +751,10 @@ const FIELDS: [(&str, &str); 9] = [
     ("password", " type=\"password\" autocomplete=\"current-password\""),
     ("phone", " type=\"tel\" autocomplete=\"tel\""),
     ("url", " type=\"url\" autocomplete=\"url\""),
-    ("search", " type=\"search\" autocomplete=\"off\""),
+    ("search", " type=\"search\" autocomplete=\"off\" enterkeyhint=\"search\""),
+    ("name", " autocomplete=\"name\" autocapitalize=\"words\""),
+    // Le code reçu par message : le téléphone le propose au-dessus du clavier.
+    ("otp", " inputmode=\"numeric\" autocomplete=\"one-time-code\""),
     ("code", " class=\"r-code\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\" spellcheck=\"false\""),
 ];
 

@@ -16,7 +16,7 @@ Le Studio n'a pas de fichier à lui. Un geste change quelques caractères de vot
 
 ## Le Studio du site
 
-https://maxlestage.github.io/RYFLOW/studio/ est le même Studio, sans rien installer : l'éditeur est compilé en WebAssembly (`ryflow-studio-web`), et l'aperçu est une application RYFLOW (`exemples/apercu`) qui exécute le programme. Il travaille sur les applications de l'atelier, gardées sur l'appareil. Une application y tient en un fichier ; pour plusieurs fichiers, des images, un serveur ou une construction, il faut `ryflow studio`.
+https://maxlestage.github.io/RYFLOW/studio/ est le même Studio, sans rien installer : l'éditeur est compilé en WebAssembly (`ryflow-studio-web`), et l'aperçu est une application RYFLOW (`exemples/apercu`) qui exécute le programme. Il travaille sur les applications de l'atelier, gardées sur l'appareil. **Partager, puis Installer** pose l'application sur l'écran d'accueil du téléphone : son code et son thème voyagent dans l'adresse, après le `#`, que le navigateur n'envoie à aucun serveur ; ce que rend son `keep` reste sur l'appareil. Une application y tient en un fichier ; pour plusieurs fichiers, des images, un serveur ou une construction, il faut `ryflow studio`.
 
 ## Les outils de `ryflow dev`
 

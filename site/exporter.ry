@@ -106,8 +106,15 @@ _studio = "crates/ryflow-cli/studio"
 fn placer_studio(code) = do
   vers = "{if code == "fr" then "" else "{code}/"}studio"
   construire("studio/apercu" "apercu" [] code)
-  apercu = "{sortie}/{vers}/apercu/index.html"
-  exige(write_file(apercu replace(exige(read_file(apercu) apercu) "</head>" "<script src=\"{base}/studio/apercu.js\"></script></head>")) apercu)
+  # L'aperçu a un script de plus. Installé sur un téléphone, il doit l'avoir aussi sans réseau.
+  version = take(sha256(exige(read_file("{_studio}/apercu.js") "apercu.js")) 16)
+  script = "{base}/studio/apercu.js?v={version}"
+  change = fn(nom faire) = do
+    fichier = "{sortie}/{vers}/apercu/{nom}"
+    exige(write_file(fichier faire(exige(read_file(fichier) fichier))) fichier)
+  end
+  change("index.html" fn(t) = t |> replace("manifest-src 'self'" "manifest-src 'self' data:") |> replace("</head>" "<script src=\"{script}\"></script></head>"))
+  change("sw.js" fn(t) = t |> replace("const VERSION = \"" "const VERSION = \"{version}-") |> replace("const PROGRAMME = [" "const PROGRAMME = [\"{script}\", "))
   page = exige(read_file("{_studio}/index.html") "le Studio")
     |> replace("<html lang=\"fr\">" "<html lang=\"{code}\">")
     |> replace_all("script-src 'self'; style-src" "script-src 'self' 'wasm-unsafe-eval'; style-src")

@@ -1,5 +1,7 @@
 # iOS et Android
 
+Une application neuve vise le Web, l'iPhone et Android.
+
 La même application, dans un hôte natif : l'interface est rangée dans l'application, et l'hôte répond à ce qu'elle demande à l'appareil. L'hôte iOS est en Swift, l'hôte Android en Java, sans autre dépendance que le système.
 
 ```toml

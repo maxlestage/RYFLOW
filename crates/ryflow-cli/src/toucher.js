@@ -366,6 +366,9 @@ document.addEventListener("touchstart", () => {}, { passive: true });
   new MutationObserver((tout) => {
     const neuf = tout.flatMap((m) => [...m.addedNodes]).find((n) => n.nodeType === 1 && n.matches("[data-neuf]"));
     if (!neuf) return;
+    // Ce qui est plus bas que l'écran n'arrive pas : personne ne le voit, et chaque bloc qui bouge coûte.
+    const bas = [...neuf.children].map((e) => e.getBoundingClientRect().top > innerHeight);
+    [...neuf.children].forEach((e, i) => bas[i] && e.setAttribute("data-loin", ""));
     const ici = location.href, revient = pile[pile.length - 2] === ici;
     if (revient) pile.pop();
     else if (pile[pile.length - 1] !== ici) pile = [...pile.slice(-49), ici];
@@ -390,8 +393,96 @@ document.addEventListener("touchstart", () => {}, { passive: true });
   }).observe(document.body, { childList: true, subtree: true });
 }
 
+// Les gestes d'un téléphone. Le navigateur fait glisser les lignes lui-même ; ici, on les
+// referme, on tire l'écran pour l'actualiser, et une fenêtre vers le bas pour la fermer.
+{
+  const refermer = (sauf, doux) => {
+    for (const l of document.querySelectorAll(".r-swipe")) if (l !== sauf && l.scrollLeft) l.scrollTo({ left: 0, behavior: doux ? "smooth" : "instant" });
+  };
+  addEventListener("pointerdown", (e) => refermer(e.target.closest && e.target.closest(".r-swipe"), true), { passive: true, capture: true });
+  // Le bouton touché : la ligne suivante peut prendre la place de celle-ci, et doit être fermée.
+  // Et une seconde fois : une ligne redessinée revient d'elle-même là où elle s'était arrêtée.
+  addEventListener("click", (e) => e.target.closest(".r-swipe>:last-child button") && [0, 60, 160].forEach((ms) => setTimeout(refermer, ms)), true);
+
+  // Un geste vers le bas, commencé tout en haut. `suivre` reçoit la distance, `lever` la distance et l'élan.
+  let geste = null;
+  const bouger = (e) => {
+    const t = e.touches[0], g = geste;
+    if (!g) return;
+    const dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.pris) {
+      if (Math.hypot(dx, dy) < 6) return;
+      if (dy <= Math.abs(dx) || !e.cancelable) return finir();
+      g.pris = true;
+    }
+    e.preventDefault();
+    const heure = e.timeStamp;
+    g.elan = 0.6 * g.elan + (0.4 * (dy - g.dy)) / Math.max(heure - g.heure, 1);
+    [g.dy, g.heure] = [dy, heure];
+    g.suivre(Math.max(0, dy));
+  };
+  const finir = () => {
+    geste = null;
+    document.removeEventListener("touchmove", bouger);
+  };
+  const lever = () => {
+    const g = geste;
+    finir();
+    if (g && g.pris) g.lever(Math.max(0, g.dy), g.elan);
+  };
+  document.addEventListener("touchend", lever, { passive: true });
+  document.addEventListener("touchcancel", () => {
+    if (geste) geste.dy = geste.elan = 0;
+    lever();
+  }, { passive: true });
+
+  const actualiser = (r) => ({
+    suivre(dy) {
+      const h = 96 * (1 - Math.exp(-dy / 150)), pret = h >= 56;
+      r.dataset.tire = "";
+      r.style.height = h + "px";
+      r.style.setProperty("--tire", Math.min(1, h / 56));
+      if (pret && !this.pret && typeof ryflowHote === "function") ryflowHote("haptic", { style: "light" }).catch(() => {});
+      this.pret = pret;
+    },
+    lever() {
+      delete r.dataset.tire;
+      r.style.height = r.style.scale = "";
+      r.style.removeProperty("--tire");
+      if (this.pret) r.click();
+    },
+  });
+  const baisser = (panneau, fermer) => ({
+    suivre: (dy) => ((panneau.style.animation = "none"), (panneau.style.translate = `0 ${dy}px`)),
+    lever(dy, elan) {
+      if (dy > Math.min(120, panneau.offsetHeight / 3) || elan > 0.6) fermer();
+      // Fermée, elle n'est plus là ; sinon, elle reprend sa place.
+      setTimeout(() => {
+        if (!panneau.isConnected || !panneau.style.translate) return;
+        const de = panneau.style.translate;
+        panneau.style.translate = "";
+        if (panneau.offsetHeight) panneau.animate([{ translate: de }, { translate: "0 0" }], { duration: 300, easing: "cubic-bezier(.2,.8,.3,1)" });
+      }, 60);
+    },
+  });
+  document.addEventListener("touchstart", (e) => {
+    if (e.touches.length > 1 || !e.target.closest) return finir();
+    const seul = e.target.closest("input[type=range],textarea,select,.r-choice>div,.r-toggle input");
+    const fenetre = e.target.closest(".r-voile[data-ferme] .r-dialog"), bulle = e.target.closest(".r-menu>[popover]>div"), r = document.querySelector(".r-refresh:not([aria-busy])");
+    let quoi = null;
+    if (seul) return;
+    if (fenetre) quoi = fenetre.scrollTop <= 0 && baisser(fenetre, () => fenetre.previousElementSibling.click());
+    else if (bulle) quoi = bulle.scrollTop <= 0 && matchMedia("(max-width:40rem)").matches && baisser(bulle, () => bulle.parentElement.hidePopover());
+    else if (r && scrollY <= 0 && !document.querySelector(".r-voile")) quoi = actualiser(r);
+    if (!quoi) return;
+    geste = Object.assign(quoi, { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0, elan: 0, heure: e.timeStamp });
+    // Écouté pendant ce geste seulement : le défilement, lui, n'attend personne.
+    document.addEventListener("touchmove", bouger, { passive: false });
+  }, { passive: true });
+}
+
 // Un appareil qui ne suit pas perd les effets un par un : la finesse de la courbure,
-// puis la courbure et la lumière, puis la transparence. Rien ne se mesure au repos,
+// puis la courbure, puis la transparence. Rien ne se mesure au repos,
 // et si alléger ne sert à rien, le verre n'y était pour rien : il revient.
 {
   const LENT = 40, FENETRE = 20;

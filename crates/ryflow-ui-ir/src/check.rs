@@ -311,6 +311,24 @@ impl Checker {
         {
             self.add("UI015", &place, "une nav_bar contient au plus 4 boutons, liens, menus ou bulles".to_string());
         }
+        if node.kind == Kind::Swipe && !(2..=4).contains(&node.children.len()) {
+            self.add(
+                "UI016",
+                &place,
+                "un swipe contient une ligne, puis un à trois boutons : ui.swipe(ligne [ui.button(\"Jeter\")])".to_string(),
+            );
+        }
+        if node.kind == Kind::Swipe && node.children.iter().skip(1).any(|c| c.kind != Kind::Button) {
+            self.add("UI016", &place, "derrière la ligne d'un swipe, il n'y a que des boutons".to_string());
+        }
+        let pull = |n: &Node| n.kind == Kind::Refresh;
+        if (depth == 1 && pull(node)) || node.children.iter().skip(if depth == 1 { 2 } else { 0 }).any(pull) {
+            self.add(
+                "UI017",
+                &place,
+                "un refresh va en haut de l'écran : le premier de son ui.column, ou juste après la nav_bar".to_string(),
+            );
+        }
         if node.kind == Kind::Dialog && (depth != 2 || std::mem::replace(&mut self.dialogs, true)) {
             self.add("UI012", &place, "une seule fenêtre dialog à la fois, directement dans le premier composant de l'écran".to_string());
         }
