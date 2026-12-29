@@ -1,0 +1,43 @@
+# RYFLOW Base : une base de données sur l'appareil, en RYTHME.
+#
+# Ce fichier est fourni par RYFLOW. `keep` garde quelques réglages ; une base garde
+# des milliers de notes, de messages ou de photos, et n'en lit que ce qu'il faut.
+# Une demande part avec l'état, comme pour un serveur, et la réponse revient à `act` :
+#
+#   use ryflow/net
+#   use ryflow/base
+#   "ajouter" -> net.with(etat [base.store("notes" "n1" {titre: "Pain" le: 3} "gardee")])
+#   "lister"  -> net.with(etat [base.query("notes" {by: "le" down: true limit: 50} "notes")])
+#   "notes" -> match valeur
+#     Ok(notes) -> {..etat notes: notes}
+#     Err(_) -> etat
+#   end
+#
+# Une valeur est faite de textes, de nombres, de vrais ou faux, de listes et
+# d'enregistrements. `raison` est "full" quand l'appareil n'a plus de place,
+# "missing" quand il n'y a rien à ce nom, "unavailable" si l'appareil refuse.
+
+fn _demande(corps action valeur) = {method: "base" to: "" body: corps action: action value: valeur}
+
+## Garde `contenu` sous ce nom, dans cette table. Il remplace ce qui y était.
+fn store(table nom contenu action = "" valeur = ()) = _demande({do: "put" table: table rows: [{id: "{nom}" value: contenu}]} action valeur)
+
+## Garde plusieurs contenus d'un coup, tous ou aucun : `[["n1" {...}] ["n2" {...}]]`.
+fn store_all(table lignes action = "" valeur = ()) = _demande({do: "put" table: table rows: lignes |> map(fn([nom contenu]) = {id: "{nom}" value: contenu})} action valeur)
+
+## Relit un contenu : `Ok({id value})`, ou `Err("missing")`.
+fn one(table nom action valeur = ()) = _demande({do: "get" table: table id: "{nom}"} action valeur)
+
+## Les contenus d'une table : `Ok([{id value} …])`. `choix` peut avoir `by`, le champ
+## qui les range, `down` pour commencer par le plus grand, `from` et `to`, les bornes de
+## ce champ, `find`, un texte à trouver, `skip` et `limit`, 1000 au plus.
+fn query(table choix action valeur = ()) = _demande({by: "" down: false find: "" skip: 0 limit: 1000 ..choix do: "all" table: table} action valeur)
+
+## Combien il y en a : `Ok(nombre)`.
+fn total(table action valeur = ()) = _demande({do: "count" table: table} action valeur)
+
+## Retire un contenu.
+fn delete(table nom action = "" valeur = ()) = _demande({do: "remove" table: table id: "{nom}"} action valeur)
+
+## Vide une table.
+fn empty(table action = "" valeur = ()) = _demande({do: "clear" table: table} action valeur)

@@ -182,7 +182,8 @@ fn new(name: &str, template: &str) -> Result<()> {
     };
     if template == "appareil" {
         // Il demande tout ce que l'appareil sait faire : chaque permission se déclare.
-        project.manifest.permissions = Permissions { camera: true, microphone: true, location: true, notifications: true, photos: true };
+        project.manifest.permissions =
+            Permissions { camera: true, microphone: true, location: true, notifications: true, photos: true, biometrics: true };
         project.write(MANIFEST_FILE, &project.manifest.to_toml()?)?;
     }
     println!("✓ {name} est créé\n\n  cd {name}\n  ryflow dev");

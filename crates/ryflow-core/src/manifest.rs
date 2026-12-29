@@ -145,6 +145,8 @@ pub struct Permissions {
     pub notifications: bool,
     /// Les photos.
     pub photos: bool,
+    /// Le visage, le doigt ou le code qui déverrouillent l'appareil.
+    pub biometrics: bool,
 }
 
 /// Les serveurs à qui l'application parle, en plus du sien. Une demande à un

@@ -52,6 +52,12 @@ verifier "le texte est dans le presse-papiers" 'écrite en RYTHME' "$(simulateur
 vu=$(essai "$debut document.querySelector('#enregistrer').click(); return await voir('#dit_record') + ' ' + (document.querySelector('audio')?.src ?? '').slice(0, 30)")
 verifier "enregistrer" 'Écoutez|ne sait pas' "$vu"
 echo "$vu"
+vu=$(essai "$debut document.querySelector('#ranger').click(); return await voir('#dit_vault')")
+verifier "un secret va au trousseau et en revient" 'paillasson' "$vu"
+vu=$(essai "$debut document.querySelector('#garder').click(); return await voir('#dit_base') + ' ' + document.querySelector('#info').innerText")
+verifier "la base garde cent notes" '100 .*iOS' "$vu"
+vu=$(essai "$debut document.querySelector('#deverrouiller').click(); return await voir('#dit_unlock')")
+verifier "sans code, rien ne se déverrouille" 'ne sait pas' "$vu"
 vu=$(essai "$debut location.hash = '#/rappel'; await dort(800); const la = document.querySelector('main').innerText.includes('Vous venez de la notification.'); history.back(); await dort(800); return la + ' ' + document.querySelector('main').innerText.includes('Vibrer')")
 verifier "un écran, puis le retour" 'true true' "$vu"
 

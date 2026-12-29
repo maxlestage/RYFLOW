@@ -127,7 +127,7 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate {
     func webView(_ vue: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let adresse = action.request.url else { return .cancel }
         if adresse.absoluteString.hasPrefix(Page.origine + "/") { return .allow }
-        if ["https", "mailto", "tel"].contains(adresse.scheme) { await UIApplication.shared.open(adresse) }
+        if ["https", "mailto", "tel", "sms"].contains(adresse.scheme) { await UIApplication.shared.open(adresse) }
         return .cancel
     }
 

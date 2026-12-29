@@ -4,7 +4,7 @@ _textes = {
   fr: {
     titre: "Votre appareil"
     chapeau: "Une seule application, écrite en RYTHME : dans un navigateur, sur iOS et sur Android."
-    noms: {haptic: "Vibrer" locate: "Se situer" notify: "Prévenir" record: "Écouter" photo: "Photographier" share: "Partager" resumed: "Revenir"}
+    noms: {haptic: "Vibrer" locate: "Se situer" notify: "Prévenir" record: "Écouter" photo: "Photographier" share: "Partager" resumed: "Revenir" unlock: "Déverrouiller" vault: "Garder un secret" file: "Fichiers" contact: "Contacts" base: "Base de données"}
     textes: {
       haptic: "Un petit coup, sous le doigt."
       locate: "La position reste ici : rien ne part."
@@ -13,16 +13,34 @@ _textes = {
       photo: "Une photo prise ou choisie, réduite sur place."
       share: "Le menu de votre appareil, ou une copie."
       resumed: "Touchez, quittez l'application, revenez."
+      unlock: "Votre visage, votre doigt ou votre code."
+      vault: "Dans le trousseau de l'appareil, chiffré."
+      file: "Un fichier choisi, ou rangé où vous voulez."
+      contact: "Une seule personne, celle que vous choisissez."
+      base: "Cent notes écrites d'un coup, et comptées."
     }
     sait: {yes: "Prêt" ask: "À demander" no: "Absent"}
     raisons: {
+      missing: "Il n'y a rien ici."
       cancelled: "Annulé."
       refused: "Permission refusée."
       timeout: "Aucune réponse à temps."
       full: "L'appareil n'a plus la place."
       unavailable: "Cet appareil ne sait pas le faire."
     }
-    fait: {notify: "C'est prévu." share: "Partagé." copy: "Copié." resumed: "Vous revoilà."}
+    fait: {notify: "C'est prévu." share: "Partagé." copy: "Copié." resumed: "Vous revoilà." unlock: "C'est bien vous."}
+    pourquoi: "Pour cet essai"
+    secret: "une clé sous le paillasson"
+    relu: "Relu :"
+    octets: "octets"
+    donne: "Rangé."
+    gardees: "notes gardées."
+    deverrouiller: "Prouver que c'est moi"
+    ranger: "Ranger, puis relire"
+    choisir: "Choisir"
+    donner: "Enregistrer"
+    presenter: "Choisir quelqu'un"
+    garder: "Écrire cent notes"
     vibre: "Senti ?"
     leger: "Léger"
     fort: "Fort"
@@ -51,7 +69,7 @@ _textes = {
   en: {
     titre: "Your device"
     chapeau: "One application, written in RYTHME: in a browser, on iOS and on Android."
-    noms: {haptic: "Vibrate" locate: "Locate" notify: "Notify" record: "Listen" photo: "Take a photo" share: "Share" resumed: "Come back"}
+    noms: {haptic: "Vibrate" locate: "Locate" notify: "Notify" record: "Listen" photo: "Take a photo" share: "Share" resumed: "Come back" unlock: "Unlock" vault: "Keep a secret" file: "Files" contact: "Contacts" base: "Database"}
     textes: {
       haptic: "A small tap under your finger."
       locate: "Your position stays here: nothing is sent."
@@ -60,16 +78,34 @@ _textes = {
       photo: "A photo taken or chosen, made smaller right here."
       share: "Your device's own menu, or a copy."
       resumed: "Tap, leave the application, come back."
+      unlock: "Your face, your finger or your passcode."
+      vault: "In the device keychain, encrypted."
+      file: "A file you choose, or save where you like."
+      contact: "Only one person, the one you choose."
+      base: "A hundred notes written at once, then counted."
     }
     sait: {yes: "Ready" ask: "Will ask" no: "Missing"}
     raisons: {
+      missing: "There is nothing here."
       cancelled: "Cancelled."
       refused: "Permission refused."
       timeout: "No answer in time."
       full: "The device has no room left."
       unavailable: "This device cannot do it."
     }
-    fait: {notify: "It is set." share: "Shared." copy: "Copied." resumed: "Welcome back."}
+    fait: {notify: "It is set." share: "Shared." copy: "Copied." resumed: "Welcome back." unlock: "It is you."}
+    pourquoi: "For this test"
+    secret: "a key under the doormat"
+    relu: "Read back:"
+    octets: "bytes"
+    donne: "Saved."
+    gardees: "notes kept."
+    deverrouiller: "Prove it is me"
+    ranger: "Store, then read"
+    choisir: "Choose"
+    donner: "Save"
+    presenter: "Choose someone"
+    garder: "Write a hundred notes"
     vibre: "Felt it?"
     leger: "Light"
     fort: "Strong"
@@ -98,7 +134,7 @@ _textes = {
   es: {
     titre: "Su dispositivo"
     chapeau: "Una sola aplicación, escrita en RYTHME: en un navegador, en iOS y en Android."
-    noms: {haptic: "Vibrar" locate: "Ubicarse" notify: "Avisar" record: "Escuchar" photo: "Fotografiar" share: "Compartir" resumed: "Volver"}
+    noms: {haptic: "Vibrar" locate: "Ubicarse" notify: "Avisar" record: "Escuchar" photo: "Fotografiar" share: "Compartir" resumed: "Volver" unlock: "Desbloquear" vault: "Guardar un secreto" file: "Archivos" contact: "Contactos" base: "Base de datos"}
     textes: {
       haptic: "Un pequeño toque bajo el dedo."
       locate: "La posición se queda aquí: nada se envía."
@@ -107,16 +143,34 @@ _textes = {
       photo: "Una foto hecha o elegida, reducida aquí mismo."
       share: "El menú de su dispositivo, o una copia."
       resumed: "Toque, salga de la aplicación y vuelva."
+      unlock: "Su cara, su dedo o su código."
+      vault: "En el llavero del dispositivo, cifrado."
+      file: "Un archivo elegido, o guardado donde quiera."
+      contact: "Una sola persona, la que usted elija."
+      base: "Cien notas escritas de golpe, y contadas."
     }
     sait: {yes: "Listo" ask: "Por pedir" no: "Ausente"}
     raisons: {
+      missing: "Aquí no hay nada."
       cancelled: "Cancelado."
       refused: "Permiso denegado."
       timeout: "Sin respuesta a tiempo."
       full: "El dispositivo no tiene más espacio."
       unavailable: "Este dispositivo no sabe hacerlo."
     }
-    fait: {notify: "Está previsto." share: "Compartido." copy: "Copiado." resumed: "Aquí está de nuevo."}
+    fait: {notify: "Está previsto." share: "Compartido." copy: "Copiado." resumed: "Aquí está de nuevo." unlock: "Es usted."}
+    pourquoi: "Para esta prueba"
+    secret: "una llave bajo el felpudo"
+    relu: "Leído:"
+    octets: "bytes"
+    donne: "Guardado."
+    gardees: "notas guardadas."
+    deverrouiller: "Demostrar que soy yo"
+    ranger: "Guardar y leer"
+    choisir: "Elegir"
+    donner: "Guardar"
+    presenter: "Elegir a alguien"
+    garder: "Escribir cien notas"
     vibre: "¿Lo ha sentido?"
     leger: "Suave"
     fort: "Fuerte"

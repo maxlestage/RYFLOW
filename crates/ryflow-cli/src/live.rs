@@ -81,7 +81,7 @@ fn _executer(programme) = do
   if r.ok then Ok(r.output) else _erreur(r.errors len(lines(avant)))
 end
 
-fn _envoi(d) = if d.method == \"wait\" then [after(round(d.body * 1000) [:reponse d.n ()])] else if contains([\"haptic\" \"forget\" \"share\" \"copy\" \"photo\" \"record\" \"locate\" \"notify\" \"can\" \"resumed\"] d.method) then [send_json(\"post\" \"ryflow:{d.method}\" d.body fn(r) = [:reponse d.n r])] else if d.method == \"run\" then [after(0 [:reponse d.n _executer(d.body)])] else if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
+fn _envoi(d) = if d.method == \"wait\" then [after(round(d.body * 1000) [:reponse d.n ()])] else if contains(_appareil d.method) then [send_json(\"post\" \"ryflow:{d.method}\" d.body fn(r) = [:reponse d.n r])] else if d.method == \"run\" then [after(0 [:reponse d.n _executer(d.body)])] else if not _permis(d.to) then [after(0 [:reponse d.n Err(\"forbidden\")])] else [
   if d.method == \"get\" then fetch_json(d.to fn(r) = [:reponse d.n r]) else send_json(d.method d.to d.body fn(r) = [:reponse d.n r])
   after(20000 [:reponse d.n Err(\"timeout\")])
 ]
@@ -275,8 +275,9 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
         String::new()
     };
     let log = profile == Profile::Debug;
+    let device = ryflow_rythme::DEVICE.map(|m| format!("\"{m}\"")).join(" ");
     let program = format!(
-        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_accents = {accents}\n_verres = {glasses}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\n_biblios = [{libraries}]\nfn _garder(etat) = {keep}\nfn _arriver(etat) = {enter}\n{COMPONENT}",
+        "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_accents = {accents}\n_verres = {glasses}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\n_biblios = [{libraries}]\n_appareil = [{device}]\nfn _garder(etat) = {keep}\nfn _arriver(etat) = {enter}\n{COMPONENT}",
         bundle, render
     );
     let program =
@@ -308,6 +309,9 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
         script.push_str(BRIDGE);
     }
     if shares {
+        // Un nom et une version vérifiés : des lettres, des chiffres et des points.
+        let app = &project.manifest.app;
+        script.push_str(&format!("const RYFLOW = {{ id: \"{}\", version: \"{}\" }};\n", app.id, app.version));
         script.push_str(DEVICE);
     }
     if !script.contains("import.meta.url") || ((shares || native) && !script.contains(who)) {

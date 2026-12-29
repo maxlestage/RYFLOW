@@ -3,28 +3,38 @@ package app.ryflow.hote;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.KeyguardManager;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.database.Cursor;
 import android.graphics.Insets;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.ContactsContract;
 import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
@@ -43,6 +53,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -62,6 +73,9 @@ public final class Application extends Activity {
     static final String ORIGINE = "https://appassets.androidplatform.net";
     static final String ECRAN = "ecran";
     private static final int IMAGE = 1;
+    private static final int PERSONNE = 2;
+    private static final int FICHIER = 3;
+    private static final int PREUVE = 4;
 
     /** Ce qui attend la réponse de la personne à une demande de permission. */
     private interface Suite {
@@ -229,13 +243,7 @@ public final class Application extends Activity {
                 return false;
             }
             // Un site s'ouvre dans le navigateur, jamais à la place de l'application.
-            if (Arrays.asList("https", "mailto", "tel").contains(adresse.getScheme())) {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, adresse));
-                } catch (android.content.ActivityNotFoundException personne) {
-                    return true;
-                }
-            }
+            sortir(adresse);
             return true;
         }
 
@@ -246,6 +254,19 @@ public final class Application extends Activity {
             vue.destroy();
             ouvrir(null);
             return true;
+        }
+    }
+
+    /** Ouvre une adresse avec l'application qui la connaît, s'il y en a une. */
+    private boolean sortir(Uri adresse) {
+        if (!Arrays.asList("https", "mailto", "tel", "sms").contains(adresse.getScheme())) {
+            return false;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, adresse));
+            return true;
+        } catch (ActivityNotFoundException aucune) {
+            return false;
         }
     }
 
@@ -312,16 +333,18 @@ public final class Application extends Activity {
             }, Manifest.permission.RECORD_AUDIO);
         }
 
-        /** Une image : l'appareil photo, ou une de celles de la personne. */
+        /** Une image : l'appareil photo, ou une de celles de la personne. Sinon, un de ses fichiers. */
         @Override
         public boolean onShowFileChooser(WebView vue, ValueCallback<Uri[]> reponse, FileChooserParams quoi) {
             if (choix != null) {
                 choix.onReceiveValue(null);
             }
             choix = reponse;
-            Intent chercher = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+            prise = null;
+            boolean image = Arrays.stream(quoi.getAcceptTypes()).anyMatch(t -> t.startsWith("image/"));
+            Intent chercher = new Intent(Intent.ACTION_GET_CONTENT).setType(image ? "image/*" : "*/*").addCategory(Intent.CATEGORY_OPENABLE);
             Intent menu = Intent.createChooser(chercher, null);
-            if ({{camera}}) {
+            if ({{camera}} && image) {
                 try {
                     prise = File.createTempFile("photo", ".jpg", Partage.dossier(Application.this));
                     Uri ou = Partage.adresse(Application.this, prise);
@@ -340,6 +363,18 @@ public final class Application extends Activity {
     @Override
     protected void onActivityResult(int code, int resultat, Intent donnees) {
         super.onActivityResult(code, resultat, donnees);
+        if (code == PERSONNE) {
+            presenter(resultat == RESULT_OK && donnees != null ? donnees.getData() : null);
+            return;
+        }
+        if (code == FICHIER) {
+            ecrire(resultat == RESULT_OK && donnees != null ? donnees.getData() : null);
+            return;
+        }
+        if (code == PREUVE) {
+            prouver(resultat == RESULT_OK ? null : "cancelled");
+            return;
+        }
         if (code != IMAGE || choix == null) {
             return;
         }
@@ -383,7 +418,7 @@ public final class Application extends Activity {
 
     private void traiter(String numero, String quoi, JSONObject contenu) throws JSONException {
         switch (quoi) {
-            case "sait" -> repondre(numero, new JSONArray(List.of("share", "copy", "haptic", "notify", "forget", "locate", "can")));
+            case "sait" -> repondre(numero, new JSONArray(List.of("share", "copy", "haptic", "notify", "forget", "locate", "can", "open", "unlock", "hide", "reveal", "erase", "save", "contact", "paste", "awake", "badge", "info")));
             case "copy" -> {
                 getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(getString(R.string.nom), contenu.getString("text")));
                 repondre(numero, true);
@@ -425,8 +460,180 @@ public final class Application extends Activity {
                 repondre(numero, true);
             }
             case "can" -> repondre(numero, capacites());
+            case "open" -> {
+                if (sortir(Uri.parse(contenu.getString("url")))) {
+                    repondre(numero, true);
+                } else {
+                    refuser(numero, "unavailable");
+                }
+            }
+            case "unlock" -> deverrouiller(numero, contenu.getString("reason"));
+            case "hide" -> {
+                try {
+                    Coffre.ranger(this, contenu.getString("name"), contenu.getString("text"));
+                    repondre(numero, true);
+                } catch (GeneralSecurityException | IOException ferme) {
+                    refuser(numero, "unavailable");
+                }
+            }
+            case "reveal" -> {
+                try {
+                    String secret = Coffre.lire(this, contenu.getString("name"));
+                    if (secret == null) {
+                        refuser(numero, "missing");
+                    } else {
+                        repondre(numero, secret);
+                    }
+                } catch (GeneralSecurityException | IOException perdu) {
+                    // La clé a changé, comme après une restauration : ce secret est perdu.
+                    Coffre.jeter(this, contenu.getString("name"));
+                    refuser(numero, "missing");
+                }
+            }
+            case "erase" -> {
+                Coffre.jeter(this, contenu.getString("name"));
+                repondre(numero, true);
+            }
+            case "save" -> donner(numero, contenu.getString("name"), contenu.getString("content"));
+            case "contact" -> {
+                personne = numero;
+                lancer(new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI), PERSONNE, numero);
+            }
+            case "paste" -> {
+                ClipData copie = getSystemService(ClipboardManager.class).getPrimaryClip();
+                repondre(numero, copie == null || copie.getItemCount() == 0 ? "" : copie.getItemAt(0).coerceToText(this).toString());
+            }
+            case "awake" -> {
+                if (contenu.getBoolean("on")) {
+                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                } else {
+                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+                repondre(numero, true);
+            }
+            // Android pose lui-même un point sur l'icône, avec les notifications.
+            case "badge" -> repondre(numero, true);
+            case "info" -> repondre(numero, new JSONObject()
+                    .put("platform", "android")
+                    .put("system", "Android " + Build.VERSION.RELEASE)
+                    .put("model", Build.MODEL)
+                    .put("version", "{{version}}")
+                    .put("language", getResources().getConfiguration().getLocales().get(0).toLanguageTag()));
             case "serveur" -> new Thread(() -> interroger(numero, contenu)).start();
             default -> refuser(numero, "unavailable");
+        }
+    }
+
+    // --- Prouver que c'est elle, choisir quelqu'un, ranger un fichier --------------
+
+    private String preuve;
+    private String personne;
+    private String fichier;
+    private byte[] contenuDuFichier;
+
+    private void lancer(Intent quoi, int code, String numero) {
+        try {
+            startActivityForResult(quoi, code);
+        } catch (ActivityNotFoundException aucune) {
+            refuser(numero, "unavailable");
+        }
+    }
+
+    /** Le visage, le doigt ou le code de l'appareil : le système demande, l'application n'apprend que la réponse. */
+    @SuppressLint("MissingPermission")
+    @SuppressWarnings("deprecation")
+    private void deverrouiller(String numero, String pourquoi) {
+        KeyguardManager gardien = getSystemService(KeyguardManager.class);
+        if (!{{biometrics}}) {
+            refuser(numero, "refused");
+        } else if (!gardien.isDeviceSecure()) {
+            refuser(numero, "unavailable");
+        } else if (Build.VERSION.SDK_INT >= 30) {
+            new BiometricPrompt.Builder(this)
+                    .setTitle(getString(R.string.nom))
+                    .setDescription(pourquoi)
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                    .build()
+                    .authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                        @Override
+                        public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult oui) {
+                            repondre(numero, true);
+                        }
+
+                        @Override
+                        public void onAuthenticationError(int code, CharSequence dit) {
+                            refuser(numero, "cancelled");
+                        }
+                    });
+        } else {
+            preuve = numero;
+            lancer(gardien.createConfirmDeviceCredentialIntent(getString(R.string.nom), pourquoi), PREUVE, numero);
+        }
+    }
+
+    private void prouver(String refus) {
+        if (preuve != null && refus == null) {
+            repondre(preuve, true);
+        } else if (preuve != null) {
+            refuser(preuve, refus);
+        }
+        preuve = null;
+    }
+
+    /** La personne choisie dans le carnet : Android ne laisse lire que celle-là. */
+    private void presenter(Uri qui) {
+        String numero = personne;
+        personne = null;
+        if (numero == null) {
+            return;
+        }
+        if (qui == null) {
+            refuser(numero, "cancelled");
+            return;
+        }
+        String[] champs = {ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER};
+        try (Cursor lu = getContentResolver().query(qui, champs, null, null, null)) {
+            if (lu == null || !lu.moveToFirst()) {
+                refuser(numero, "unavailable");
+                return;
+            }
+            String nom = lu.getString(0);
+            String telephone = lu.getString(1);
+            repondre(numero, new JSONObject().put("name", nom == null ? "" : nom).put("phone", telephone == null ? "" : telephone).put("email", ""));
+        } catch (JSONException | SecurityException ferme) {
+            refuser(numero, "unavailable");
+        }
+    }
+
+    /** Un fichier que la personne range où elle veut. */
+    private void donner(String numero, String nom, String contenu) {
+        String sorte = nom.contains(".") ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(nom.substring(nom.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT)) : null;
+        int virgule = contenu.startsWith("data:") ? contenu.indexOf(";base64,") : -1;
+        contenuDuFichier = virgule < 0 ? contenu.getBytes(StandardCharsets.UTF_8) : Base64.decode(contenu.substring(virgule + 8), Base64.DEFAULT);
+        fichier = numero;
+        lancer(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(sorte == null ? "application/octet-stream" : sorte).putExtra(Intent.EXTRA_TITLE, nom), FICHIER, numero);
+    }
+
+    private void ecrire(Uri ou) {
+        String numero = fichier;
+        byte[] octets = contenuDuFichier;
+        fichier = null;
+        contenuDuFichier = null;
+        if (numero == null) {
+            return;
+        }
+        if (ou == null) {
+            refuser(numero, "cancelled");
+            return;
+        }
+        try (OutputStream sortie = getContentResolver().openOutputStream(ou, "wt")) {
+            if (sortie == null) {
+                throw new IOException();
+            }
+            sortie.write(octets);
+            repondre(numero, true);
+        } catch (IOException | SecurityException plein) {
+            refuser(numero, "unavailable");
         }
     }
 
@@ -594,6 +801,8 @@ public final class Application extends Activity {
                 .put("locate", {{location}} ? droit(Manifest.permission.ACCESS_COARSE_LOCATION) : "no")
                 .put("notify", !{{notifications}} ? "no" : Build.VERSION.SDK_INT >= 33 ? droit(Manifest.permission.POST_NOTIFICATIONS) : "yes")
                 .put("record", {{microphone}} ? droit(Manifest.permission.RECORD_AUDIO) : "no")
+                .put("unlock", {{biometrics}} && getSystemService(KeyguardManager.class).isDeviceSecure() ? "yes" : "no")
+                .put("contact", "yes")
                 .put("online", reseau.getActiveNetwork() == null ? "no" : "yes");
     }
 }

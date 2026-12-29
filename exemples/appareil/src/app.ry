@@ -4,11 +4,12 @@
 use ryflow/ui
 use ryflow/net
 use ryflow/device
+use ryflow/base
 use textes
 
 t = textes.t
 
-fn init() = net.with({screen: [] sait: () dit: {} photo: "" son: "" occupe: ""} [device.can("sait")])
+fn init() = net.with({screen: [] sait: () dit: {} photo: "" son: "" occupe: "" ou: ()} [device.can("sait") device.info("info")])
 
 fn _dire(etat quoi texte) = {..etat occupe: "" dit: put(etat.dit quoi texte)}
 
@@ -29,11 +30,30 @@ fn act(etat action valeur) = match action
   "photographier" -> _demander(etat "photo" device.photo("fait" "photo"))
   "partager" -> _demander(etat "share" device.share({title: t.titre text: t.partage} "fait" "share"))
   "copier" -> _demander(etat "copy" device.copy(t.partage "fait" "copy"))
+  "info" -> match valeur
+    Ok(ou) -> {..etat ou: ou}
+    Err(_) -> etat
+  end
+  "deverrouiller" -> _demander(etat "unlock" device.unlock(t.pourquoi "fait" "unlock"))
+  # Un secret part au coffre, puis en revient.
+  "ranger" -> _demander(etat "vault" device.hide("essai" t.secret "range"))
+  "range" -> _demander(etat "vault" device.reveal("essai" "fait" "vault"))
+  "choisir" -> _demander(etat "file" device.file([".txt" ".csv" ".json"] "fait" "file"))
+  "donner" -> _demander(etat "file" device.save("ryflow.txt" t.partage "fait" "save"))
+  "presenter" -> _demander(etat "contact" device.contact("fait" "contact"))
+  "garder" -> _demander(etat "base" base.store_all("essais" (1..100) |> map(fn(i) = ["n{i}" {rang: i}]) "garde"))
+  "garde" -> _demander(etat "base" base.total("essais" "fait" "base"))
   "attendre" -> _demander(etat "resumed" device.resumed("fait" "resumed"))
   "fait" -> match valeur
     ["locate" Ok(ou)] -> _dire(etat "locate" "{t.ici} {_centieme(ou.latitude)}, {_centieme(ou.longitude)} (± {round(ou.accuracy)} m)")
     ["photo" Ok(photo)] -> _dire({..etat photo: photo} "photo" t.prise)
     ["record" Ok(son)] -> _dire({..etat son: son} "record" t.entendu)
+    ["vault" Ok(secret)] -> _dire(etat "vault" "{t.relu} {secret}")
+    ["file" Ok(lu)] -> _dire(etat "file" "{lu.name} : {lu.size} {t.octets}")
+    ["save" Ok(_)] -> _dire(etat "file" t.donne)
+    ["save" Err(raison)] -> _dire(etat "file" _raison(raison))
+    ["contact" Ok(qui)] -> _dire(etat "contact" "{qui.name} {qui.phone}")
+    ["base" Ok(nombre)] -> _dire(etat "base" "{nombre} {t.gardees}")
     [quoi Ok(_)] -> _dire(etat quoi (unwrap_or(get(t.fait quoi) t.fait.share)))
     [quoi Err(raison)] -> _dire(etat quoi _raison(raison))
   end
@@ -78,7 +98,13 @@ fn view(etat) = match etat.screen
       ..(if etat.photo == "" then [] else [ui.image(etat.photo t.photo)])
     ])
     _carte(etat "share" [ui.row({gap: 8} [_bouton(t.partager "partager") _bouton(t.copier "copier")])])
+    _carte(etat "unlock" [_bouton(t.deverrouiller "deverrouiller")])
+    _carte(etat "vault" [_bouton(t.ranger "ranger")])
+    _carte(etat "file" [ui.row({gap: 8} [_bouton(t.choisir "choisir") _bouton(t.donner "donner")])])
+    _carte(etat "contact" [_bouton(t.presenter "presenter")])
+    _carte(etat "base" [_bouton(t.garder "garder")])
     _carte(etat "resumed" [_bouton(t.attendre "attendre")])
+    ui.paragraph(if etat.ou == () then "" else join([etat.ou.system etat.ou.model etat.ou.platform etat.ou.version] |> filter(fn(x) = x != "") " · ")) |> ui.named("info")
     ui.link(t.site t.adresse)
   ])
 end

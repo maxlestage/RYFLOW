@@ -10,7 +10,7 @@ macro_rules! templates {
     ($($path:literal),* $(,)?) => { [$(($path, include_str!(concat!("../android/", $path)))),*] };
 }
 
-const FILES: [Template; 16] = templates![
+const FILES: [Template; 17] = templates![
     "settings.gradle.kts",
     "build.gradle.kts",
     "gradle.properties",
@@ -18,6 +18,7 @@ const FILES: [Template; 16] = templates![
     "app/garder.pro",
     "app/src/main/AndroidManifest.xml",
     "app/src/main/java/app/ryflow/hote/Application.java",
+    "app/src/main/java/app/ryflow/hote/Coffre.java",
     "app/src/main/java/app/ryflow/hote/Partage.java",
     "app/src/main/java/app/ryflow/hote/Rappel.java",
     "app/src/main/java/app/ryflow/hote/Ressources.java",
@@ -44,6 +45,7 @@ pub fn android(project: &Project, web: &Path, icon: Option<&Path>) -> Result<Pat
         permission(asked.microphone, &["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"]),
         permission(asked.location, &["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]),
         permission(asked.notifications, &["POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED"]),
+        permission(asked.biometrics, &["USE_BIOMETRIC"]),
     ]
     .concat();
     // Le site de l'application s'ouvre dans l'application, si son serveur le confirme à Android.
@@ -74,6 +76,7 @@ pub fn android(project: &Project, web: &Path, icon: Option<&Path>) -> Result<Pat
         ("location", on(asked.location)),
         ("microphone", on(asked.microphone)),
         ("notifications", on(asked.notifications)),
+        ("biometrics", on(asked.biometrics)),
         ("policy", policy),
     ];
     write(project, ANDROID_FOLDER, &FILES, &values)?;

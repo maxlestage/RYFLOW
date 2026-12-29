@@ -191,8 +191,34 @@ end
 | `device.can(action)` | ce que l'appareil sait faire : `"yes"`, `"ask"` ou `"no"` pour `share copy photo haptic locate notify record online` | |
 | `device.resumed(action)` | `true`, quand la personne revient à l'application | |
 | `device.haptic("success")`, `device.forget("id")` | rien ne revient | |
+| `device.open("tel:…")` | `true` : un site, un appel, un message ou un courriel, hors de l'application | |
+| `device.unlock("Voir vos notes" action)` | `true` : le visage, le doigt ou le code de la personne ; jamais dans un navigateur | `biometrics` |
+| `device.hide("jeton" texte)`, `device.reveal("jeton" action)`, `device.erase("jeton")` | le texte rangé dans le trousseau de l'appareil ; `"missing"` s'il n'y est pas | |
+| `device.file([".csv"] action)` | `{name size text data}` : un fichier choisi par la personne | |
+| `device.save("liste.csv" contenu)` | `true` : un fichier, rangé ou envoyé par la personne | |
+| `device.contact(action)` | `{name phone email}` : une seule personne du carnet | |
+| `device.paste(action)` | le texte copié ailleurs | |
+| `device.awake(true)`, `device.badge(3)` | rien ne revient : l'écran reste allumé, un nombre sur l'icône | |
+| `device.info(action)` | `{platform system model version language}` | |
 
 La même fonction marche dans un navigateur, sur iOS et sur Android. `raison` est `"refused"` sans permission. Dans un navigateur, une notification différée n'attend que tant que la page est ouverte ; Safari n'a pas de vibration.
+
+## Garder beaucoup : `ryflow/base`
+
+`keep` garde quelques réglages, relus en entier à chaque ouverture. Une base garde des milliers de notes, de messages ou de photos, et n'en lit que ce qu'il faut.
+
+```rythme
+use ryflow/base
+
+"ajouter" -> net.with(etat [base.store("notes" id {titre: "Pain" le: 3} "gardee")])
+"chercher" -> net.with(etat [base.query("notes" {find: valeur by: "le" down: true limit: 50} "trouvees")])
+"trouvees" -> match valeur
+  Ok(notes) -> {..etat notes: notes}      # [{id value} …]
+  Err(_) -> etat
+end
+```
+
+`store_all` écrit plusieurs contenus, tous ou aucun ; `one`, `total`, `delete` et `empty` font le reste. Une table se crée en y écrivant. La recherche ne regarde ni les accents ni les majuscules. C'est IndexedDB, dans un navigateur comme dans l'application ; la base n'est pas chiffrée : un secret va dans `device.hide`.
 
 ## Prendre une photo
 

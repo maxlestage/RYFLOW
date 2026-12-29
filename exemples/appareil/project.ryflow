@@ -18,6 +18,7 @@ microphone = true
 location = true
 notifications = true
 photos = true
+biometrics = true
 
 [theme]
 backdrop = "color"

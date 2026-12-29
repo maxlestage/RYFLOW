@@ -28,12 +28,13 @@ use std::path::Path;
 use std::time::Duration;
 
 /// Les bibliothèques, telles que RYFLOW les écrit dans un projet, et leur place.
-pub const LIBRARIES: [(&str, &str); 5] = [
+pub const LIBRARIES: [(&str, &str); 6] = [
     ("src/ryflow/ui.ry", include_str!("../ryflow/ui.ry")),
     ("src/ryflow/net.ry", include_str!("../ryflow/net.ry")),
     ("src/ryflow/code.ry", include_str!("../ryflow/code.ry")),
     ("src/ryflow/time.ry", include_str!("../ryflow/time.ry")),
     ("src/ryflow/device.ry", include_str!("../ryflow/device.ry")),
+    ("src/ryflow/base.ry", include_str!("../ryflow/base.ry")),
 ];
 /// Le fichier qui définit l'interface.
 pub const APP_PATH: &str = "src/app.ry";
@@ -388,7 +389,7 @@ pub fn embedded() -> Vec<(&'static str, String)> {
         let names = source.lines().filter_map(|l| l.strip_prefix("fn ")?.split('(').next()).filter(|n| !n.starts_with('_'));
         names.map(|n| format!("{n}: {n}")).collect::<Vec<_>>().join(" ")
     };
-    [("ui", LIBRARIES[0].1), ("net", LIBRARIES[1].1), ("time", LIBRARIES[3].1), ("device", LIBRARIES[4].1)]
+    [("ui", LIBRARIES[0].1), ("net", LIBRARIES[1].1), ("time", LIBRARIES[3].1), ("device", LIBRARIES[4].1), ("base", LIBRARIES[5].1)]
         .map(|(name, source)| {
             let code: Vec<&str> = source.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
             (name, format!("{name} = do\n{}\n{{{}}}\nend\n", code.join("\n"), names(source)))
@@ -409,13 +410,14 @@ fn ran(project: &Project, program: &str) -> Result<String> {
     Ok(format!("Err({{message: {} line: {line}}})", Value::from(message).to_rythme()))
 }
 
-/// Ce que `ryflow/device` demande à l'appareil, par sa méthode.
-pub const DEVICE: [&str; 10] = ["share", "copy", "photo", "record", "locate", "notify", "forget", "haptic", "can", "resumed"];
+/// Ce que `ryflow/device` et `ryflow/base` demandent à l'appareil, par leur méthode.
+pub const DEVICE: [&str; 23] = [
+    "share", "copy", "photo", "record", "locate", "notify", "forget", "haptic", "can", "resumed", "open", "unlock", "hide", "reveal",
+    "erase", "file", "save", "contact", "paste", "awake", "badge", "info", "base",
+];
 
-const CAN_NOTHING: &str =
-    "Ok({share: \"no\" copy: \"no\" photo: \"no\" haptic: \"no\" locate: \"no\" notify: \"no\" record: \"no\" online: \"no\"})";
-const CAN_ALL: &str =
-    "Ok({share: \"yes\" copy: \"yes\" photo: \"yes\" haptic: \"yes\" locate: \"ask\" notify: \"ask\" record: \"ask\" online: \"yes\"})";
+const CAN_NOTHING: &str = "Ok({share: \"no\" copy: \"no\" photo: \"no\" haptic: \"no\" locate: \"no\" notify: \"no\" record: \"no\" unlock: \"no\" contact: \"no\" online: \"no\"})";
+const CAN_ALL: &str = "Ok({share: \"yes\" copy: \"yes\" photo: \"yes\" haptic: \"yes\" locate: \"ask\" notify: \"ask\" record: \"ask\" unlock: \"yes\" contact: \"yes\" online: \"yes\"})";
 
 /// Refuse une méthode de l'appareil dont la permission n'est pas déclarée.
 pub fn allowed(project: &Project, uses: impl Fn(&str) -> bool) -> Result<()> {
@@ -424,6 +426,7 @@ pub fn allowed(project: &Project, uses: impl Fn(&str) -> bool) -> Result<()> {
         ("record", given.microphone, "microphone"),
         ("locate", given.location, "location"),
         ("notify", given.notifications, "notifications"),
+        ("unlock", given.biometrics, "biometrics"),
     ] {
         if uses(method) && !yes {
             return Err(Error::Program(format!(
@@ -481,6 +484,92 @@ fn from_device(ask: &Ask) -> std::result::Result<Option<Vec<(&'static str, &'sta
             vec![("quand rien n'est possible", CAN_NOTHING), ("quand tout est possible", CAN_ALL)]
         }
         "resumed" => vec![("au retour dans l'application", "Ok(true)")],
+        "open" => {
+            let known = |u: &str| {
+                (u.starts_with("https://") && ryflow_ui_ir::is_address(u))
+                    || ["tel:", "sms:", "mailto:"].iter().any(|s| u.len() > s.len() && u.starts_with(s))
+            };
+            if !text("url").is_some_and(known) {
+                return Err("device.open attend une adresse https://, tel:, sms: ou mailto:".to_string());
+            }
+            vec![cannot, done]
+        }
+        "unlock" => {
+            if text("reason").is_none_or(|t| t.trim().is_empty()) {
+                return Err("device.unlock attend une raison, que la personne lira".to_string());
+            }
+            vec![refused, cannot, ("quand la personne renonce", "Err(\"cancelled\")"), ("quand c'est elle", "Ok(true)")]
+        }
+        "hide" | "reveal" | "erase" => {
+            if !text("name").is_some_and(|n| !n.is_empty() && n.len() <= 100)
+                || (ask.method == "hide" && !text("text").is_some_and(|t| t.len() <= 4096))
+            {
+                return Err(format!("device.{} attend un nom d'au plus 100 caractères, et un texte d'au plus 4096", ask.method));
+            }
+            match ask.method.as_str() {
+                "hide" => vec![cannot, done],
+                "reveal" => vec![("quand il n'y a rien à ce nom", "Err(\"missing\")"), cannot, ("avec le secret", "Ok(\"secret\")")],
+                _ => Vec::new(),
+            }
+        }
+        "file" => {
+            let types = ask.body.get("types").and_then(serde_json::Value::as_array);
+            if !types.is_some_and(|l| {
+                l.iter().all(|t| t.as_str().is_some_and(|t| t.len() > 1 && t.starts_with('.') && t[1..].chars().all(char::is_alphanumeric)))
+            }) {
+                return Err("device.file attend des fins de nom, comme [\".csv\" \".txt\"], ou []".to_string());
+            }
+            vec![
+                ("sans fichier", "Err(\"cancelled\")"),
+                ("quand il est trop gros", "Err(\"full\")"),
+                ("avec un texte", "Ok({name: \"liste.csv\" size: 9 text: \"Pain;1,20\" data: \"\"})"),
+                ("avec autre chose", "Ok({name: \"a.pdf\" size: 3 text: \"\" data: \"data:application/pdf;base64,AAAA\"})"),
+            ]
+        }
+        "save" => {
+            let named =
+                text("name").is_some_and(|n| !n.is_empty() && n.len() <= 120 && !n.starts_with('.') && !n.contains(['/', '\\', '\n', ':']));
+            if !named || text("content").is_none() {
+                return Err("device.save attend un nom de fichier, comme \"liste.csv\", et un texte".to_string());
+            }
+            vec![("quand la personne renonce", "Err(\"cancelled\")"), cannot, done]
+        }
+        "contact" => vec![
+            ("quand la personne renonce", "Err(\"cancelled\")"),
+            cannot,
+            ("avec une personne", "Ok({name: \"Léa Martin\" phone: \"+33 6 12 34 56 78\" email: \"\"})"),
+        ],
+        "paste" => vec![refused, cannot, ("avec un texte", "Ok(\"copié\")")],
+        "awake" => Vec::new(),
+        "badge" => {
+            if !number("count").is_some_and(|n| (0.0..=9999.0).contains(&n)) {
+                return Err("device.badge attend un nombre, de 0 à 9999".to_string());
+            }
+            Vec::new()
+        }
+        "info" => vec![
+            ("sur un iPhone", "Ok({platform: \"ios\" system: \"iOS 26\" model: \"iPhone\" version: \"0.1.0\" language: \"fr\"})"),
+            ("sur Android", "Ok({platform: \"android\" system: \"Android 16\" model: \"Pixel 9\" version: \"0.1.0\" language: \"fr\"})"),
+            ("dans un navigateur", "Ok({platform: \"web\" system: \"\" model: \"\" version: \"0.1.0\" language: \"fr\"})"),
+        ],
+        "base" => {
+            // Une table se nomme comme une variable : son nom devient celui d'un magasin.
+            let table =
+                text("table").is_some_and(|t| (1..=40).contains(&t.len()) && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
+            if !table {
+                return Err("une table de ryflow/base se nomme avec des lettres, des chiffres et _, quarante au plus".to_string());
+            }
+            if text("id").is_some_and(|i| i.is_empty() || i.len() > 200) {
+                return Err("dans ryflow/base, un nom a de 1 à 200 caractères".to_string());
+            }
+            match text("do").unwrap_or_default() {
+                "get" => vec![("quand il n'y a rien à ce nom", "Err(\"missing\")"), cannot],
+                "all" => vec![cannot, ("quand la table est vide", "Ok([])")],
+                "count" => vec![cannot, ("avec un nombre", "Ok(3)")],
+                "put" => vec![("quand l'appareil est plein", "Err(\"full\")"), done],
+                _ => vec![cannot, done],
+            }
+        }
         _ => return Ok(None),
     }))
 }
@@ -523,7 +612,11 @@ fn answers(project: &Project, asks: &[(String, String, String)], screens: bool) 
         let demands: Vec<Ask> = serde_json::from_str(json)
             .map_err(|e| wrong(format!("une demande illisible : écrivez-la avec net.load ou net.submit ({e})")))?;
         for ask in demands {
-            if !ryflow_ui_ir::is_name(&ask.action) && !["forget", "haptic"].contains(&ask.method.as_str()) {
+            // Certaines demandes n'attendent rien en retour, ou s'en passent quand on ne le dit pas.
+            let silent = ask.action.is_empty()
+                && ["forget", "haptic", "erase", "awake", "badge", "open", "hide", "save", "base"].contains(&ask.method.as_str())
+                && !["get", "all", "count"].contains(&ask.body.get("do").and_then(serde_json::Value::as_str).unwrap_or_default());
+            if !silent && !ryflow_ui_ir::is_name(&ask.action) {
                 return Err(wrong(format!("« {} » ne peut pas nommer une action", ask.action)));
             }
             if ask.method == "wait" {
@@ -535,7 +628,7 @@ fn answers(project: &Project, asks: &[(String, String, String)], screens: bool) 
             }
             if let Some(results) = from_device(&ask).map_err(wrong)? {
                 allowed(project, |m| m == ask.method)?;
-                for (when, result) in results {
+                for (when, result) in if silent { Vec::new() } else { results } {
                     pages.push(after(raw, before, place, &ask, when, result));
                 }
                 continue;

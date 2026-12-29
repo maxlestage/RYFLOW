@@ -1168,7 +1168,7 @@ fn partager_et_copier_se_verifient() -> Outcome {
         fs::write(
             &path,
             format!(
-                "use ryflow/ui\nuse ryflow/net\nuse ryflow/device\nfn init() = {{dit: \"rien\"}}\nfn act(etat action valeur) = match action\n  \"partager\" -> net.with(etat [{ask}])\n  \"fait\" -> match valeur\n    Ok(_) -> {{dit: \"oui\"}}\n    Err(raison) -> {{dit: raison}}\n  end\nend\nfn view(etat) = ui.column({{}} [ui.heading(etat.dit) ui.button(\"Partager\") |> ui.on_press(\"partager\")])\n"
+                "use ryflow/ui\nuse ryflow/net\nuse ryflow/device\nuse ryflow/base\nfn init() = {{dit: \"rien\"}}\nfn act(etat action valeur) = match action\n  \"partager\" -> net.with(etat [{ask}])\n  \"fait\" -> match valeur\n    Ok(_) -> {{dit: \"oui\"}}\n    Err(raison) -> {{dit: raison}}\n  end\nend\nfn view(etat) = ui.column({{}} [ui.heading(etat.dit) ui.button(\"Partager\") |> ui.on_press(\"partager\")])\n"
             ),
         )
     };
@@ -1178,6 +1178,7 @@ fn partager_et_copier_se_verifient() -> Outcome {
         ("device.locate(\"fait\")", "location"),
         ("device.notify({title: \"a\"} \"fait\")", "notifications"),
         ("device.record(5 \"fait\")", "microphone"),
+        ("device.unlock(\"Voir\" \"fait\")", "biometrics"),
     ] {
         write(ask)?;
         for word in ["check", "build"] {
@@ -1190,7 +1191,8 @@ fn partager_et_copier_se_verifient() -> Outcome {
         before
             .replace("location = false", "location = true")
             .replace("notifications = false", "notifications = true")
-            .replace("microphone = false", "microphone = true"),
+            .replace("microphone = false", "microphone = true")
+            .replace("biometrics = false", "biometrics = true"),
     )?;
     for ask in [
         "device.share({url: \"#/tache/3\" title: \"a\"} \"fait\")",
@@ -1200,6 +1202,11 @@ fn partager_et_copier_se_verifient() -> Outcome {
         "device.notify({title: \"a\" to: \"#/b\" after: 60} \"fait\") device.forget()",
         "device.record(5 \"fait\")",
         "device.haptic(\"success\") device.can(\"fait\") device.resumed(\"fait\")",
+        "device.open(\"tel:+33612345678\") device.open(\"https://exemple.fr\" \"fait\") device.unlock(\"Voir\" \"fait\")",
+        "device.hide(\"jeton\" \"a\") device.reveal(\"jeton\" \"fait\") device.erase(\"jeton\")",
+        "device.file([\".csv\"] \"fait\") device.save(\"a.csv\" \"a\") device.contact(\"fait\") device.paste(\"fait\")",
+        "device.awake() device.badge(3) device.info(\"fait\")",
+        "base.store(\"notes\" 1 {a: 2}) base.store_all(\"notes\" [[\"b\" 3]] \"fait\") base.one(\"notes\" \"b\" \"fait\") base.query(\"notes\" {by: \"a\"} \"fait\") base.total(\"notes\" \"fait\") base.delete(\"notes\" \"b\") base.empty(\"notes\")",
     ] {
         write(ask)?;
         let (ok, said) = ryflow(&project, &["build"])?;
@@ -1214,6 +1221,15 @@ fn partager_et_copier_se_verifient() -> Outcome {
         ("device.copy(3 \"fait\")", "attend un texte"),
         ("device.haptic(\"fort\")", "attend \"light\""),
         ("device.record(90 \"fait\")", "de 1 à 60"),
+        ("device.open(\"javascript:a\")", "tel:, sms: ou mailto:"),
+        ("device.unlock(\" \" \"fait\")", "attend une raison"),
+        ("device.reveal(\"\" \"fait\")", "attend un nom"),
+        ("device.reveal(\"a\" \"\")", "ne peut pas nommer une action"),
+        ("device.file([\"csv\"] \"fait\")", "des fins de nom"),
+        ("device.save(\"../a\" \"a\")", "un nom de fichier"),
+        ("device.badge(-1)", "de 0 à 9999"),
+        ("base.store(\"mes notes\" \"a\" 1)", "se nomme avec des lettres"),
+        ("base.one(\"notes\" \"\" \"fait\")", "de 1 à 200"),
         ("device.notify({title: \"\"} \"fait\")", "avec un titre"),
         ("device.notify({title: \"a\" to: \"https://a.fr\"} \"fait\")", "est un écran"),
         ("device.notify({title: \"a\" after: 9999999} \"fait\")", "trente jours"),

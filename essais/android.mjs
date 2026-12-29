@@ -72,6 +72,11 @@ dit("prévenir", /prévu/.test((vu = await demande("#prevenir", "#dit_notify")))
 await attendre(1000);
 vu = adb("shell", "dumpsys", "notification", "--noredact");
 dit("la notification est là", vu.includes(`pkg=${ID}`) && vu.includes("C'est l'heure."), "absente");
+dit("un secret va au coffre et en revient", /paillasson/.test((vu = await demande("#ranger", "#dit_vault"))), vu);
+dit("la base garde cent notes", /100/.test((vu = await demande("#garder", "#dit_base"))), vu);
+dit("il sait où il est", /Android \d+.*android/.test((vu = await page.innerText("#info"))), vu);
+// Un émulateur sans code ne peut rien prouver : il doit le dire, et ne pas laisser passer.
+dit("sans code, rien ne se déverrouille", /ne sait pas/.test((vu = await demande("#deverrouiller", "#dit_unlock"))), vu);
 await page.click("#plus_tard");
 await attendre(1000);
 vu = adb("shell", "dumpsys", "alarm");

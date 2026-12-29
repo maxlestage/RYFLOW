@@ -27,12 +27,15 @@ fn reason(language: &str, name: &str, what: &str) -> String {
     let texts = match (language.split('-').next().unwrap_or_default(), what) {
         ("fr", "camera") => "{} s'en sert quand vous prenez une photo.",
         ("fr", "microphone") => "{} s'en sert quand vous enregistrez un son.",
+        ("fr", "biometrics") => "{} s'en sert pour s'assurer que c'est vous.",
         ("fr", _) => "{} s'en sert quand vous demandez où vous êtes.",
         ("es", "camera") => "{} la usa cuando hace una foto.",
         ("es", "microphone") => "{} lo usa cuando graba un sonido.",
+        ("es", "biometrics") => "{} lo usa para comprobar que es usted.",
         ("es", _) => "{} la usa cuando pregunta dónde está.",
         (_, "camera") => "{} uses it when you take a photo.",
         (_, "microphone") => "{} uses it when you record a sound.",
+        (_, "biometrics") => "{} uses it to make sure it is you.",
         (_, _) => "{} uses it when you ask where you are.",
     };
     texts.replace("{}", name)
@@ -48,17 +51,23 @@ pub fn ios(project: &Project, web: &Path, icon: Option<&Path>) -> Result<PathBuf
         ("NSCameraUsageDescription", asked.camera, "camera"),
         ("NSMicrophoneUsageDescription", asked.microphone, "microphone"),
         ("NSLocationWhenInUseUsageDescription", asked.location, "location"),
+        ("NSFaceIDUsageDescription", asked.biometrics, "biometrics"),
     ]
     .iter()
     .filter(|(_, yes, _)| *yes)
     .map(|(key, _, what)| format!("    <key>{key}</key><string>{}</string>\n", xml(&reason(language, &app.name, what))))
     .collect();
-    let given: String =
-        [("location", asked.location), ("microphone", asked.microphone), ("notifications", asked.notifications), ("camera", asked.camera)]
-            .iter()
-            .filter(|(_, yes)| *yes)
-            .map(|(name, _)| format!("<string>{name}</string>"))
-            .collect();
+    let given: String = [
+        ("location", asked.location),
+        ("microphone", asked.microphone),
+        ("notifications", asked.notifications),
+        ("camera", asked.camera),
+        ("biometrics", asked.biometrics),
+    ]
+    .iter()
+    .filter(|(_, yes)| *yes)
+    .map(|(name, _)| format!("<string>{name}</string>"))
+    .collect();
     let part = |c: Color| {
         format!("{{\"red\":\"0x{:02X}\",\"green\":\"0x{:02X}\",\"blue\":\"0x{:02X}\",\"alpha\":\"1.000\"}}", c.red, c.green, c.blue)
     };
