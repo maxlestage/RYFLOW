@@ -31,7 +31,8 @@ fn view(etat) = ui.column({gap: 16} [
 ])
 `;
 const paquet = (nom, code) => Buffer.from(JSON.stringify([nom, code])).toString("base64url");
-const facile = spawn("facile", ["serve", ici("../exemples/comptes/build/server")], { stdio: "ignore", env: { ...process.env, PORT: "4310", APP_KEY: "une cle pour cet essai seulement, bien longue" } });
+// En production, le cookie est `Secure` : Safari le refuse en http, même sur cette machine.
+const facile = spawn("facile", ["serve", ici("../exemples/comptes/build/server")], { stdio: "ignore", env: { ...process.env, PORT: "4310", FACILE_ENV: "development", APP_KEY: "une cle pour cet essai seulement, bien longue" } });
 const apercu = await servir(ici("../exemples/apercu/build/web"));
 const erreurs = [];
 

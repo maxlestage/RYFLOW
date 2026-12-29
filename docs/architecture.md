@@ -146,7 +146,7 @@ fn routes(serveur) = serveur |> on_get("/api/taches" fn(req) = json(["Lire"]))
 
 `ryflow dev` lance l'application et son serveur ensemble. `ryflow build` écrit les deux dans `build/server/`, que `facile serve` lance ; `ryflow test` lance aussi `server/tests/`. Les écritures envoyées par un autre site sont refusées. Un hébergement de fichiers seuls, comme GitHub Pages, ne lance pas de serveur. Exemple entier : `exemples/messages`.
 
-`ryflow new NOM --template comptes` part d'une application avec des comptes : s'inscrire, se connecter, sortir, et des notes que chacun est seul à voir. Le mot de passe ne reste jamais dans l'application ; la connexion est un cookie signé, tenu par FACILE. Pour de vrai, donnez au serveur `DATABASE_URL` et `APP_KEY`. Exemple entier : `exemples/comptes`.
+`ryflow new NOM --template comptes` part d'une application avec des comptes : s'inscrire, se connecter, sortir, et des notes que chacun est seul à voir. Le mot de passe ne reste jamais dans l'application ; la connexion est un cookie signé, tenu par FACILE. Pour de vrai, donnez au serveur `DATABASE_URL`, `APP_KEY` et une adresse en https : en http, Safari refuse le cookie de connexion. Exemple entier : `exemples/comptes`.
 
 ## Revenir plus tard
 
