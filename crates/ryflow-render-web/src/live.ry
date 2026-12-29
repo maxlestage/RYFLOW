@@ -51,6 +51,7 @@ fn _attributs(vue) = {
   "data-align": unwrap_or(get(vue.props "align") ())
   "data-material": unwrap_or(get(vue.props "material") ())
   "data-shadow": unwrap_or(get(vue.props "shadow") ())
+  "data-noise": unwrap_or(get(vue.props "noise") ())
   "data-look": unwrap_or(get(vue.props "look") ())
   "data-tone": unwrap_or(get(vue.props "tone") ())
   "data-ratio": unwrap_or(get(vue.props "ratio") ())

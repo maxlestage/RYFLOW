@@ -656,7 +656,7 @@ fn attributes(n: &Node) -> String {
     if let Some(id) = &n.id {
         let _ = write!(out, " id=\"{}\"", escape(id));
     }
-    for name in ["align", "material", "shadow", "look", "tone", "ratio", "icon"] {
+    for name in ["align", "material", "shadow", "noise", "look", "tone", "ratio", "icon"] {
         if n.props.contains_key(name) {
             let _ = write!(out, " data-{name}=\"{}\"", escape(n.text(name)));
         }

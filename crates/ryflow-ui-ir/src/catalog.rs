@@ -241,6 +241,7 @@ impl Kind {
                         optional("refraction", Shape::Bool),
                         optional("dynamic_light", Shape::Bool),
                         optional("shadow", Shape::Choice(&["none", "soft", "deep"])),
+                        optional("noise", Shape::Choice(&["none", "soft", "strong"])),
                     ]
                 },
                 events: &[],

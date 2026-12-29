@@ -239,7 +239,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | `column`, `row` | `gap` et `padding` (0 à 400), `align` (start, center, end, stretch) | |
 | `grid` | `min`, la largeur d'une colonne au moins (40 à 1000, 160 sans rien dire), `gap`, `padding` | |
 | `scroll` | étiquette, des composants sur une ligne, que l'on fait glisser | |
-| `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200), `reflection`, `refraction`, `dynamic_light` (`true` ou `false`), `shadow` (none, soft, deep) | |
+| `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200), `reflection`, `refraction`, `dynamic_light` (`true` ou `false`), `shadow` (none, soft, deep), `noise` (none, soft, strong) | |
 | `nav_bar` | titre, puis au plus 4 liens, boutons ou menus : le titre de l'écran, qui reste en haut ; un premier lien d'icône `back` va à gauche | |
 | `tab_bar` | des liens : les écrans principaux, en bas, ou sur le côté d'un grand écran ; une par écran, dans le premier composant | |
 | `heading`, `paragraph` | texte | |
@@ -341,7 +341,7 @@ Un `choice` montre toutes ses réponses jusqu'à cinq ; au-delà, il devient un 
 | --- | --- | --- | --- |
 | sans | 20 | 0.6 | aucun |
 | `clear` | 2 | 0.08 | reflet |
-| `frosted` | 26 | 0.46 | reflet |
+| `frosted` | 26 | 0.46 | reflet, grain léger |
 | `ultra` | 10 | 0.14 | reflet, bord, couleurs vives |
 | `liquid` | 6 | 0.18 | reflet, bord, lumière ; ses coins se déforment pendant le défilement |
 | `dynamic` | 16 | 0.3 | reflet, lumière ; adoucit les contrastes de ce qui passe derrière |
@@ -351,6 +351,7 @@ Un `choice` montre toutes ses réponses jusqu'à cinq ; au-delà, il devient un 
 
 - `reflection` : un reflet blanc. Il s'affaiblit de lui-même quand le texte est clair.
 - `refraction` : le bord disperse la lumière, bleu d'un côté, rouge de l'autre. Avec `backdrop = "color"`, dans une application qui réagit, il courbe aussi les formes du fond.
+- `noise` : le grain d'un verre dépoli, `"soft"` ou `"strong"`. `"none"` l'enlève à `frosted`.
 - `dynamic_light` : une lumière qui se déplace avec le panneau quand l'écran défile. Un navigateur sans `animation-timeline` la montre immobile, comme un appareil qui demande moins d'animations.
 
 Sur des couleurs vives, `clear`, `ultra`, `liquid` et `vibrant` laissent passer beaucoup de couleur : pour un texte long, préférez `frosted`, `dynamic`, ou une `opacity` plus haute.

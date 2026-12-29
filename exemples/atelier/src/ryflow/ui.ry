@@ -29,7 +29,7 @@ fn grid(options enfants) = _contenant("grid" options enfants)
 fn scroll(etiquette enfants) = _contenant("scroll" {label: etiquette} enfants)
 
 ## Un panneau de verre. Options : material, blur, opacity, radius,
-## reflection, refraction, dynamic_light, shadow, gap, padding.
+## reflection, refraction, dynamic_light, shadow, noise, gap, padding.
 fn glass_card(options enfants) = _contenant("glass_card" options enfants)
 
 ## Les écrans principaux, en bas de l'application : des liens, comme

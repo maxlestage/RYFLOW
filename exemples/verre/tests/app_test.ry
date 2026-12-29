@@ -9,6 +9,7 @@ test "le code ne dit que ce qui a changé"
   etat = _faire([["regler" ["blur" 20]] ["regler" ["refraction" false]]])
   assert(contains(app.code(etat) "\{material: \"liquid\" blur: 20 refraction: false\}"))
   assert_eq(_faire([["regler" ["blur" 20]] ["regler" ["blur" 6]]]).change {})
+  assert(contains(app.code(_faire([["regler" ["noise" "strong"]]])) "\{material: \"liquid\" noise: \"strong\"\}"))
 end
 
 test "une autre matière repart de ses réglages"

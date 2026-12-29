@@ -18,7 +18,9 @@ _textes = {
     themes: [["system" "Auto"] ["light" "Claires"] ["dark" "Sombres"] ["contrast" "Contraste"]]
     accent: "Couleur principale"
     accents: [["bleu" "Bleu"] ["emeraude" "Vert"] ["prune" "Violet"] ["braise" "Orange"] ["rose" "Rose"]]
+    grains: [["none" "Aucun"] ["soft" "Léger"] ["strong" "Fort"]]
     reglages: {
+      noise: "Grain"
       blur: "Flou"
       opacity: "Opacité"
       radius: "Rayon"
@@ -64,7 +66,9 @@ _textes = {
     themes: [["system" "Auto"] ["light" "Light"] ["dark" "Dark"] ["contrast" "Contrast"]]
     accent: "Main colour"
     accents: [["bleu" "Blue"] ["emeraude" "Green"] ["prune" "Purple"] ["braise" "Orange"] ["rose" "Pink"]]
+    grains: [["none" "None"] ["soft" "Light"] ["strong" "Strong"]]
     reglages: {
+      noise: "Grain"
       blur: "Blur"
       opacity: "Opacity"
       radius: "Radius"
@@ -110,7 +114,9 @@ _textes = {
     themes: [["system" "Auto"] ["light" "Claros"] ["dark" "Oscuros"] ["contrast" "Contraste"]]
     accent: "Color principal"
     accents: [["bleu" "Azul"] ["emeraude" "Verde"] ["prune" "Morado"] ["braise" "Naranja"] ["rose" "Rosa"]]
+    grains: [["none" "Ninguno"] ["soft" "Ligero"] ["strong" "Fuerte"]]
     reglages: {
+      noise: "Grano"
       blur: "Desenfoque"
       opacity: "Opacidad"
       radius: "Radio"
