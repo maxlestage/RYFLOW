@@ -4,7 +4,9 @@
 set -euo pipefail
 # Rien n'attend sans fin : une commande du simulateur a 60 secondes, son démarrage 6 minutes.
 borne() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }
-simulateur() { borne 60 xcrun simctl "$@"; }
+# Une machine lente a plus de temps, pas moins de contrôles : RYFLOW_LENTEUR=4 multiplie chaque borne.
+fois=${RYFLOW_LENTEUR:-1}
+simulateur() { borne $((60 * fois)) xcrun simctl "$@"; }
 id=app.ryflow.appareil
 telephone=$(simulateur list devices available -j | python3 -c 'import json,sys
 for r, l in sorted(json.load(sys.stdin)["devices"].items(), reverse=True):
@@ -12,7 +14,7 @@ for r, l in sorted(json.load(sys.stdin)["devices"].items(), reverse=True):
         if "iOS" in r and d["name"].startswith("iPhone"): print(d["udid"]); raise SystemExit')
 simulateur boot "$telephone" || true
 echo "Démarrage du simulateur"
-borne 360 xcrun simctl bootstatus "$telephone" -b | tail -1
+borne $((360 * fois)) xcrun simctl bootstatus "$telephone" -b | tail -1
 simulateur install "$telephone" "$1"
 echo "Application installée"
 simulateur location "$telephone" set 48.8566,2.3522
@@ -22,9 +24,9 @@ sortie=$(mktemp)
 essai() {
   simulateur terminate "$telephone" $id > /dev/null 2>&1 || true
   : > "$sortie"
-  perl -e 'alarm shift; exec @ARGV or die' 60 xcrun simctl launch --console-pty "$telephone" $id -ryflowEssai "$1" > "$sortie" 2>&1 < /dev/null &
+  perl -e 'alarm shift; exec @ARGV or die' $((60 * fois)) xcrun simctl launch --console-pty "$telephone" $id -ryflowEssai "$1" > "$sortie" 2>&1 < /dev/null &
   local lance=$!
-  for _ in $(seq 1 58); do
+  for _ in $(seq 1 $((60 * fois - 2))); do
     if grep -aq "RYFLOW ESSAI" "$sortie" || ! kill -0 $lance 2> /dev/null; then break; fi
     sleep 1
   done
@@ -36,7 +38,8 @@ echecs=0
 verifier() { # nom, motif attendu, vu
   if [[ "$3" =~ $2 ]]; then echo "✓ $1"; else echo "✗ $1 : attendu $2, vu ${3:-rien}"; echecs=$((echecs + 1)); fi
 }
-debut='const dort = (n) => new Promise((f) => setTimeout(f, n)); const voir = async (s) => { for (let i = 0; i < 100; i++) { const e = document.querySelector(s); if (e) return e.innerText; await dort(200); } return "rien pour " + s; }; await voir("[data-live]"); await dort(1500);'
+debut='const dort = (n) => new Promise((f) => setTimeout(f, n)); const voir = async (s) => { for (let i = 0; i < 100 * FOIS; i++) { const e = document.querySelector(s); if (e) return e.innerText; await dort(200); } return "rien pour " + s; }; await voir("[data-live]"); await dort(1500);'
+debut=${debut//FOIS/$fois}
 
 vu=$(essai "$debut return [isSecureContext, innerWidth === document.documentElement.scrollWidth, ...[...document.querySelectorAll('.r-badge')].map((e) => e.innerText)].join('|')")
 echo "$vu"
@@ -72,7 +75,7 @@ if [ -n "${3:-}" ]; then
   python3 -m http.server 8099 --bind 127.0.0.1 --directory "$3/serveur" > "$2/miseajour.txt" 2>&1 &
   serveur=$!
   version="$debut await dort(ATTENTE); return document.querySelector('#info').innerText"
-  recevoir() { rm -rf "$2/serveur/"*; cp -r "$2/$1/." "$2/serveur/"; essai "${version/ATTENTE/8000}" > /dev/null; }
+  recevoir() { rm -rf "$2/serveur/"*; cp -r "$2/$1/." "$2/serveur/"; essai "${version/ATTENTE/$((8000 * fois))}" > /dev/null; }
   recevoir fausse "$3"
   vu=$(essai "${version/ATTENTE/500}")
   verifier "une version signée par un autre est refusée" '· 0[.]1[.]0' "$vu"
@@ -80,7 +83,7 @@ if [ -n "${3:-}" ]; then
   vu=$(essai "${version/ATTENTE/500}")
   verifier "une version de l'auteur se montre à l'ouverture suivante" '· 0[.]2[.]0' "$vu"
   recevoir cassee "$3"
-  essai "await new Promise((f) => setTimeout(f, 26000)); return 'attendu'" > /dev/null
+  essai "await new Promise((f) => setTimeout(f, $((26000 * fois)))); return 'attendu'" > /dev/null
   vu=$(essai "${version/ATTENTE/500}")
   verifier "une version qui ne démarre pas rend sa place à la précédente" '· 0[.]2[.]0' "$vu"
   kill $serveur 2> /dev/null || true
