@@ -83,7 +83,7 @@ fn command(words: &[&str]) -> Result<()> {
         {
             let project = open()?;
             let chosen = options.chunks(2).rev().find(|o| o[0] == "--profile").map(|o| Profile::named(o[1])).transpose()?;
-            println!("✓ {}", web::build(&project, chosen.unwrap_or(project.manifest.build.profile))?.display());
+            println!("✓ {}", web::build(&project, chosen.unwrap_or(project.manifest.build.profile), false)?.display());
             if server::exists(&project) {
                 server::build(&project, false)?;
                 println!("✓ {0} : l'application et son serveur ; `facile serve {0}` les lance", server::FOLDER);
@@ -178,7 +178,7 @@ fn test() -> Result<()> {
 /// Construit et vérifie le serveur du projet, s'il en a un.
 fn check_server(project: &Project) -> Result<()> {
     if server::exists(project) {
-        web::build(project, project.manifest.build.profile)?;
+        web::build(project, project.manifest.build.profile, false)?;
         server::build(project, false)?;
     }
     Ok(())

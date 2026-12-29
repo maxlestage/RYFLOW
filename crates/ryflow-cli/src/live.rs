@@ -9,6 +9,7 @@ use std::hash::{Hash, Hasher};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::process::{Child, Stdio};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 /// Le dossier de ce qui rend la page vivante, dans la version Web.
@@ -188,6 +189,16 @@ end
 component = {name: \"app\" init update view}
 ";
 
+/// Pendant `ryflow dev`, l'état passe à l'application refaite : ses champs que le JSON rend
+/// tels quels, sauf l'écran, qui suit l'adresse. Un champ devenu d'une autre sorte repart de `init`.
+const HOT: [(&str, &str); 2] = [
+    (
+        "    ..effets\n",
+        "    ..(if etat == monde.etat then [] else [save(\"ryflow:dev\" from_entries(entries(etat) |> filter(fn([nom valeur]) = nom != \"screen\" and parse_json(to_json(valeur)) == Ok(valeur))) {storage: :session})])\n",
+    ),
+    ("    ..(if _ecrans then [location(", "    load(\"ryflow:dev\" fn(garde) = [:garde garde] {storage: :session})\n"),
+];
+
 /// Ce qu'il faut écrire dans la page pour qu'elle vive.
 pub struct Files {
     /// L'adresse du programme.
@@ -198,8 +209,6 @@ pub struct Files {
     pub engine: String,
     /// L'adresse de ce qui courbe le fond sous le verre, s'il y en a.
     pub glass: Option<String>,
-    /// L'application a-t-elle plusieurs écrans ?
-    pub screens: bool,
 }
 
 /// Où le script de FACILE envoie toutes ses requêtes, et ce que RYFLOW y ajoute.
@@ -212,10 +221,20 @@ const DEVICE: &str = include_str!("appareil.js");
 const GLASS: &str = include_str!("verre.js");
 const BENDING: [&str; 4] = ["\"liquid\"", "\"ultra\"", "\"vibrant\"", "refraction:"];
 
+/// Ce que l'état de l'application décide elle-même : son écran, ses couleurs, sa couleur principale, son verre.
+#[derive(Debug, Clone, Copy)]
+pub struct State {
+    pub screens: bool,
+    pub themes: bool,
+    pub accents: bool,
+    pub glasses: bool,
+    /// `ryflow dev` la remplace-t-il pendant qu'on s'en sert ?
+    pub dev: bool,
+}
+
 /// Écrit ce qui rend la page vivante, et ce que la page doit en
 /// savoir ; rien pour une application qui ne réagit pas.
-/// `themes` : l'état de l'application choisit-il ses couleurs ? `accents` : et sa couleur principale ? `glasses` : et son verre ?
-pub fn build(project: &Project, themes: bool, accents: bool, glasses: bool, profile: Profile) -> Result<Option<Files>> {
+pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option<Files>> {
     let folder = project.root().join(web::FOLDER).join(FOLDER);
     if !ryflow_rythme::is_live(project)? {
         if folder.exists() {
@@ -223,7 +242,7 @@ pub fn build(project: &Project, themes: bool, accents: bool, glasses: bool, prof
         }
         return Ok(None);
     }
-    let screens = ryflow_rythme::has_screens(project)?;
+    let State { screens, themes, accents, glasses, dev } = state;
     let (key, keep) = if ryflow_rythme::keeps(project)? {
         // L'identifiant ne contient que des lettres, des chiffres et des points.
         (format!("\"{}\"", project.manifest.app.id), "_app.keep(etat)")
@@ -251,6 +270,7 @@ pub fn build(project: &Project, themes: bool, accents: bool, glasses: bool, prof
         "# Écrit par RYFLOW : l'application en un seul fichier.\n\n{}_rendu = do\n{}{{ecran: ecran lire: lire ecrire: ecrire sure: sure fenetre: fenetre}}\nend\n\n_cle = {key}\n_retient = {kept}\n_ecrans = {screens}\n_themes = {themes}\n_accents = {accents}\n_verres = {glasses}\n_fenetres = {dialogs}\n_journal = {log}\n_serveurs = [{servers}]\n_biblios = [{libraries}]\nfn _garder(etat) = {keep}\nfn _arriver(etat) = {enter}\n{COMPONENT}",
         bundle, render
     );
+    let program = if dev { HOT.iter().fold(program, |p, (at, more)| p.replacen(at, &format!("{more}{at}"), 1)) } else { program };
     let program = if profile.is_release() { ryflow_rythme::without_comments(&program) } else { program };
     project.write("build/live/app.ry", HOST)?;
     project.write("build/live/client/app.ry", &program)?;
@@ -259,10 +279,10 @@ pub fn build(project: &Project, themes: bool, accents: bool, glasses: bool, prof
         return Err(Error::Program(format!("{}{}", checked.stdout, checked.stderr).trim().to_string()));
     }
     let (script, wasm) = runtime(project)?;
-    let engine = address("facile.wasm", &wasm);
+    let engine = address("facile.wasm", wasm);
     let beside = format!("new URL(\"{}\", import.meta.url)", engine.trim_start_matches(FOLDER).trim_start_matches('/'));
     // L'application marche dans n'importe quel dossier : le script cherche son moteur à côté de lui.
-    let mut script = String::from_utf8_lossy(&script).replace("\"/_facile/facile.wasm\"", &beside);
+    let mut script = String::from_utf8_lossy(script).replace("\"/_facile/facile.wasm\"", &beside);
     let shares = ["share", "copy", "photo"].iter().any(|m| program.contains(&format!("method: \"{m}\"")));
     if shares {
         script = script
@@ -274,7 +294,7 @@ pub fn build(project: &Project, themes: bool, accents: bool, glasses: bool, prof
     }
     script.push_str(TOUCH);
     fs::create_dir_all(&folder).map_err(|e| Error::io(&folder, e))?;
-    for (name, bytes) in [("app.ry", program.as_bytes()), ("facile.js", script.as_bytes()), ("facile.wasm", &wasm)] {
+    for (name, bytes) in [("app.ry", program.as_bytes()), ("facile.js", script.as_bytes()), ("facile.wasm", wasm)] {
         let path = folder.join(name);
         fs::write(&path, bytes).map_err(|e| Error::io(&path, e))?;
     }
@@ -290,7 +310,7 @@ pub fn build(project: &Project, themes: bool, accents: bool, glasses: bool, prof
     }
     let glass = bends.then(|| address("verre.js", GLASS.as_bytes()));
     let (program, script) = (address("app.ry", program.as_bytes()), address("facile.js", script.as_bytes()));
-    Ok(Some(Files { program, script, engine, glass, screens }))
+    Ok(Some(Files { program, script, engine, glass }))
 }
 
 /// Une adresse qui change avec le contenu : le navigateur ne garde jamais un ancien fichier.
@@ -318,7 +338,17 @@ impl Drop for Server {
 }
 
 /// `facile.js` et `facile.wasm`, demandés à FACILE : ce sont toujours ceux de la version installée.
-fn runtime(project: &Project) -> Result<(Vec<u8>, Vec<u8>)> {
+/// Une seule fois : `ryflow dev` refait l'application à chaque changement, pas le moteur.
+fn runtime(project: &Project) -> Result<&'static (Vec<u8>, Vec<u8>)> {
+    static RUNTIME: OnceLock<(Vec<u8>, Vec<u8>)> = OnceLock::new();
+    if let Some(known) = RUNTIME.get() {
+        return Ok(known);
+    }
+    let read = fetch(project)?;
+    Ok(RUNTIME.get_or_init(|| read))
+}
+
+fn fetch(project: &Project) -> Result<(Vec<u8>, Vec<u8>)> {
     let broken = |e: std::io::Error| Error::tool(FACILE.name, e.to_string());
     let port = TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).map_err(broken)?.port();
     let mut command = FACILE.command();

@@ -240,7 +240,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 
 ## Le contrat avec FACILE
 
-`ryflow dev` écrit une application FACILE dans `build/server/`, qui sert la version Web. La page se recharge seule quand un fichier change. FACILE et `ryflow` s'arrêtent ensemble.
+`ryflow dev` écrit une application FACILE dans `build/server/`, qui sert la version Web. Quand un fichier change, l'application refaite prend la place de l'ancienne sans recharger la page : l'écran, le défilement et l'état restent. Un champ de l'état devenu d'une autre sorte, ou que le JSON ne rend pas tel quel, repart de `init` ; une demande en cours est oubliée. Recharger la page à la main repart de zéro, sauf ce que `keep` garde. Le serveur ne redémarre que si son code, `project.ryflow` ou un paquet change. FACILE et `ryflow` s'arrêtent ensemble.
 
 ## Les composants
 

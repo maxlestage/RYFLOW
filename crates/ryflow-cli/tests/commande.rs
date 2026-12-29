@@ -87,6 +87,9 @@ fn les_erreurs_disent_ou_et_quoi() -> Outcome {
 #[test]
 fn dev_sert_puis_refait_la_page() -> Outcome {
     let project = project("dev")?;
+    let live = |mot: &str| {
+        format!("use ryflow/ui\nfn init() = 0\nfn act(etat _action _valeur) = etat + 1\nfn view(_etat) = ui.heading(\"{mot}\")\n")
+    };
     let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
     let mut command = Command::new(env!("CARGO_BIN_EXE_ryflow"));
     command.args(["dev", "--port", &port.to_string()]).current_dir(&project).stdout(Stdio::null()).stderr(Stdio::null());
@@ -94,11 +97,27 @@ fn dev_sert_puis_refait_la_page() -> Outcome {
     let first = wait_for(port, "<h1 tabindex=\"-1\">Bonjour</h1>");
     write_view(&project, "ui.heading(\"Changé\")")?;
     let second = wait_for(port, "<h1 tabindex=\"-1\">Changé</h1>");
+    // Le programme qui redessine la page doit être le nouveau, lui aussi, et passer son état au suivant.
+    let program = || {
+        let page = ask(port).unwrap_or_default();
+        let address = page.split_once("data-src=\"").and_then(|(_, rest)| rest.split_once('"')).map_or("", |(a, _)| a);
+        send(port, &format!("GET /{address} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")).unwrap_or_default()
+    };
+    let mut fresh = Vec::new();
+    for mot in ["Un", "Deux"] {
+        fs::write(project.join("src/app.ry"), live(mot))?;
+        fresh.push(wait_for(port, &format!("<h1 tabindex=\"-1\">{mot}</h1>")) && program().contains(&format!("\"{mot}\"")));
+    }
+    let hands_over = program().matches("ryflow:dev").count() == 2;
     Command::new("kill").arg(dev.id().to_string()).status()?;
     let ended = dev.wait()?;
     assert!(first, "la première page");
     assert!(second, "la page refaite");
+    assert_eq!(fresh, [true, true], "le programme refait");
+    assert!(hands_over, "l'état passe à l'application refaite");
     assert!(ended.success() && TcpStream::connect(("127.0.0.1", port)).is_err(), "tout est arrêté");
+    let (ok, said) = ryflow(&project, &["build"])?;
+    assert!(ok && !fs::read_to_string(project.join("build/web/_ryflow/app.ry"))?.contains("ryflow:dev"), "{said}");
     Ok(())
 }
 

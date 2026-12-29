@@ -8,10 +8,10 @@
 //! Une application qui réagit définit aussi `init()`, son premier état, et
 //! `act(etat action valeur)`, l'état qui suit une action ; `view` reçoit
 //! alors l'état. `keep(etat)`, au choix, donne les champs de l'état à garder
-//! sur l'appareil. Un champ `screen` donne plusieurs écrans ([`has_screens`]),
-//! un champ `theme` choisit les couleurs ([`own_theme`]),
-//! un champ `accent` la couleur principale ([`own_accent`]),
-//! et un champ `glass` le verre ([`own_glass`]).
+//! sur l'appareil. Un champ `screen` donne plusieurs écrans ([`Opening::screens`]),
+//! un champ `theme` choisit les couleurs ([`Opening::theme`]),
+//! un champ `accent` la couleur principale ([`Opening::accent`]),
+//! et un champ `glass` le verre ([`Opening::glass`]).
 //! `init` et `act` peuvent rendre, avec l'état, des demandes à un serveur. Rien ne change sur place : on peut tout tester sans écran.
 
 mod bundle;
@@ -191,79 +191,95 @@ pub fn interface(project: &Project) -> Result<Document> {
     read(&json, "")
 }
 
-/// L'application a-t-elle plusieurs écrans ? Oui si son état a un champ
-/// `screen` : l'adresse de l'écran, comme `["tache" "3"]`, et `[]` au départ.
-/// Changer ce champ change d'écran, et l'adresse de la page le suit.
-pub fn has_screens(project: &Project) -> Result<bool> {
+/// Ce que la page doit savoir de l'application avant qu'elle démarre.
+#[derive(Debug)]
+pub struct Opening {
+    /// Son premier écran.
+    pub document: Document,
+    /// A-t-elle plusieurs écrans ? Oui si son état a un champ `screen` : l'adresse
+    /// de l'écran, comme `["tache" "3"]`, et `[]` au départ. Changer ce champ change
+    /// d'écran, et l'adresse de la page le suit.
+    pub screens: bool,
+    /// Le thème de départ qu'elle choisit elle-même : le champ `theme` de son état,
+    /// qui vaut "system", "light", "dark" ou "contrast".
+    pub theme: Option<String>,
+    /// La couleur de départ qu'elle choisit elle-même, si le projet en propose dans
+    /// `[theme.accents]` : le champ `accent` de son état, un de leurs noms, ou "".
+    pub accent: Option<String>,
+    /// Le verre, si elle en décide elle-même : le champ `glass` de son état.
+    pub glass: Option<bool>,
+}
+
+/// Exécute le code du projet, une seule fois, et lit son premier écran et son état de départ.
+pub fn opening(project: &Project) -> Result<Opening> {
+    if !is_live(project)? {
+        return Ok(Opening { document: interface(project)?, screens: false, theme: None, accent: None, glass: None });
+    }
+    let asked = ["app.view(_init)".to_string(), field("screen"), field("theme"), field("accent"), field("glass")];
+    let answers = evaluate(project, &asked)?;
+    let [view, screen, theme, accent, glass] = answers.as_slice() else {
+        return Err(Error::tool(RYTHME.name, "aucune interface reçue"));
+    };
+    let accents = &project.manifest.theme.accents;
+    Ok(Opening {
+        document: read(view, "")?,
+        screens: many_screens(screen)?,
+        theme: chosen(
+            theme,
+            |t: &String| ["system", "light", "dark", "contrast"].contains(&t.as_str()),
+            || "`theme`, dans l'état de `init`, choisit les couleurs : \"system\", \"light\", \"dark\" ou \"contrast\"".to_string(),
+        )?,
+        accent: if accents.is_empty() {
+            None
+        } else {
+            chosen(
+                accent,
+                |a: &String| a.is_empty() || accents.contains_key(a),
+                || {
+                    format!(
+                        "`accent`, dans l'état de `init`, est un nom de [theme.accents] ({}), ou \"\" pour la couleur du projet",
+                        accents.keys().cloned().collect::<Vec<_>>().join(", ")
+                    )
+                },
+            )?
+        },
+        glass: chosen(
+            glass,
+            |_: &bool| true,
+            || "`glass`, dans l'état de `init`, vaut true, ou false pour se passer du verre".to_string(),
+        )?,
+    })
+}
+
+/// Un champ de l'état de départ, seul dans une liste ; `()` s'il n'y est pas.
+fn field(name: &str) -> String {
+    format!("match _init\n  {{{name}}} -> [{name}]\n  _ -> ()\nend")
+}
+
+/// La réponse à [`field`], si la valeur convient.
+fn chosen<T: serde::de::DeserializeOwned>(json: &str, fits: impl Fn(&T) -> bool, wrong: impl Fn() -> String) -> Result<Option<T>> {
+    if json == "null" {
+        return Ok(None);
+    }
+    match serde_json::from_str::<[T; 1]>(json) {
+        Ok([value]) if fits(&value) => Ok(Some(value)),
+        _ => Err(Error::Program(format!("{APP_PATH} : {}", wrong()))),
+    }
+}
+
+fn many_screens(json: &str) -> Result<bool> {
+    match json {
+        "[[]]" => Ok(true),
+        "null" => Ok(false),
+        _ => Err(Error::Program(format!("{APP_PATH} : `screen`, dans l'état de `init`, est l'adresse du premier écran : elle vaut `[]`"))),
+    }
+}
+
+fn has_screens(project: &Project) -> Result<bool> {
     if !is_live(project)? {
         return Ok(false);
     }
-    let screen = "match _init\n  {screen} -> [screen]\n  _ -> ()\nend";
-    match evaluate(project, &[screen.to_string()])?.first().map(String::as_str) {
-        Some("[[]]") => Ok(true),
-        Some("null") | None => Ok(false),
-        Some(_) => {
-            Err(Error::Program(format!("{APP_PATH} : `screen`, dans l'état de `init`, est l'adresse du premier écran : elle vaut `[]`")))
-        }
-    }
-}
-
-/// Le thème de départ que l'application choisit elle-même : son état a alors
-/// un champ `theme`, qui vaut "system", "light", "dark" ou "contrast".
-pub fn own_theme(project: &Project) -> Result<Option<String>> {
-    if !is_live(project)? {
-        return Ok(None);
-    }
-    match initial(project, "theme")?.as_deref() {
-        None => Ok(None),
-        Some(json) => match serde_json::from_str::<[String; 1]>(json) {
-            Ok([theme]) if ["system", "light", "dark", "contrast"].contains(&theme.as_str()) => Ok(Some(theme)),
-            _ => Err(Error::Program(format!(
-                "{APP_PATH} : `theme`, dans l'état de `init`, choisit les couleurs : \"system\", \"light\", \"dark\" ou \"contrast\""
-            ))),
-        },
-    }
-}
-
-/// Le verre, si l'application en décide elle-même : le champ `glass` de son état.
-pub fn own_glass(project: &Project) -> Result<Option<bool>> {
-    if !is_live(project)? {
-        return Ok(None);
-    }
-    match initial(project, "glass")?.as_deref() {
-        None => Ok(None),
-        Some(json) => match serde_json::from_str::<[bool; 1]>(json) {
-            Ok([glass]) => Ok(Some(glass)),
-            Err(_) => {
-                Err(Error::Program(format!("{APP_PATH} : `glass`, dans l'état de `init`, vaut true, ou false pour se passer du verre")))
-            }
-        },
-    }
-}
-
-/// Un champ de l'état de départ, seul dans une liste, en JSON ; rien s'il n'y est pas.
-fn initial(project: &Project, field: &str) -> Result<Option<String>> {
-    let asked = format!("match _init\n  {{{field}}} -> [{field}]\n  _ -> ()\nend");
-    Ok(evaluate(project, &[asked])?.into_iter().next().filter(|json| json != "null"))
-}
-
-/// La couleur de départ que l'application choisit elle-même, si le projet en propose
-/// dans `[theme.accents]` : le champ `accent` de son état, un de leurs noms, ou "".
-pub fn own_accent(project: &Project) -> Result<Option<String>> {
-    let accents = &project.manifest.theme.accents;
-    if accents.is_empty() || !is_live(project)? {
-        return Ok(None);
-    }
-    match initial(project, "accent")?.as_deref() {
-        None => Ok(None),
-        Some(json) => match serde_json::from_str::<[String; 1]>(json) {
-            Ok([accent]) if accent.is_empty() || accents.contains_key(&accent) => Ok(Some(accent)),
-            _ => Err(Error::Program(format!(
-                "{APP_PATH} : `accent`, dans l'état de `init`, est un nom de [theme.accents] ({}), ou \"\" pour la couleur du projet",
-                accents.keys().cloned().collect::<Vec<_>>().join(", ")
-            ))),
-        },
-    }
+    many_screens(evaluate(project, &[field("screen")])?.first().map_or("null", String::as_str))
 }
 
 /// Ce qu'une visite de l'application a vu.

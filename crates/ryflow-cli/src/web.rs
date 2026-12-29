@@ -8,11 +8,11 @@ use std::path::{Path, PathBuf};
 pub const FOLDER: &str = "build/web";
 
 /// Écrit l'application Web et donne le chemin de sa page.
-pub fn build(project: &Project, profile: Profile) -> Result<PathBuf> {
+pub fn build(project: &Project, profile: Profile, dev: bool) -> Result<PathBuf> {
     if !project.manifest.targets.web {
         return Err(Error::Invalid("project.ryflow ne vise pas le Web : mettez web = true sous [targets]".to_string()));
     }
-    let document = ryflow_rythme::interface(project)?;
+    let ryflow_rythme::Opening { document, screens, theme: own, accent, glass } = ryflow_rythme::opening(project)?;
     let app = &project.manifest.app;
     let theme = match app.theme {
         Theme::System => None,
@@ -20,17 +20,15 @@ pub fn build(project: &Project, profile: Profile) -> Result<PathBuf> {
         Theme::Dark => Some("dark"),
     };
     // Le choix de l'application, s'il y en a un, passe avant celui du projet.
-    let own = ryflow_rythme::own_theme(project)?;
     let theme = if own.is_some() { None } else { theme };
     let mode = own.as_deref().filter(|m| *m != "system");
-    let accent = ryflow_rythme::own_accent(project)?;
-    let glass = ryflow_rythme::own_glass(project)?;
-    let files = live::build(project, own.is_some(), accent.is_some(), glass.is_some(), profile)?;
+    let live = live::State { screens, themes: own.is_some(), accents: accent.is_some(), glasses: glass.is_some(), dev };
+    let files = live::build(project, live, profile)?;
     let accent = accent.as_deref().filter(|a| !a.is_empty());
     let live = files.as_ref().map(|f| Live {
         program: &f.program,
         script: &f.script,
-        screens: f.screens,
+        screens,
         engine: profile.is_offline().then_some(f.engine.as_str()),
         glass: f.glass.as_deref(),
     });

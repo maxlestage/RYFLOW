@@ -12,11 +12,12 @@ use std::time::{Duration, SystemTime};
 /// Sert l'application par FACILE, et la refait à chaque changement.
 pub fn serve(project: &Project, port: u16) -> Result<()> {
     crate::needs(FACILE)?;
-    make(project)?;
     // Ctrl-C, ou la fin demandée par le système, arrête aussi FACILE.
     let stop = Arc::new(AtomicBool::new(false));
     let asked = Arc::clone(&stop);
     ctrlc::set_handler(move || asked.store(true, Ordering::SeqCst)).map_err(|e| Error::Invalid(e.to_string()))?;
+    // Après : arrêté pendant qu'il fait l'application, RYFLOW ne laisse rien derrière lui.
+    make(project)?;
     let mut child = start(project, port)?;
     println!("{} : http://localhost:{port}   (Ctrl-C pour arrêter)", project.manifest.app.name);
     let mut before = snapshot(project);
@@ -24,15 +25,16 @@ pub fn serve(project: &Project, port: u16) -> Result<()> {
         if let Ok(Some(status)) = child.0.try_wait() {
             return Err(Error::tool(FACILE.name, format!("le serveur s'est arrêté ({status})")));
         }
-        thread::sleep(Duration::from_millis(250));
+        thread::sleep(Duration::from_millis(50));
         let now = snapshot(project);
         if now != before {
+            // L'écran et les ressources sont relus à chaque visite ; le reste l'est au départ du serveur.
+            let restart = server_part(project, &now) != server_part(project, &before);
             before = now;
             // Relu en entier : project.ryflow a pu changer lui aussi.
             let made = Project::open(project.root()).and_then(|p| {
                 make(&p)?;
-                if server::exists(&p) {
-                    // Son code est lu au départ : il faut repartir.
+                if restart {
                     child.stop();
                     child = start(&p, port)?;
                 }
@@ -49,14 +51,22 @@ pub fn serve(project: &Project, port: u16) -> Result<()> {
 
 fn make(project: &Project) -> Result<()> {
     ryflow_rythme::sync(project)?;
-    web::build(project, Profile::Development)?;
+    web::build(project, Profile::Development, true)?;
     server::build(project, true)
 }
 
 fn start(project: &Project, port: u16) -> Result<Server> {
     let mut command = FACILE.command();
     command.args(["serve", server::FOLDER]).current_dir(project.root()).env("PORT", port.to_string());
+    // Ailleurs, FACILE lit les fichiers une seule fois : la page reprendrait l'ancien programme.
+    command.env("FACILE_ENV", "development");
     Ok(Server(FACILE.spawn(&mut command)?))
+}
+
+/// Ce dont dépend le serveur : ni `src` ni `assets`.
+fn server_part<'a>(project: &Project, files: &'a BTreeMap<PathBuf, SystemTime>) -> BTreeMap<&'a PathBuf, &'a SystemTime> {
+    let page = ["src", "assets"].map(|part| project.root().join(part));
+    files.iter().filter(|(path, _)| !page.iter().any(|p| path.starts_with(p))).collect()
 }
 
 /// Les fichiers du projet et leur date.

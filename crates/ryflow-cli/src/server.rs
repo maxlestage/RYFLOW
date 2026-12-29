@@ -15,16 +15,8 @@ pub const SOURCE: &str = "server";
 /// Le fichier qui définit `routes(serveur)`.
 const API: &str = "server/api.ry";
 
-/// Pendant `ryflow dev`, la page demande si l'application a été refaite.
-const RELOAD: &str = "let avant = null;
-setInterval(async () => {
-  try {
-    const maintenant = await (await fetch(\"/_ryflow_dev\", {cache: \"no-store\"})).text();
-    if (avant !== null && maintenant !== avant) location.reload();
-    avant = maintenant;
-  } catch (_) {}
-}, 700);
-";
+/// Pendant `ryflow dev`, la page demande si l'application a été refaite, et change d'elle-même.
+const RELOAD: &str = include_str!("dev.js");
 
 /// Le projet a-t-il un serveur ?
 pub fn exists(project: &Project) -> bool {
@@ -60,7 +52,7 @@ pub fn build(project: &Project, dev: bool) -> Result<()> {
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
         project.write(format!("{FOLDER}/version"), &stamp.to_string())?;
         (
-            " |> replace(\"</head>\" \"<script src=\\\"_ryflow/dev.js?v=1\\\" defer></script></head>\")",
+            " |> replace(\"</head>\" \"<script src=\\\"_ryflow/dev.js?v=1\\\"></script></head>\")",
             "\n  |> on_get(\"/_ryflow_dev\" fn(req) = unwrap(read_file(\"version\")) |> with_header(\"cache-control\" \"no-store\"))",
         )
     } else {
