@@ -5,7 +5,13 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
 const ID = "app.ryflow.appareil", ou = process.argv[2] ?? ".";
-const adb = (...mots) => execFileSync("adb", mots, { encoding: "utf8" });
+// Rien n'attend sans fin : une commande a 40 secondes, une étape 90, et tout l'essai 10 minutes.
+const adb = (...mots) => execFileSync("adb", mots, { encoding: "utf8", timeout: 40000, maxBuffer: 1 << 26 });
+const borne = (nom, promesse, ms = 90000) => {
+  let minuterie;
+  return Promise.race([promesse, new Promise((_, non) => (minuterie = setTimeout(() => non(new Error(`${nom} : rien après ${ms / 1000} s`)), ms)))]).finally(() => clearTimeout(minuterie));
+};
+setTimeout(() => (console.log("✗ l'essai est bloqué"), process.exit(1)), 600000).unref();
 const attendre = (ms) => new Promise((f) => setTimeout(f, ms));
 const erreurs = [];
 const dit = (nom, ok, vu) => {
@@ -17,13 +23,13 @@ const dit = (nom, ok, vu) => {
 let appareil;
 const ouvrir = async () => {
   adb("shell", "am", "force-stop", ID);
-  adb("shell", "am", "start", "-W", "-n", `${ID}/app.ryflow.hote.Application`);
+  adb("shell", "am", "start", "-n", `${ID}/app.ryflow.hote.Application`);
   for (let i = 0; ; i++) {
     try {
-      await appareil?.close();
+      await borne("fermer", appareil?.close(), 10000).catch(() => {});
       [appareil] = await android.devices();
       appareil.setDefaultTimeout(20000);
-      const page = await (await appareil.webView({ pkg: ID })).page();
+      const page = await borne("la page", appareil.webView({ pkg: ID }).then((vue) => vue.page()));
       page.setDefaultTimeout(20000);
       await page.waitForSelector("[data-live]");
       await attendre(1500);
@@ -40,7 +46,7 @@ let page = await ouvrir();
 const badges = () => page.locator(".r-badge").allInnerTexts();
 let vu = await badges();
 dit("les permissions sont à demander", vu.filter((t) => t === "À demander").length === 3, vu);
-writeFileSync(`${ou}/android-1.png`, await appareil.screenshot());
+writeFileSync(`${ou}/android-1.png`, await borne("photographier", appareil.screenshot()));
 
 for (const nom of ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS", "RECORD_AUDIO"]) adb("shell", "pm", "grant", ID, `android.permission.${nom}`);
 adb("shell", "settings", "put", "secure", "location_mode", "3");
@@ -67,7 +73,7 @@ vu = adb("shell", "dumpsys", "alarm");
 dit("le rappel est prévu", vu.includes(ID), "absent");
 
 // Un lien ouvre son écran, et le geste Retour revient.
-adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", `${ID}:/rappel`);
+adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `${ID}:/rappel`);
 await attendre(1500);
 vu = await page.innerText("main");
 dit("un lien ouvre son écran", vu.includes("Vous venez de la notification."), vu);
@@ -79,18 +85,17 @@ dit("Retour revient à l'écran d'avant", vu.includes("Vibrer"), vu.slice(0, 200
 // Partir et revenir.
 await page.click("#attendre");
 adb("shell", "input", "keyevent", "KEYCODE_HOME");
-await attendre(1500);
-adb("shell", "am", "start", "-W", "-n", `${ID}/app.ryflow.hote.Application`);
+await attendre(2500);
+adb("shell", "am", "start", "-n", `${ID}/app.ryflow.hote.Application`);
 await page.waitForSelector("#dit_resumed");
 dit("revenir", true);
-vu = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+vu = await borne("mesurer", page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
 dit("rien ne dépasse", vu[0] === vu[1], vu);
-writeFileSync(`${ou}/android-2.png`, await appareil.screenshot());
+writeFileSync(`${ou}/android-2.png`, await borne("photographier", appareil.screenshot()));
 await page.click("#partager");
 await attendre(2500);
-writeFileSync(`${ou}/android-3.png`, await appareil.screenshot());
+writeFileSync(`${ou}/android-3.png`, await borne("photographier", appareil.screenshot()));
 vu = adb("shell", "dumpsys", "activity", "activities");
 dit("le menu Partager s'ouvre", /ChooserActivity|ResolverActivity|intentresolver/.test(vu), "fermé");
-await appareil.close();
 console.log(erreurs.length ? `${erreurs.length} échec(s)` : "Android : tout marche");
 process.exit(erreurs.length ? 1 : 0);
