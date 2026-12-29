@@ -75,6 +75,7 @@ jobs:
           cd essais
           node navigateurs.mjs
           node studio.mjs ../target/release/ryflow
+          node gestes.mjs ../target/release/ryflow
 
       - name: La vitesse
         run: |

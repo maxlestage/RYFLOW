@@ -19,6 +19,7 @@ jobs:
         include:
           - { nom: telle-quelle, css: "" }
           - { nom: encore, css: "" }
+          - { nom: sans-toile, css: "contraste" }
     name: ${{ matrix.nom }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -98,7 +99,8 @@ jobs:
           const page = await (await tel.webView({ pkg: ID })).page();
           page.setDefaultTimeout(15000);
           await page.waitForSelector("[data-live]");
-          if (process.argv[2]) await page.addStyleTag({ content: process.argv[2] });
+          if (process.argv[2] === "contraste") await page.emulateMedia({ contrast: "more" });
+          else if (process.argv[2]) await page.addStyleTag({ content: process.argv[2] });
           console.log("verres, flou, toile, allègement :", await page.evaluate(() => { const c = document.querySelector("body > div[aria-hidden] > canvas"), v = document.querySelector(".r-glass"); return [document.querySelectorAll(".r-glass").length, getComputedStyle(v).backdropFilter, c && !c.parentElement.hidden && getComputedStyle(c).display, document.documentElement.dataset.allege || 0].join(" | "); }));
           let n = 0;
           try {

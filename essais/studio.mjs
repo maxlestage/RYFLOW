@@ -53,6 +53,7 @@ try {
   await titre("Bonjour").waitFor();
   dit("annuler rend le fichier d'avant", lire() === depart, lire());
 
+  await page.locator("[data-genre=slider]").scrollIntoViewIfNeeded();
   const slider = await page.locator("[data-genre=slider]").boundingBox(), cible = await titre("Bonjour").boundingBox();
   await page.mouse.move(slider.x + 20, slider.y + 12);
   await page.mouse.down();

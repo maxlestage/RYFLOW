@@ -1,5 +1,6 @@
 package app.ryflow.hote;
 
+import android.annotation.SuppressLint;
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -82,6 +83,8 @@ public final class Rappel extends BroadcastReceiver {
         }
     }
 
+    // Une application qui n'a pas demandé cette permission ne vient jamais ici : le pont refuse avant.
+    @SuppressLint("NotificationPermission")
     private static void montrer(Context ici, JSONObject quoi) {
         NotificationManager tableau = ici.getSystemService(NotificationManager.class);
         tableau.createNotificationChannel(new NotificationChannel(CANAL, ici.getString(R.string.nom), NotificationManager.IMPORTANCE_DEFAULT));

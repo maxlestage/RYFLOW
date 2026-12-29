@@ -16,6 +16,7 @@
 | `cargo test --workspace` | les crates, la commande, et le rendu Rust comparé au rendu RYTHME |
 | `facile test site` | le site |
 | `essais/navigateurs.mjs` | chaque exemple dans Chromium, Firefox et WebKit, de 280 à 1280 pixels, avec les règles WCAG 2.2 AA (axe) |
+| `essais/gestes.mjs` | les gestes au doigt : glisser une ligne, tirer pour actualiser, tirer une fenêtre |
 | `essais/studio.mjs` | le Studio : chaque geste, vérifié dans le fichier du projet |
 | `essais/vitesse.mjs` | la vitesse, face aux objectifs |
 | `essais/android.mjs`, `essais/ios.sh` | l'application dans un émulateur et un simulateur |

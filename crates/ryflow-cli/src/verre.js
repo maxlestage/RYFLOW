@@ -154,20 +154,33 @@ void main() {
   function dessiner() {
     // Ce que `toucher.js` a dû retirer à un appareil trop lent.
     const allege = document.documentElement.dataset.allege || 0;
-    const retire = calme.matches || allege > 2 || sobre() || !verres.length;
-    const fond = retire ? null : lireFond();
+    const retire = calme.matches || allege > 2 || sobre();
+    // Un écran sans carte vide la toile sans la cacher : la cacher rendrait sa mémoire à la carte
+    // graphique, pour la redemander à l'écran suivant.
+    const vide = !verres.length;
+    if (vide && !retire && !cadre.hidden && document.documentElement.dataset.toile === "ronds") {
+      if (avant !== "vide") {
+        gl.scissor(0, 0, toile.width, toile.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+      return void (avant = "vide");
+    }
+    const fond = retire || vide ? null : lireFond();
     cadre.hidden = !fond;
     // Les styles savent alors qu'ils n'ont plus à flouter. Sur un fond uni, il n'y a rien à flouter non plus.
-    const etat = fond ? "ronds" : retire ? "" : "uni";
+    const etat = fond ? "ronds" : retire || vide ? "" : "uni";
     if ((document.documentElement.dataset.toile || "") !== etat) {
       if (etat) document.documentElement.dataset.toile = etat;
       else delete document.documentElement.dataset.toile;
     }
     if (!fond) return void (avant = "");
     const corps = document.body.getBoundingClientRect(), large = document.documentElement.clientWidth;
-    const hauteur = Math.min(Math.ceil(fond.hauteur) + 2 * MARGE, Math.ceil(corps.height));
+    // Toujours la même taille, même sur un écran court : en changer ferait réserver et rendre
+    // sa mémoire à la carte graphique à chaque changement d'écran. Ce qui dépasse est coupé.
+    const hauteur = Math.ceil(fond.hauteur) + 2 * MARGE;
     // La toile avance avec la page, et ne change de place que quand l'écran en sort.
-    if (corps.top + haut > 0 || corps.top + haut + hauteur < innerHeight || haut + hauteur > corps.height)
+    if (corps.top + haut > 0 || corps.top + haut + hauteur < innerHeight || haut > Math.max(0, corps.height - hauteur))
       haut = Math.max(0, Math.min(Math.round(-corps.top - MARGE), Math.floor(corps.height - hauteur)));
     const y0 = corps.top + haut, x0 = corps.left;
     const boites = [];
