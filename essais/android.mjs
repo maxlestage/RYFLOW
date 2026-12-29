@@ -84,11 +84,12 @@ dit("Retour revient à l'écran d'avant", vu.includes("Vibrer"), vu.slice(0, 200
 
 // Partir et revenir.
 await page.click("#attendre");
+await attendre(1500);
 adb("shell", "input", "keyevent", "KEYCODE_HOME");
 await attendre(2500);
 adb("shell", "am", "start", "-n", `${ID}/app.ryflow.hote.Application`);
-await page.waitForSelector("#dit_resumed");
-dit("revenir", true);
+const revenu = await page.waitForSelector("#dit_resumed").then(() => true, () => false);
+dit("revenir", revenu, revenu || (await borne("lire", page.evaluate(() => [document.visibilityState, document.querySelector("main").innerText.slice(-300)])).catch(String)));
 vu = await borne("mesurer", page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
 dit("rien ne dépasse", vu[0] === vu[1], vu);
 writeFileSync(`${ou}/android-2.png`, await borne("photographier", appareil.screenshot()));

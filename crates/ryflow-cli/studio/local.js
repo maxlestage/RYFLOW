@@ -4,6 +4,7 @@
 {
   const GARDE = "facile:app.atelier", PRINCIPAL = "src/app.ry", PROJET = "project.ryflow";
   const NEUF = 'use ryflow/ui\n\nfn init() = {touches: 0}\n\nfn act(etat action _valeur) = match action\n  "toucher" -> {..etat touches: etat.touches + 1}\n  _ -> etat\nend\n\nfn view(etat) = ui.column({gap: 16} [\n  ui.heading("Bonjour")\n  ui.glass_card({material: "liquid" padding: 16} [\n    ui.paragraph("Touché {etat.touches} fois")\n    ui.button("Toucher") |> ui.on_press("toucher")\n  ])\n])\n';
+  const traduire = (code) => code.replace(/"([^"\n]*)"/g, (tout, mot) => (Object.hasOwn(window.ryflowDepart || {}, mot) ? JSON.stringify(window.ryflowDepart[mot]) : tout));
   let editeur = null, ici = null, page = null, envoyer = () => {}, version = 1, faute = "";
   const histoires = new Map();
 
@@ -48,7 +49,7 @@
     if (!p) {
       const voulu = Number(new URLSearchParams(location.search).get("id"));
       p = t.projets.find((x) => x.id === voulu) || t.projets[0];
-      if (!p) return creer(page._("Ma première application"), NEUF), projet();
+      if (!p) return creer(page._("Ma première application"), traduire(NEUF)), projet();
       choisir(p.id);
     }
     return p;
@@ -56,6 +57,14 @@
   const changer = (fait) => {
     const t = tout();
     ecrire({ ...t, projets: t.projets.map((x) => (x.id === ici ? { ...x, ...fait } : x)) });
+  };
+  // Seules les lignes ajoutées changent de langue.
+  const neuf = (avant, apres) => {
+    const a = avant.split("\n"), b = apres.split("\n");
+    let debut = 0, fin = 0;
+    while (debut < a.length && a[debut] === b[debut]) debut += 1;
+    while (fin < a.length - debut && a[a.length - 1 - fin] === b[b.length - 1 - fin]) fin += 1;
+    return [...b.slice(0, debut), traduire(b.slice(debut, b.length - fin).join("\n")), ...b.slice(b.length - fin)].join("\n");
   };
   const histoire = () => histoires.get(ici) || histoires.set(ici, { faits: [], defaits: [] }).get(ici);
   const texte = (chemin) => (chemin === PROJET ? projet().projet || "" : projet().code);
@@ -105,9 +114,11 @@
       case "/api/ecrire":
         poser(`Écrire dans ${voulu}`, voulu, corps.texte);
         return fichier(voulu);
-      case "/api/changer":
-        poser(corps.nom, PRINCIPAL, calculer({ quoi: "changer", texte: projet().code, geste: corps.geste }));
+      case "/api/changer": {
+        const avant = projet().code, apres = calculer({ quoi: "changer", texte: avant, geste: corps.geste });
+        poser(corps.nom, PRINCIPAL, corps.geste.do === "insert" ? neuf(avant, apres) : apres);
         return fichier(PRINCIPAL);
+      }
       case "/api/theme":
         poser(`Thème : ${corps.cle}`, PROJET, calculer({ quoi: "theme", projet: projet().projet || "", section: corps.section, cle: corps.cle, valeur: corps.valeur }));
         return demander("/api/projet");
@@ -144,10 +155,10 @@
       return [
         h("h2", {}, "Sur cet appareil"),
         h("ul", { class: "fichiers" }, ...tout().projets.map((x) => h("li", {}, h("button", { "data-ici": x.id === ici, onclick: () => ouvrir(x.id) }, x.nom || "Sans nom")))),
-        h("h3", {}, "Nouvelle"), h("div", { class: "ligne" }, nom, h("button", { onclick: () => ouvrir(creer(nom.value.trim().slice(0, 60) || _("Mon application"), NEUF)) }, "Créer")),
+        h("h3", {}, "Nouvelle"), h("div", { class: "ligne" }, nom, h("button", { onclick: () => ouvrir(creer(nom.value.trim().slice(0, 60) || _("Mon application"), traduire(NEUF))) }, "Créer")),
         h("h3", {}, "Son nom"), h("div", { class: "ligne" }, actuel),
         h("p", { class: "vide" }, "Ce sont les mêmes que dans l'atelier. Elles ne quittent pas cet appareil."),
-        h("div", { class: "ligne" }, h("a", { href: new URL("../atelier/", location.href).pathname }, "Ouvrir l'atelier")),
+        h("div", { class: "ligne" }, h("a", { href: new URL("../atelier/", location.href).pathname }, "Ouvrir l'atelier"), h("a", { href: new URL("../", location.href).pathname }, "Retour au site")),
       ];
     };
     const telecharger = (nom, contenu) => {
