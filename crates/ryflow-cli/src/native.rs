@@ -155,8 +155,9 @@ fn ios(project: &Project, web: &Path, icon: Option<&Path>, profile: Profile) -> 
         command
     };
     if !profile.is_release() {
+        // Une signature de cette machine, sans compte : sans elle, le simulateur refuse le trousseau.
         run(
-            &mut xcode(&["-configuration", "Debug", "-destination", "generic/platform=iOS Simulator", "CODE_SIGNING_ALLOWED=NO", "build"]),
+            &mut xcode(&["-configuration", "Debug", "-destination", "generic/platform=iOS Simulator", "CODE_SIGN_IDENTITY=-", "build"]),
             "xcodebuild",
         )?;
         return present(&out.join("Build/Products/Debug-iphonesimulator/Application.app"), &delivery(project, "-simulateur.app")?);

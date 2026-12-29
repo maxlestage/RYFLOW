@@ -57,7 +57,8 @@ verifier "un secret va au trousseau et en revient" 'paillasson' "$vu"
 vu=$(essai "$debut document.querySelector('#garder').click(); return await voir('#dit_base') + ' ' + document.querySelector('#info').innerText")
 verifier "la base garde cent notes" '100 .*iOS' "$vu"
 vu=$(essai "$debut document.querySelector('#deverrouiller').click(); return await voir('#dit_unlock')")
-verifier "sans code, rien ne se déverrouille" 'ne sait pas' "$vu"
+# Un simulateur sans code le dit, ou attend quelqu'un : jamais il ne laisse passer.
+verifier "sans preuve, rien ne se déverrouille" 'ne sait pas|rien pour #dit_unlock' "$vu"
 vu=$(essai "$debut location.hash = '#/rappel'; await dort(800); const la = document.querySelector('main').innerText.includes('Vous venez de la notification.'); history.back(); await dort(800); return la + ' ' + document.querySelector('main').innerText.includes('Vibrer')")
 verifier "un écran, puis le retour" 'true true' "$vu"
 
