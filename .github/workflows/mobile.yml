@@ -101,18 +101,34 @@ jobs:
           (yes || true) | sdkmanager --install emulator "$image" > /dev/null
           echo no | avdmanager create avd --force --name essai --package "$image" --device pixel_7
           emulator -list-avds
-          emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -partition-size 4096 > emulateur.log 2>&1 &
-          for i in $(seq 1 120); do
-            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
-            kill -0 $! 2>/dev/null || { cat emulateur.log; exit 1; }
-            [ "$i" = 120 ] && { tail -60 emulateur.log; exit 1; }
-            sleep 5
-          done
-          adb shell settings put global window_animation_scale 0
-          adb install -r exemples/appareil/build/livrables/*-essai.apk
           npm install --no-save --prefix essais playwright-core
           mkdir -p captures
-          node essais/android.mjs captures || { adb logcat -d -t 400 '*:W' | tail -200; exit 1; }
+          allumer() {
+            emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -partition-size 4096 > captures/emulateur.log 2>&1 &
+            local telephone=$!
+            for i in $(seq 1 120); do
+              [ "$(timeout 20 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+              kill -0 $telephone 2>/dev/null || return 1
+              [ "$i" = 120 ] && return 1
+              sleep 5
+            done
+            timeout 30 adb shell settings put global window_animation_scale 0
+            timeout 180 adb install -r exemples/appareil/build/livrables/*-essai.apk
+          }
+          # Un contrôle raté est un échec. On ne recommence, une fois, que si l'émulateur lui-même est tombé.
+          for tour in 1 2; do
+            if allumer && node essais/android.mjs captures; then exit 0; fi
+            echo "--- l'émulateur"; tail -40 captures/emulateur.log; free -m; sudo dmesg | grep -iE "killed process|segfault|oom" | tail -5 || true
+            if [ "$(timeout 20 adb get-state 2>/dev/null)" = device ]; then
+              timeout 60 adb logcat -d -t 400 '*:W' | tail -200 || true
+              exit 1
+            fi
+            echo "--- l'émulateur est tombé (tour $tour)"
+            pkill -9 -f qemu-system || true
+            timeout 20 adb kill-server || true
+            sleep 5
+          done
+          exit 1
 
       - name: Essayer dans un simulateur d'iPhone
         if: matrix.cible == 'ios'
