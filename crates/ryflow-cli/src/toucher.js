@@ -3,6 +3,60 @@
 // Safari ne montre un bouton enfoncé que si la page écoute le doigt.
 document.addEventListener("touchstart", () => {}, { passive: true });
 
+// À la première visite, le moteur met un moment à venir, et l'écran est déjà là :
+// ce que l'on touche ou écrit en attendant est retenu, puis rejoué une fois l'application prête.
+{
+  const ile = document.querySelector("facile-island:not([data-live])");
+  const tout = () => [...ile.querySelectorAll("button:not([popovertarget]),button[popovertargetaction]:not(.r-dehors),input,select,textarea,form")];
+  if (ile) {
+    const avant = tout(), dit = ile.textContent, file = [], fin = new AbortController();
+    const noter = (el, geste) => {
+      const i = avant.indexOf(el);
+      if (i < 0) return;
+      // D'un champ, seul compte ce qui y est ; un bouton se touche plusieurs fois.
+      const deja = file.findIndex((g) => g.i === i && "valeur" in g);
+      if (deja >= 0) file.splice(deja, 1);
+      file.push({ i, nom: el.name, ...geste });
+    };
+    const ecouter = (nom, faire) => addEventListener(nom, faire, { capture: true, signal: fin.signal });
+    const champ = ({ target: t }) => noter(t, { valeur: t.value, coche: t.checked });
+    ecouter("input", champ);
+    ecouter("change", champ);
+    ecouter("click", ({ target }) => {
+      const bouton = target.closest?.("button");
+      if (!bouton) return;
+      noter(bouton, {});
+      if (avant.includes(bouton)) bouton.setAttribute("aria-busy", "true");
+    });
+    ecouter("submit", (e) => {
+      e.preventDefault();
+      noter(e.target, {});
+    });
+    const rejouer = () => {
+      const apres = tout();
+      // Ce que l'appareil avait gardé a pu changer l'écran : un bouton n'y a peut-être plus le
+      // même sens. Seul un texte écrit retrouve alors son champ, par son nom.
+      const pareil = ile.textContent === dit && apres.length === avant.length;
+      const texte = (el) => el && !["checkbox", "radio", "range"].includes(el.type);
+      for (const [g, el] of file.map((g) => [g, pareil ? apres[g.i] : "valeur" in g && apres.find((e) => e.name === g.nom && texte(e))])) {
+        if (!el || !el.isConnected || el.disabled) continue;
+        if (!("valeur" in g)) el.matches("form") ? el.requestSubmit() : el.click();
+        else if (["checkbox", "radio"].includes(el.type)) el.checked !== g.coche && el.click();
+        else if (el.value !== g.valeur) {
+          el.value = g.valeur;
+          for (const nom of ["input", "change"]) el.dispatchEvent(new Event(nom, { bubbles: true }));
+        }
+      }
+    };
+    new MutationObserver((_, vu) => {
+      vu.disconnect();
+      fin.abort();
+      // Après ce que l'appareil avait gardé.
+      setTimeout(rejouer);
+    }).observe(ile, { attributes: true, attributeFilter: ["data-live"] });
+  }
+}
+
 // Une fenêtre, un menu ou une bulle sort du bouton que l'on vient de toucher :
 // le panneau grandit depuis lui, comme une goutte qui s'étire, et y rentre en se fermant.
 {
