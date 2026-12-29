@@ -9,6 +9,7 @@ const S = { projet: null, chemin: "src/app.ry", fichier: null, vise: -1, section
 const h = (nom, reglages = {}, ...dedans) => {
   const e = document.createElement(nom);
   for (const [cle, v] of Object.entries(reglages)) {
+    if (v === undefined) continue;
     if (cle.startsWith("on")) e.addEventListener(cle.slice(2), v);
     else if (cle in e && typeof v !== "string") e[cle] = v;
     else if (v !== undefined && v !== null && v !== false) e.setAttribute(cle, v === true ? "" : v);
@@ -39,7 +40,7 @@ const choisi = () => composants()[S.vise];
 const contrat = (genre) => S.projet.catalogue.find((k) => k.kind === genre);
 
 const NOMS = {
-  column: "Colonne", row: "Rangée", grid: "Grille", scroll: "Défilement", glass_card: "Carte de verre", nav_bar: "Barre du haut", tab_bar: "Onglets", heading: "Titre",
+  column: "Colonne", row: "Rangée", stack: "Superposés", grid: "Grille", scroll: "Défilement", glass_card: "Carte de verre", nav_bar: "Barre du haut", tab_bar: "Onglets", heading: "Titre",
   paragraph: "Texte", rich_text: "Texte riche", span: "Morceau", badge: "Badge", avatar: "Avatar", button: "Bouton", link: "Lien", image: "Image", video: "Vidéo", audio: "Son",
   drawing: "Dessin", field: "Champ", toggle: "Interrupteur", choice: "Choix", slider: "Réglage", progress: "Progression", chart: "Graphique", table: "Tableau",
   collection: "Collection", menu: "Menu", popover: "Bulle", list: "Liste", dialog: "Fenêtre",
@@ -49,10 +50,10 @@ const PROPS = {
   refraction: "Réfraction", dynamic_light: "Lumière mobile", shadow: "Ombre", noise: "Grain", text: "Texte", label: "Étiquette", title: "Titre", look: "Allure", icon: "Icône",
   compact: "Icône seule", disabled: "Éteint", to: "Adresse", source: "Fichier", description: "Description", ratio: "Proportions", poster: "Image d'attente", value: "Valeur", kind: "Sorte",
   hint: "Aide", error: "Erreur", on: "Allumé", options: "Réponses", low: "Le moins", high: "Le plus", step: "Pas", points: "Valeurs", rows: "Lignes", items: "Éléments", shapes: "Formes",
-  width: "Largeur", height: "Hauteur", tone: "Ton", style: "Style", name: "Nom", animate: "Mouvement", delay: "Attendre (s)", duration: "Durée (s)", trigger: "Départ",
+  width: "Largeur", height: "Hauteur", tone: "Ton", style: "Style", name: "Nom", animate: "Mouvement", delay: "Attendre (s)", duration: "Durée (s)", trigger: "Départ", place: "Place", max_width: "Largeur au plus", min_height: "Hauteur au moins", grow: "Prend la place",
 };
 const EVENEMENTS = { press: "Quand on le touche", change: "Quand il change", submit: "Quand on l'envoie", close: "Quand on la ferme" };
-const COMMUNS = ["animate", "delay", "duration", "trigger"];
+const COMMUNS = ["animate", "delay", "duration", "trigger"], PLACEMENT = ["place", "max_width", "min_height", "grow"];
 
 // --- Changer -----------------------------------------------------------------
 
@@ -118,7 +119,7 @@ function dessiner() {
 
 const PANNEAUX = {
   ajouter() {
-    const groupes = { "Mise en page": ["column", "row", "grid", "scroll", "glass_card", "list"], Contenu: ["heading", "paragraph", "rich_text", "badge", "avatar", "image", "video", "audio", "drawing"], "À toucher": ["button", "link", "field", "toggle", "choice", "slider", "menu", "popover"], Données: ["progress", "chart", "table", "collection"], Navigation: ["nav_bar", "tab_bar", "dialog"] };
+    const groupes = { "Mise en page": ["column", "row", "stack", "grid", "scroll", "glass_card", "list"], Contenu: ["heading", "paragraph", "rich_text", "badge", "avatar", "image", "video", "audio", "drawing"], "À toucher": ["button", "link", "field", "toggle", "choice", "slider", "menu", "popover"], Données: ["progress", "chart", "table", "collection"], Navigation: ["nav_bar", "tab_bar", "dialog"] };
     return [h("h2", {}, "Glissez un composant dans l'aperçu, ou touchez-le"), ...Object.entries(groupes).flatMap(([nom, genres]) => [h("h3", {}, nom), h("div", { class: "grille" }, ...genres.map((g) => h("button", { "data-genre": g, onpointerdown: (e) => prendre(e, g), onclick: () => ajouter(g) }, NOMS[g])))])];
   },
   arbre() {
@@ -149,7 +150,7 @@ const PANNEAUX = {
   reglages() {
     const c = choisi();
     if (!c) return [h("p", { class: "vide" }, "Touchez un composant dans l'aperçu pour le régler.")];
-    const k = contrat(c.kind), props = k.props.filter((p) => !COMMUNS.includes(p.name));
+    const k = contrat(c.kind), props = k.props.filter((p) => !COMMUNS.includes(p.name) && !PLACEMENT.includes(p.name));
     const ici = { target: S.vise };
     return [
       h("h2", {}, `${NOMS[c.kind]}, ligne ${c.line}`),
@@ -161,6 +162,7 @@ const PANNEAUX = {
         h("button", { disabled: !c.movable, onclick: retirer }, "Retirer")),
       ...props.map((p) => champ(c, p)),
       k.events.length ? h("h3", {}, "Interactions") : null, ...k.events.map((e) => action(c, e)),
+      h("h3", {}, "Place et taille"), ...k.props.filter((p) => PLACEMENT.includes(p.name)).map((p) => champ(c, p)),
       h("h3", {}, "Mouvement"), ...k.props.filter((p) => COMMUNS.includes(p.name)).map((p) => champ(c, p)),
       h("button", { onclick: () => envoyer({ rejouer: true }) }, "Rejouer"),
       h("h3", {}, "Nom"), libre("nom", "Pour les tests et les liens", suite(c, "named"), (v) => regler(c, "named", v ? JSON.stringify(v) : null, "Nommer")),
@@ -237,10 +239,10 @@ function champ(c, p) {
     e.addEventListener("change", () => regler(c, p.name, e.value.replace(/\s*\n\s*/g, " ").trim() || null));
     return autour(e);
   }
-  if (p.shape === "bool") return autour(h("input", { ...commun, type: "checkbox", checked: Boolean(v && v.code !== "false"), onchange: (e) => regler(c, p.name, p.required || !["compact", "disabled"].includes(p.name) ? String(e.target.checked) : e.target.checked ? "true" : null) }));
+  if (p.shape === "bool") return autour(h("input", { ...commun, type: "checkbox", checked: Boolean(v && v.code !== "false"), onchange: (e) => regler(c, p.name, p.required || !["compact", "disabled", "grow"].includes(p.name) ? String(e.target.checked) : e.target.checked ? "true" : null) }));
   if (p.shape === "choice") return autour(h("select", { ...commun, onchange: (e) => regler(c, p.name, e.target.value ? JSON.stringify(e.target.value) : null) }, h("option", { value: "" }, "D'office"), ...m.words.map((w) => h("option", { value: w, selected: Boolean(v && v.text === w) }, w))));
   if (p.shape === "number") {
-    const [bas, haut] = { gap: [0, 64], padding: [0, 64], radius: [0, 60], blur: [0, 60], opacity: [0, 1], min: [60, 400], delay: [0, 3], duration: [0.05, 4], value: c.kind === "progress" ? [0, 1] : null }[p.name] || [];
+    const [bas, haut] = { gap: [0, 64], padding: [0, 64], radius: [0, 60], blur: [0, 60], opacity: [0, 1], min: [60, 400], delay: [0, 3], duration: [0.05, 4], max_width: [40, 1200], min_height: [0, 800], value: c.kind === "progress" ? [0, 1] : null }[p.name] || [];
     if (haut === undefined) return autour(h("input", { ...commun, type: "number", step: "any", value: v ? v.code : "", onchange: (e) => regler(c, p.name, e.target.value || null) }));
     const sortie = h("output", {}, v ? v.code : "d'office");
     return autour(h("input", { ...commun, type: "range", min: String(bas), max: String(haut), step: haut <= 4 ? "0.05" : "1", value: v ? v.code : String(bas), oninput: (e) => (sortie.textContent = e.target.value), onchange: (e) => regler(c, p.name, e.target.value) }), sortie);

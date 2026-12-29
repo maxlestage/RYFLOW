@@ -16,7 +16,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #cadre{position:relative;margin:0 auto;background:var(--fond);border-radius:18px;overflow:hidden;box-shadow:0 4px 24px rgb(0 20 26/.25);transform-origin:0 0}
 #cadre iframe{display:block;width:100%;height:100%;border:0}
 #voile{position:absolute;inset:0}
-#faute{position:sticky;bottom:0;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#7a1c10;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;font:13px/1.5 ui-monospace,monospace}
+#faute{flex:none;margin:0;padding:10px 12px;background:#7a1c10;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere;max-height:26vh;overflow:auto;font:13px/1.5 ui-monospace,monospace}
 #gauche,#droite{overflow:auto;padding:12px;overscroll-behavior:contain;border-top:1px solid var(--trait);height:46vh;flex:none}
 h2{font-size:1rem;margin:.2rem 0 .6rem}h3{font-size:.85rem;margin:1.1rem 0 .4rem;color:var(--doux);text-transform:uppercase;letter-spacing:.04em}
 .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px}
@@ -36,7 +36,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--creux);padding:
 #dit{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));translate:-50% 0;margin:0;max-width:92vw;padding:.5rem .9rem;border-radius:20px;background:var(--encre);color:var(--fond);pointer-events:none;opacity:0;transition:opacity .2s}#dit[data-la]{opacity:1}
 .fantome{position:fixed;z-index:9;pointer-events:none;padding:.4rem .8rem;border-radius:9px;background:var(--accent);color:var(--sur);translate:-50% -130%}
 /* Sur un téléphone, un seul panneau à la fois sous l'aperçu. */
-@media (max-width:899px){#gauche:not([data-ouvert]),#droite:not([data-ouvert]){display:none}[data-grand] #toile{display:none}[data-grand] :is(#gauche,#droite)[data-ouvert]{height:auto;flex:1;border-top:0}}
+@media (max-width:899px){#toile{order:-1}#gauche:not([data-ouvert]),#droite:not([data-ouvert]){display:none}[data-grand] #toile{display:none}[data-grand] :is(#gauche,#droite)[data-ouvert]{height:auto;flex:1;border-top:0}}
 @media (min-width:900px){#onglets{display:none}main{flex-direction:row}#gauche{order:-1;width:290px}#droite{width:360px}#gauche,#droite{height:auto;border-top:0}#gauche{border-right:1px solid var(--trait)}#droite{border-left:1px solid var(--trait)}header{flex-wrap:nowrap}.sections{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}}
 @media (max-width:899px){.sections{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

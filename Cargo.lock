@@ -405,6 +405,7 @@ name = "ryflow-cli"
 version = "0.1.0"
 dependencies = [
  "ctrlc",
+ "png",
  "ryflow-assets",
  "ryflow-core",
  "ryflow-editor",

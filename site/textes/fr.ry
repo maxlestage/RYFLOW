@@ -106,7 +106,7 @@ textes = {
 
   # Composants
   ui_titre: "Des composants qui bougent juste."
-  ui_texte: "Trente et un composants, écrits en RYTHME. Chacun suit le clavier, les lecteurs d'écran, le mode sombre et les réglages de l'appareil."
+  ui_texte: "Trente-deux composants, écrits en RYTHME. Chacun suit le clavier, les lecteurs d'écran, le mode sombre et les réglages de l'appareil."
   ui_voir: "Voir chacun, avec son code"
   ui_groupes: ["Disposition" "Texte et image" "Formulaires" "Actions et navigation" "Données" "Par-dessus l'écran"]
 

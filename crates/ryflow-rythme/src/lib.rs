@@ -283,7 +283,7 @@ fn has_screens(project: &Project) -> Result<bool> {
 }
 
 /// Ce qu'une visite de l'application a vu.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default)]
 pub struct Tour {
     /// Les écrans ouverts.
     pub screens: usize,
@@ -291,6 +291,8 @@ pub struct Tour {
     pub nodes: usize,
     /// Les actions lancées.
     pub actions: usize,
+    /// Chaque écran, tel qu'il s'ouvre : son adresse, et ce qu'il montre.
+    pub pages: Vec<(String, Document)>,
 }
 
 /// Le plus d'écrans qu'une visite ouvre.
@@ -303,7 +305,7 @@ pub fn tour(project: &Project, first: &Document) -> Result<Tour> {
     if keeps(project)? {
         check_kept(project)?;
     }
-    let mut tour = Tour { screens: 1, nodes: first.len(), actions: 0 };
+    let mut tour = Tour { screens: 1, nodes: first.len(), actions: 0, pages: vec![("/".to_string(), first.clone())] };
     if !is_live(project)? {
         return Ok(tour);
     }
@@ -353,6 +355,8 @@ pub fn tour(project: &Project, first: &Document) -> Result<Tour> {
         asks.clear();
         let pages: Vec<(String, String)> = links.iter().map(|(state, place)| (place.clone(), view(state))).collect();
         let documents = look(project, &pages)?;
+        let address = |place: &str| place.trim_start_matches("à l'adresse ").trim_end_matches(" : ").to_string();
+        tour.pages.extend(links.iter().zip(&documents).map(|((_, place), document)| (address(place), document.clone())));
         tour.actions += actions.len();
         tour.screens += documents.len();
         tour.nodes += documents.iter().map(Document::len).sum::<usize>();

@@ -14,8 +14,16 @@
   });
 
   // Un interrupteur ou un réglage porte sa marque sur son champ ; on montre toute son étiquette.
-  const boite = (e) => (e.matches("input,select,textarea") && e.closest("label,fieldset")) || e;
-  const marque = (e) => e && e.closest && e.closest("[data-source]");
+  const TOUT = "label,fieldset,.r-field,.r-menu,.r-audio,.r-dialog";
+  const boite = (e) => {
+    const tout = e.parentElement && e.parentElement.closest(TOUT);
+    return tout && tout.querySelector("[data-source]") === e && !tout.matches("[data-source]") ? tout : e;
+  };
+  const marque = (e) => {
+    if (!e || !e.closest) return null;
+    const la = e.closest("[data-source]"), tout = e.closest(TOUT), dedans = tout && !tout.matches("[data-source]") && tout.querySelector("[data-source]");
+    return dedans && boite(dedans) === tout && (!la || la.contains(tout)) ? dedans : la;
+  };
   const element = (source) => [...document.querySelectorAll("[data-source]")].find((e) => e.dataset.source === source);
   const montrer = (aller) => {
     const e = !essai && vise && element(vise);
@@ -30,10 +38,10 @@
   // Où irait ce que l'on tient ici : devant, derrière ou dans un composant.
   const lieu = (x, y, sauf) => {
     let e = marque(document.elementsFromPoint(x, y).find((n) => marque(n)));
-    while (e && sauf && e.closest(`[data-source="${CSS.escape(sauf)}"]`)) e = marque(e.parentElement);
+    while (e && sauf && e.closest(`[data-source="${CSS.escape(sauf)}"]`)) e = marque(boite(e).parentElement);
     if (!e) return null;
-    const dedans = ["r-column", "r-row", "r-grid", "r-glass", "r-list"].some((c) => e.classList.contains(c));
-    const b = boite(e).getBoundingClientRect(), couche = getComputedStyle(e.parentElement);
+    const dedans = ["r-column", "r-row", "r-stack", "r-grid", "r-glass", "r-list"].some((c) => e.classList.contains(c));
+    const b = boite(e).getBoundingClientRect(), couche = getComputedStyle(boite(e).parentElement);
     const large = couche.display === "flex" && couche.flexDirection === "row";
     const part = large ? (x - b.left) / b.width : (y - b.top) / b.height;
     // Au bord d'un conteneur, à côté de lui ; au milieu, dans lui.
@@ -51,7 +59,7 @@
   };
 
   // Modifier : un toucher choisit, un glissement déplace. Rien n'arrive à l'application.
-  for (const nom of ["click", "submit", "change", "input", "pointerup", "keydown"]) addEventListener(nom, (e) => {
+  for (const nom of ["click", "submit", "change", "input", "keydown"]) addEventListener(nom, (e) => {
     if (essai) return;
     e.stopImmediatePropagation();
     if (nom === "keydown") return dire({ touche: e.key, ctrl: e.ctrlKey || e.metaKey, maj: e.shiftKey });
@@ -76,6 +84,7 @@
   }, { capture: true, passive: false });
   const lacher = (e) => {
     const g = glisse;
+    if (!essai) e.stopImmediatePropagation();
     glisse = null;
     tracer(null);
     cadre.style.background = "";

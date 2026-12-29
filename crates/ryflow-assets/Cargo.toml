@@ -13,4 +13,4 @@ workspace = true
 
 [dependencies]
 ryflow-core.workspace = true
-png = "0.18.1"
+png.workspace = true

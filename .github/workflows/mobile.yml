@@ -82,11 +82,20 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          # Les deux outils doivent chercher au même endroit.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           image="system-images;android-36;google_apis;x86_64"
           (yes || true) | sdkmanager --install emulator "$image" > /dev/null
           echo no | avdmanager create avd --force --name essai --package "$image" --device pixel_7
-          emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulateur.log 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          emulator -list-avds
+          emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 4096 -partition-size 4096 > emulateur.log 2>&1 &
+          for i in $(seq 1 120); do
+            [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            kill -0 $! 2>/dev/null || { cat emulateur.log; exit 1; }
+            [ "$i" = 120 ] && { tail -60 emulateur.log; exit 1; }
+            sleep 5
+          done
           adb shell settings put global window_animation_scale 0
           adb install -r exemples/appareil/build/livrables/*-essai.apk
           npm install --no-save --prefix essais playwright-core

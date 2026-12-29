@@ -294,6 +294,8 @@ fn view(etat) = ui.column({} [
   ui.button("Jeter" "quiet") |> ui.icon("trash") |> ui.compact() |> ui.disabled() ui.link("Site" "https://exemple.fr" "main") |> ui.icon("next") |> ui.compact(false) ui.menu("Plus" ["a"]) |> ui.icon("more") |> ui.compact() |> ui.named("reste")
   ui.rich_text(["Un <b> " ui.bold("gras & fort") ", " ui.italic("penché") " " ui.mark("vu") ui.code("a < \"b\"") ui.span("non" "strike") " puis " ui.link("ici" "https://exemple.fr/?a=1&b=2") "."]) |> ui.named("riche") ui.rich_text([])
   ui.glass_card({material: "liquid"} [ui.paragraph("bouge")]) |> ui.animate("rise") |> ui.delay(0.25) |> ui.duration(1) |> ui.trigger("view")
+  ui.stack({padding: 8} [ui.paragraph("fond") |> ui.place("fill") ui.badge("coin") |> ui.place("top-end")]) |> ui.max_width(300) |> ui.min_height(120)
+  ui.row({} [ui.paragraph("a") |> ui.grow() ui.paragraph("b") |> ui.grow(false)])
   ui.badge("deux") |> ui.animate("pulse") ui.list(ui.stagger([ui.paragraph("a") ui.paragraph("b")]))
   ui.avatar("  maxime \"de\" lestage ") ui.avatar("Élodie" "data:image/jpeg;base64,/9j/2Q==") ui.avatar("<b> &") |> ui.named("tete") ui.avatar("Léa & co" "https://exemple.fr/a.png?a=1&b=2")
   ui.drawing("Un \"soleil\"" 200 120.5 [ui.disc(100 60.126 -0.0 "#ffaa00") ui.disc(-0.001 1 2) ui.box(0 0 10 1000000 "soft") ui.stroke([[0 0] [1.005 -2.5]]) ui.stroke([[0 0] [9 9]] "danger" 0.333) ui.polygon([[0 0] [5 0] [2.5 4]] "success") ui.curve([[0 0] [10 7.5] [20 -3]] "soft" 1.5) ui.curve([[1 1] [2 2]]) ui.blob([[0 0] [10.1 0] [7 9] [1 5]] ui.fade("accent" "#00ff7f" "right")) ui.disc(3 3 2 ui.fade("text" "danger"))]) ui.drawing("Rien" 1 1 [])
@@ -911,6 +913,32 @@ fn une_extension_reste_a_sa_place() -> Outcome {
     fs::write(&bundle, fs::read_to_string(&bundle)?.replace("[[", "[ ["))?;
     let (ok, said) = with_catalog(&project, &catalog, &["add", "ma_carte"])?;
     assert!(!ok && said.contains("n'est pas celui du catalogue") && !project.join("extensions/ma_carte").exists(), "{said}");
+    Ok(())
+}
+
+/// Un écran qui change sans qu'on l'ait voulu se voit.
+#[test]
+fn chaque_ecran_se_compare() -> Outcome {
+    let project = project("ecrans")?;
+    let run = |words: &[&str]| -> Result<(bool, String), Box<dyn Error>> {
+        // Sans navigateur : les pages seules, partout les mêmes.
+        let done =
+            Command::new(env!("CARGO_BIN_EXE_ryflow")).args(words).current_dir(&project).env("RYFLOW_NAVIGATEUR", "/aucun").output()?;
+        Ok((done.status.success(), format!("{}{}", String::from_utf8_lossy(&done.stdout), String::from_utf8_lossy(&done.stderr))))
+    };
+    let app = |text: &str| {
+        format!(
+            "use ryflow/ui\nfn init() = {{screen: []}}\nfn act(etat _action _valeur) = etat\nfn view(etat) = match etat.screen\n  [\"a\" n] -> ui.column({{}} [ui.heading(\"{text}\")])\n  _ -> ui.column({{}} [ui.heading(\"Un\") ui.link(\"b\" \"/a/2\")])\nend\n"
+        )
+    };
+    fs::write(project.join("src/app.ry"), app("Deux"))?;
+    assert!(run(&["test", "--ecrans"])?.1.contains("jamais gardé"));
+    let (ok, said) = run(&["test", "--ecrans", "--garder"])?;
+    assert!(ok && said.contains("2 écran(s)") && project.join("tests/ecrans/a-2.html").is_file(), "{said}");
+    assert!(run(&["test", "--ecrans"])?.0);
+    fs::write(project.join("src/app.ry"), app("Trois"))?;
+    let (ok, said) = run(&["test", "--ecrans"])?;
+    assert!(!ok && said.contains("a-2.html : la page a changé") && !said.contains("accueil"), "{said}");
     Ok(())
 }
 

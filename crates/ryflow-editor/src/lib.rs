@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 /// `*` est la liste de ce qu'il contient, `{}` l'enregistrement de ses réglages.
 pub(crate) fn parameters(kind: Kind) -> &'static [&'static str] {
     match kind {
-        Kind::Column | Kind::Row | Kind::Grid | Kind::GlassCard => &["{}", "*"],
+        Kind::Column | Kind::Row | Kind::Stack | Kind::Grid | Kind::GlassCard => &["{}", "*"],
         Kind::Scroll | Kind::Popover => &["label", "*"],
         Kind::NavBar | Kind::Dialog => &["title", "*"],
         Kind::TabBar | Kind::List | Kind::RichText => &["*"],
@@ -52,6 +52,9 @@ pub fn starter(kind: Kind) -> &'static str {
     match kind {
         Kind::Column => "ui.column({gap: 12} [ui.paragraph(\"Un texte\")])",
         Kind::Row => "ui.row({gap: 8} [ui.button(\"Un\") ui.button(\"Deux\" \"quiet\")])",
+        Kind::Stack => {
+            "ui.stack({} [ui.image(\"assets/image.webp\" \"Ce que montre l'image\") ui.badge(\"Nouveau\" \"accent\") |> ui.place(\"top-end\")])"
+        }
         Kind::Grid => "ui.grid({min: 140 gap: 12} [ui.paragraph(\"Un\") ui.paragraph(\"Deux\")])",
         Kind::Scroll => {
             "ui.scroll(\"Une rangée\" [ui.glass_card({padding: 16} [ui.paragraph(\"Un\")]) ui.glass_card({padding: 16} [ui.paragraph(\"Deux\")])])"

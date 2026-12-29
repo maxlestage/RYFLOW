@@ -10,6 +10,7 @@ mod preview;
 mod server;
 mod studio;
 mod templates;
+mod visual;
 mod web;
 
 use ryflow_core::{Error, FACILE, MANIFEST_FILE, Permissions, Profile, Project, RYTHME, Result, Tool, VERSION};
@@ -26,6 +27,7 @@ const HELP: &str = "RYFLOW — Build Beyond Limits.
   ryflow check                vérifie le projet et son interface
   ryflow lint                 vérifie, et donne des conseils
   ryflow test                 lance les tests du projet
+  ryflow test --ecrans        compare chaque écran à son image gardée ; `--garder` prend les nouvelles
   ryflow build                écrit l'application dans build/web/, prête à publier ;
                               --target web, ios ou android ;
                               --profile development, debug, release, release-small, release-performance
@@ -118,6 +120,8 @@ fn command(words: &[&str]) -> Result<()> {
         }
         ["clean"] => println!("{}", if Project::open(Path::new("."))?.clean()? { "✓ build/ est effacé" } else { "✓ rien à effacer" }),
         ["test"] => return test(),
+        ["test", "--ecrans"] => return visual::test(&open()?, false),
+        ["test", "--ecrans", "--garder"] => return visual::test(&open()?, true),
         ["build", options @ ..] if options.len() % 2 == 0 && options.chunks(2).all(|o| ["--target", "--profile"].contains(&o[0])) => {
             let last = |name: &str| options.chunks(2).rev().find(|o| o[0] == name).map(|o| o[1]);
             let project = open()?;

@@ -22,6 +22,7 @@ ryflow-package.workspace = true
 ryflow-editor.workspace = true
 ryflow-extensions.workspace = true
 ctrlc.workspace = true
+png.workspace = true
 serde_json.workspace = true
 
 [[bin]]

@@ -88,7 +88,7 @@ fn _demo(_) = span({class: "d-feuille"} [h("i") h("b")])
 ## Les composants de RYFLOW, par groupe, dans l'ordre de `ui_groupes`. Un test
 ## vérifie que ce sont ceux de la bibliothèque, tous et eux seuls.
 composants = [
-  ["column" "row" "grid" "scroll" "glass_card"]
+  ["column" "row" "stack" "grid" "scroll" "glass_card"]
   ["heading" "paragraph" "rich_text" "span" "badge" "avatar" "image" "video" "audio" "drawing"]
   ["field" "toggle" "choice" "slider"]
   ["button" "menu" "popover" "link" "nav_bar" "tab_bar"]

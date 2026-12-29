@@ -8,6 +8,8 @@ pub enum Kind {
     Column,
     /// Des composants côte à côte, qui passent à la ligne s'il le faut.
     Row,
+    /// Des composants l'un sur l'autre.
+    Stack,
     /// Des composants en colonnes égales, autant que la largeur en permet.
     Grid,
     /// Des composants sur une ligne, que l'on fait glisser du doigt.
@@ -166,12 +168,19 @@ pub const ICONS: &[&str] = &[
 const ICON: PropSpec = after("icon", Shape::Choice(ICONS));
 /// Les mouvements : ceux qui amènent un composant, ceux qui attirent l'œil, ceux qui durent.
 pub const ANIMATIONS: &[&str] = &["fade", "rise", "drop", "left", "right", "zoom", "flip", "bounce", "shake", "pulse", "float", "spin"];
-/// Ce que tout composant accepte : son mouvement, et quand il commence.
+/// Où se met un composant dans un `stack`.
+const PLACES: &[&str] = &["center", "top", "bottom", "start", "end", "top-start", "top-end", "bottom-start", "bottom-end", "fill"];
+/// Ce que tout composant accepte : son mouvement, et quand il commence ; sa place
+/// et sa taille dans ce qui le contient.
 pub const COMMON: &[PropSpec] = &[
     after("animate", Shape::Choice(ANIMATIONS)),
     after("delay", Shape::Number(0.0, 10.0)),
     after("duration", Shape::Number(0.05, 20.0)),
     after("trigger", Shape::Choice(&["now", "view"])),
+    after("place", Shape::Choice(PLACES)),
+    after("max_width", Shape::Number(40.0, 2000.0)),
+    after("min_height", Shape::Number(0.0, 2000.0)),
+    after("grow", Shape::Bool),
 ];
 const COMPACT: PropSpec = after("compact", Shape::Bool);
 /// Le style d'un morceau de texte ; ordinaire sans rien dire.
@@ -188,9 +197,10 @@ const MATERIALS: &[&str] = &["clear", "frosted", "ultra", "liquid", "dynamic", "
 
 impl Kind {
     /// Tous les composants, dans l'ordre du catalogue.
-    pub const ALL: [Kind; 31] = [
+    pub const ALL: [Kind; 32] = [
         Kind::Column,
         Kind::Row,
+        Kind::Stack,
         Kind::Grid,
         Kind::Scroll,
         Kind::GlassCard,
@@ -230,6 +240,7 @@ impl Kind {
         match self {
             Kind::Column => KindSpec { name: "column", props: &[GAP, PADDING, ALIGN], events: &[], children: true },
             Kind::Row => KindSpec { name: "row", props: &[GAP, PADDING, ALIGN], events: &[], children: true },
+            Kind::Stack => KindSpec { name: "stack", props: &[PADDING, ALIGN], events: &[], children: true },
             Kind::Grid => KindSpec {
                 name: "grid",
                 props: const { &[optional("min", Shape::Number(40.0, 1000.0)), GAP, PADDING] },

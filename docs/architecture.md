@@ -248,6 +248,7 @@ Limites d'aujourd'hui : un `type` ne s'utilise que dans le fichier qui le défin
 | --- | --- | --- |
 | `column`, `row` | `gap` et `padding` (0 à 400), `align` (start, center, end, stretch) | |
 | `grid` | `min`, la largeur d'une colonne au moins (40 à 1000, 160 sans rien dire), `gap`, `padding` | |
+| `stack` | `padding`, `align` : ses composants l'un sur l'autre, le dernier devant ; `ui.place` dit où chacun se met | |
 | `scroll` | étiquette, des composants sur une ligne, que l'on fait glisser | |
 | `glass_card` | `gap`, `padding`, `material`, `blur` (0 à 80), `opacity` (0 à 1), `radius` (0 à 200), `reflection`, `refraction`, `dynamic_light` (`true` ou `false`), `shadow` (none, soft, deep), `noise` (none, soft, strong) | |
 | `nav_bar` | titre, puis au plus 4 liens, boutons ou menus : le titre de l'écran, qui reste en haut ; un premier lien d'icône `back` va à gauche | |

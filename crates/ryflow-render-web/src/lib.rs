@@ -361,6 +361,7 @@ impl Writer<'_> {
             _ if behind => self.behind(n, &more),
             Kind::Column => self.container("r-column", n, &more),
             Kind::Row => self.container("r-row", n, &more),
+            Kind::Stack => self.container("r-stack", n, &more),
             Kind::Grid => self.container("r-grid", n, &more),
             Kind::Scroll => {
                 let label = format!(" role=\"group\" aria-label=\"{}\" tabindex=\"0\"{more}", text("label"));
@@ -685,6 +686,7 @@ impl Writer<'_> {
     fn behind(&mut self, n: &Node, more: &str) {
         let class = match n.kind {
             Kind::Row => "r-row",
+            Kind::Stack => "r-stack",
             Kind::Grid => "r-grid",
             Kind::GlassCard => "r-glass",
             _ => "r-column",
@@ -752,19 +754,40 @@ fn attributes(n: &Node) -> String {
     if n.props.get("compact") == Some(&Value::Bool(true)) {
         out.push_str(" data-compact=\"true\"");
     }
-    for name in ["animate", "trigger"] {
+    for name in ["animate", "trigger", "place"] {
         if n.props.contains_key(name) {
             let _ = write!(out, " data-{name}=\"{}\"", escape(n.text(name)));
         }
     }
-    let style: Vec<String> =
-        ["min", "gap", "padding", "radius", "blur", "opacity", "reflection", "refraction", "dynamic_light", "delay", "duration"]
-            .iter()
-            .filter_map(|name| match n.props.get(*name)? {
-                Value::Bool(on) => Some(format!("--{name}:{}", u8::from(*on))),
-                value => value.as_number().map(|v| format!("--{name}:{v}")),
-            })
-            .collect();
+    for (name, sign) in [("max_width", "large"), ("min_height", "haut")] {
+        if n.props.contains_key(name) {
+            let _ = write!(out, " data-{sign}=\"\"");
+        }
+    }
+    if n.props.get("grow") == Some(&Value::Bool(true)) {
+        out.push_str(" data-grow=\"\"");
+    }
+    let style: Vec<String> = [
+        "min",
+        "gap",
+        "padding",
+        "radius",
+        "blur",
+        "opacity",
+        "reflection",
+        "refraction",
+        "dynamic_light",
+        "delay",
+        "duration",
+        "max_width",
+        "min_height",
+    ]
+    .iter()
+    .filter_map(|name| match n.props.get(*name)? {
+        Value::Bool(on) => Some(format!("--{name}:{}", u8::from(*on))),
+        value => value.as_number().map(|v| format!("--{name}:{v}")),
+    })
+    .collect();
     if !style.is_empty() {
         let _ = write!(out, " style=\"{}\"", style.join(";"));
     }

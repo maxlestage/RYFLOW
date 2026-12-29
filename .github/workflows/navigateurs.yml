@@ -1,0 +1,71 @@
+name: Navigateurs
+
+# Chaque exemple dans Chromium, Firefox et WebKit : il marche, ne déborde pas, et suit les
+# règles d'accessibilité. Puis la vitesse, mesurée et montrée, sans faire échouer : une
+# machine partagée n'est pas une référence.
+
+on:
+  push:
+    paths: ["crates/**", "exemples/**", "essais/**", "Cargo.*", ".github/workflows/navigateurs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: navigateurs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  essayer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Dernières versions
+        id: versions
+        run: |
+          rythme=$(git ls-remote https://github.com/maxlestage/Rythme refs/heads/master | cut -f1)
+          facile=$(git ls-remote https://github.com/maxlestage/Facile refs/heads/master | cut -f1)
+          test -n "$rythme" && test -n "$facile"
+          echo "rythme=$rythme" >> "$GITHUB_OUTPUT"
+          echo "facile=$facile" >> "$GITHUB_OUTPUT"
+
+      - name: Rust stable
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+
+      - name: Outils déjà compilés
+        id: outils
+        uses: actions/cache@v6
+        with:
+          path: ~/outils
+          key: outils-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.rythme }}-${{ steps.versions.outputs.facile }}
+
+      - name: Compiler RYTHME et FACILE
+        if: steps.outils.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked --root ~/outils --git https://github.com/maxlestage/Rythme --rev ${{ steps.versions.outputs.rythme }} rythme
+          cargo install --locked --root ~/outils --git https://github.com/maxlestage/Facile --rev ${{ steps.versions.outputs.facile }} facile
+
+      - run: echo "$HOME/outils/bin" >> "$GITHUB_PATH"
+
+      - name: Construire les exemples
+        run: |
+          cargo build --release --locked -p ryflow-cli
+          for e in exemples/*/; do (cd "$e" && ../../target/release/ryflow build); done
+
+      - name: Les trois navigateurs
+        run: |
+          npm install --no-save --prefix essais playwright axe-core
+          cd essais
+          npx playwright install --with-deps chromium firefox webkit
+          node navigateurs.mjs
+
+      - name: La vitesse
+        run: |
+          cd essais
+          node vitesse.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          node vitesse.mjs 4 | tee -a "$GITHUB_STEP_SUMMARY"

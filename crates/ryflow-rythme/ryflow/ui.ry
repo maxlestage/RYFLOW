@@ -20,6 +20,9 @@ fn column(options enfants) = _contenant("column" options enfants)
 ## Des composants côte à côte. Options : gap, padding, align.
 fn row(options enfants) = _contenant("row" options enfants)
 
+## Des composants l'un sur l'autre, le dernier devant. `ui.place` dit où chacun se met.
+fn stack(options enfants) = _contenant("stack" options enfants)
+
 ## Des composants en colonnes égales : autant que la largeur en permet, chacune
 ## d'au moins `min`. Options : min (160 sans rien dire), gap, padding.
 fn grid(options enfants) = _contenant("grid" options enfants)
@@ -103,6 +106,15 @@ fn duration(vue secondes) = _regle(vue "duration" secondes)
 
 ## Quand il commence : "now", ou "view", au passage du composant pendant le défilement.
 fn trigger(vue quand) = _regle(vue "trigger" quand)
+
+## Où il se met dans un `stack` : "center" "top" "bottom" "start" "end", deux à la
+## fois comme "top-end", ou "fill" pour prendre toute la place.
+fn place(vue ou) = _regle(vue "place" ou)
+
+## Sa largeur au plus et sa hauteur au moins, en pixels. `grow` prend la place qui reste.
+fn max_width(vue pixels) = _regle(vue "max_width" pixels)
+fn min_height(vue pixels) = _regle(vue "min_height" pixels)
+fn grow(vue prend = true) = _regle(vue "grow" prend)
 
 ## Les mêmes composants, qui arrivent l'un après l'autre.
 fn stagger(enfants mouvement = "rise" ecart = 0.06) = enfants |> enumerate |> map(fn([i vue]) = vue |> animate(mouvement) |> delay(i * ecart))
