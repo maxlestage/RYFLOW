@@ -10,9 +10,14 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Insets;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
@@ -378,7 +383,7 @@ public final class Application extends Activity {
 
     private void traiter(String numero, String quoi, JSONObject contenu) throws JSONException {
         switch (quoi) {
-            case "sait" -> repondre(numero, new JSONArray(List.of("share", "copy", "haptic", "notify", "forget", "can")));
+            case "sait" -> repondre(numero, new JSONArray(List.of("share", "copy", "haptic", "notify", "forget", "locate", "can")));
             case "copy" -> {
                 getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(getString(R.string.nom), contenu.getString("text")));
                 repondre(numero, true);
@@ -402,6 +407,19 @@ public final class Application extends Activity {
                     repondre(numero, true);
                 }
             }
+            case "locate" -> {
+                if (!{{location}}) {
+                    refuser(numero, "refused");
+                } else {
+                    demander(oui -> {
+                        if (oui) {
+                            new Position(numero).chercher();
+                        } else {
+                            refuser(numero, "refused");
+                        }
+                    }, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION);
+                }
+            }
             case "forget" -> {
                 Rappel.oublier(this, contenu.getString("id"));
                 repondre(numero, true);
@@ -410,6 +428,92 @@ public final class Application extends Activity {
             case "serveur" -> new Thread(() -> interroger(numero, contenu)).start();
             default -> refuser(numero, "unavailable");
         }
+    }
+
+    /** Une position, demandée à tout ce qui sait la donner, le réseau comme le GPS : la première réponse compte. */
+    private final class Position implements LocationListener {
+        private static final long PATIENCE = 20000;
+        private final String numero;
+        private final LocationManager lieux = getSystemService(LocationManager.class);
+        private final Handler horloge = new Handler(Looper.getMainLooper());
+        private boolean finie;
+
+        Position(String numero) {
+            this.numero = numero;
+        }
+
+        @SuppressLint("MissingPermission")
+        void chercher() {
+            boolean demandee = false;
+            for (String source : lieux.getProviders(true)) {
+                if (source.equals(LocationManager.PASSIVE_PROVIDER)) {
+                    continue;
+                }
+                try {
+                    lieux.requestLocationUpdates(source, 0, 0, this, Looper.getMainLooper());
+                    demandee = true;
+                } catch (SecurityException reserve) {
+                    // Le GPS est réservé à une position précise, que la personne peut refuser.
+                    continue;
+                }
+            }
+            if (demandee) {
+                horloge.postDelayed(() -> finir(derniere()), PATIENCE);
+            } else {
+                finir(derniere());
+            }
+        }
+
+        /** Celle que l'appareil connaît déjà, si elle a moins de dix minutes. */
+        @SuppressLint("MissingPermission")
+        private Location derniere() {
+            Location mieux = null;
+            for (String source : lieux.getProviders(true)) {
+                try {
+                    Location connue = lieux.getLastKnownLocation(source);
+                    if (connue != null && System.currentTimeMillis() - connue.getTime() < 600000 && (mieux == null || connue.getTime() > mieux.getTime())) {
+                        mieux = connue;
+                    }
+                } catch (SecurityException reserve) {
+                    continue;
+                }
+            }
+            return mieux;
+        }
+
+        private void finir(Location ou) {
+            if (finie) {
+                return;
+            }
+            finie = true;
+            horloge.removeCallbacksAndMessages(null);
+            lieux.removeUpdates(this);
+            try {
+                if (ou == null) {
+                    refuser(numero, lieux.getProviders(true).size() > 1 ? "timeout" : "unavailable");
+                } else {
+                    repondre(numero, new JSONObject().put("latitude", ou.getLatitude()).put("longitude", ou.getLongitude()).put("accuracy", ou.getAccuracy()));
+                }
+            } catch (JSONException impossible) {
+                refuser(numero, "unavailable");
+            }
+        }
+
+        @Override
+        public void onLocationChanged(Location ou) {
+            finir(ou);
+        }
+
+        // Avant Android 11, ces trois-là n'existent pas d'office.
+        @Override
+        public void onProviderEnabled(String source) {}
+
+        @Override
+        public void onProviderDisabled(String source) {}
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void onStatusChanged(String source, int etat, Bundle plus) {}
     }
 
     /** Une demande au serveur de l'application, à l'adresse de project.ryflow. */
