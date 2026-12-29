@@ -3,7 +3,7 @@
 "use strict";
 {
   const GARDE = "facile:app.atelier", PRINCIPAL = "src/app.ry", PROJET = "project.ryflow";
-  const NEUF = 'use ryflow/ui\n\nfn init() = {touches: 0}\n\nfn act(etat action _valeur) = match action\n  "toucher" -> {..etat touches: etat.touches + 1}\n  _ -> etat\nend\n\nfn view(etat) = ui.column({gap: 16} [\n  ui.heading("Bonjour")\n  ui.glass_card({material: "liquid" padding: 16} [\n    ui.paragraph("Touché {etat.touches} fois")\n    ui.button("Toucher") |> ui.on_press("toucher")\n  ])\n])\n';
+  const NEUF = 'use ryflow/ui\n\nfn init() = {touches: 0}\n\nfn keep(etat) = etat\n\nfn act(etat action _valeur) = match action\n  "toucher" -> {..etat touches: etat.touches + 1}\n  _ -> etat\nend\n\nfn view(etat) = ui.column({gap: 16} [\n  ui.heading("Bonjour")\n  ui.glass_card({material: "liquid" padding: 16} [\n    ui.paragraph("Touché {etat.touches} fois")\n    ui.button("Toucher") |> ui.on_press("toucher")\n  ])\n])\n';
   const traduire = (code) => code.replace(/"([^"\n]*)"/g, (tout, mot) => (Object.hasOwn(window.ryflowDepart || {}, mot) ? JSON.stringify(window.ryflowDepart[mot]) : tout));
   let editeur = null, ici = null, page = null, envoyer = () => {}, version = 1, faute = "";
   const histoires = new Map();

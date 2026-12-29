@@ -5,7 +5,7 @@ name: Mobile
 
 on:
   push:
-    paths: ["crates/**", "exemples/appareil/**", "essais/**", "Cargo.*", ".github/workflows/mobile.yml"]
+    paths: ["crates/**", "!crates/ryflow-cli/studio/**", "!crates/ryflow-studio-web/**", "exemples/appareil/**", "essais/**", "Cargo.*", ".github/workflows/mobile.yml"]
   workflow_dispatch:
 
 permissions:
