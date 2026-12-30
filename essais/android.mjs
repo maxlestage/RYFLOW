@@ -125,14 +125,18 @@ const ecran = () => {
   }
 };
 const toucher = async (motif) => {
-  for (let i = 0; i < 12; i++) {
+  let avant = "";
+  for (let i = 0; i < 15; i++) {
     const la = ecran().find((n) => motif.test(n.mots) && n.actif && n.paquet !== ID && n.bornes);
-    if (la) {
+    // Une fenêtre qui s'ouvre bouge encore : on ne touche que ce qui est resté à sa place.
+    const ici = la ? la.bornes.join() : "";
+    if (la && ici === avant) {
       const [g, h, d, b] = la.bornes;
       adb("shell", "input", "tap", String((g + d) >> 1), String((h + b) >> 1));
       return true;
     }
-    await attendre(1000);
+    avant = ici;
+    await attendre(700);
   }
   console.log("  à l'écran :", ecran().map((n) => n.mots).filter(Boolean).join(" | ").slice(0, 600));
   return false;
@@ -164,7 +168,8 @@ for (const [genre, champ, valeur] of [["name", "data1", "Zoe Essai"], ["phone_v2
 }
 await page.click("#presenter");
 await toucher(/Zoe Essai/);
-vu = await reponse("#dit_contact", /Zoe/);
+vu = await reponse("#dit_contact", /Zoe|Annulé/);
+if (/Annulé/.test(vu)) console.log(adb("logcat", "-d", "-t", "4000").split("\n").filter((l) => /START u0|contacts.*(Activity|finish|result)|ActivityTaskManager/i.test(l)).slice(-25).join("\n"));
 dit("on choisit une personne, sans donner tout le carnet", /Zoe Essai.*06/.test(vu), vu);
 
 // Dix allers-retours de suite : rien ne se fige, et l'écran répond toujours.
