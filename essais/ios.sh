@@ -72,14 +72,10 @@ vu=$(essai "$debut document.querySelector('#garder').click(); return await voir(
 verifier "la base garde cent notes" '100 .*iOS' "$vu"
 vu=$(essai "$debut document.querySelector('#deverrouiller').click(); return await voir('#dit_unlock')")
 # Un simulateur sans code le dit, ou attend quelqu'un : jamais il ne laisse passer.
-verifier "sans preuve, rien ne se déverrouille" 'ne sait pas|rien pour #dit_unlock' "$vu"
+verifier "sans preuve, rien ne se déverrouille" 'ne sait pas|Annulé|rien pour #dit_unlock' "$vu"
 vu=$(essai "$debut location.hash = '#/rappel'; await dort(800); const la = document.querySelector('main').innerText.includes('Vous venez de la notification.'); history.back(); await dort(800); return la + ' ' + document.querySelector('main').innerText.includes('Vibrer')")
 verifier "un écran, puis le retour" 'true true' "$vu"
 
-# Un lien ouvre son écran.
-simulateur openurl "$telephone" "$id:/rappel" || true
-sleep 3
-simulateur io "$telephone" screenshot "$2/ios-2.png" || echo "pas de capture"
 # Les mises à jour à distance, écrites par essais/miseajour.sh : le simulateur les prend sur cette machine.
 if [ -n "${3:-}" ]; then
   mkdir -p "$3/serveur"
@@ -95,9 +91,14 @@ if [ -n "${3:-}" ]; then
   verifier "une version de l'auteur se montre à l'ouverture suivante" '· 0[.]2[.]0' "$vu"
   recevoir cassee "$3"
   essai "await new Promise((f) => setTimeout(f, $((26000 * fois)))); return 'attendu'" > /dev/null
+  grep -a "RYFLOW :" "$sortie" || echo "  rien abandonné pendant l'ouverture"
   vu=$(essai "${version/ATTENTE/500}")
   verifier "une version qui ne démarre pas rend sa place à la précédente" '· 0[.]2[.]0' "$vu"
   kill $serveur 2> /dev/null || true
 fi
+# Un lien ouvre son écran ; en dernier, car le système demande d'abord, et sa question reste là.
+simulateur openurl "$telephone" "$id:/rappel" || true
+sleep 3
+simulateur io "$telephone" screenshot "$2/ios-2.png" || echo "pas de capture"
 if [ $echecs -gt 0 ]; then echo "$echecs échec(s)"; exit 1; fi
 echo "iOS : tout marche"

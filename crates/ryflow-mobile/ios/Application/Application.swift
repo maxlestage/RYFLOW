@@ -148,9 +148,12 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate {
     }
 
     /// Une interface qui vit est la bonne ; une interface reçue qui ne démarre pas en vingt secondes rend sa place.
+    /// Seul compte le temps où on la voit, même sous une fenêtre du système.
     private func demarrer(_ visite: Int) async {
         let vit = "return document.querySelector('[data-src]') === null || document.querySelector('[data-live]') !== null"
-        for _ in 0..<40 {
+        let horloge = ContinuousClock()
+        var visible = Duration.zero, avant = horloge.now
+        while visible < .seconds(20) {
             if (try? await vue.callAsyncJavaScript(vit, arguments: [:], in: nil, contentWorld: .defaultClient)) as? Bool == true {
                 MiseAJour.vivante()
                 await MiseAJour.chercher(avant: fichiers.racine)
@@ -158,9 +161,17 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate {
             }
             try? await Task.sleep(for: .milliseconds(500))
             guard visite == visites else { return }
+            let ici = horloge.now
+            // Au plus deux secondes par tour : une machine endormie n'a rien montré.
+            if UIApplication.shared.applicationState != .background { visible += min(avant.duration(to: ici), .seconds(2)) }
+            avant = ici
         }
-        guard fichiers.racine != MiseAJour.interne, UIApplication.shared.applicationState == .active else { return }
+        guard fichiers.racine != MiseAJour.interne else { return }
         fichiers.racine = MiseAJour.abandonner()
+        #if DEBUG
+        print("RYFLOW : la version reçue ne démarre pas, retour à \(fichiers.racine.lastPathComponent)")
+        fflush(stdout)
+        #endif
         charger("")
     }
 

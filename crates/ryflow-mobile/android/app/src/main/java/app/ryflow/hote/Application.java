@@ -182,8 +182,9 @@ public final class Application extends Activity {
                 MiseAJour.vivante(this);
                 MiseAJour.chercher(getApplicationContext());
             } else if (reste > 0) {
-                vue.postDelayed(() -> demarrer(vue, reste - 1), 500);
-            } else if (devant && vue == page && interfaceRecue != null) {
+                // Seul compte le temps où on la voit.
+                vue.postDelayed(() -> demarrer(vue, devant ? reste - 1 : reste), 500);
+            } else if (vue == page && interfaceRecue != null) {
                 MiseAJour.abandonner(this);
                 cadre.removeAllViews();
                 vue.destroy();
