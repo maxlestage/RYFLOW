@@ -219,6 +219,10 @@ pub struct Files {
 
 /// Où le script de FACILE envoie toutes ses requêtes, et ce que RYFLOW y ajoute.
 const REQUEST: &str = "const r = await fetch(url, init);";
+
+/// Là où FACILE compile son moteur, et ce qui veille à ce qu'il arrive.
+const ENGINE: &str = "result = await WebAssembly.instantiateStreaming(fetch(WASM_URL), imports);";
+const WATCH: &str = include_str!("moteur.js");
 /// Ce que le doigt fait bouger.
 const TOUCH: &str = include_str!("toucher.js");
 const DEVICE: &str = include_str!("appareil.js");
@@ -306,6 +310,10 @@ pub fn build(project: &Project, state: State, profile: Profile) -> Result<Option
         (false, false) => "fetch(url, init)",
     };
     script = script.replace(REQUEST, &REQUEST.replace("fetch(url, init)", who));
+    if script.contains(ENGINE) {
+        script = script.replace(ENGINE, "result = await ryflowMoteur(imports);");
+        script.push_str(WATCH);
+    }
     if native {
         script.push_str(BRIDGE);
     }

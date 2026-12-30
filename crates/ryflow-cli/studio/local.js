@@ -20,7 +20,14 @@
   const direct = new URLSearchParams(location.search).has("installer");
   const pret = fetch(new URL("editeur.wasm", document.currentScript.src))
     .then((r) => r.arrayBuffer())
-    .then((octets) => WebAssembly.instantiate(octets))
+    // Compilé sur place : avec l'aperçu, la page a deux moteurs, et WebKit oublie parfois d'en rendre un.
+    .then((octets) => {
+      try {
+        return { instance: new WebAssembly.Instance(new WebAssembly.Module(octets)) };
+      } catch {
+        return WebAssembly.instantiate(octets);
+      }
+    })
     .then(({ instance }) => ((editeur = instance.exports), direct && (projet(), history.replaceState(null, "", "?id=" + ici), installer())));
 
   // --- Les applications ----------------------------------------------------------

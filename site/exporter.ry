@@ -64,7 +64,11 @@ fn placer_page(html) = html
   |> replace("width=device-width, initial-scale=1" "width=device-width, initial-scale=1, viewport-fit=cover")
 
 ## Les scripts de FACILE : l'adresse de ses propres fichiers.
-fn placer_script(js) = replace_all(js "([\"'`])/_facile/" "$1{base}/_facile/")
+fn placer_script(js) = veiller(replace_all(js "([\"'`])/_facile/" "$1{base}/_facile/"))
+
+# WebKit oublie parfois de rendre un moteur qu'il a compilé : le même secours que dans une application.
+_compile = "WebAssembly.instantiateStreaming(fetch(WASM_URL), imports)"
+fn veiller(js) = if contains(js _compile) then replace(js _compile "ryflowMoteur(imports)") + "\n" + exige(read_file("crates/ryflow-cli/src/moteur.js") "moteur.js") else js
 
 ## Toutes les adresses entre guillemets : le manifeste, les listes du service worker.
 fn placer_listes(texte) = replace_all(texte "\"/([^\"]*)\"" "\"{base}/$1\"")
