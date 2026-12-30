@@ -24,6 +24,14 @@ enum MiseAJour {
     static let interne = Bundle.main.bundleURL.appending(path: "web").standardizedFileURL
     private static var cherchee = false
 
+    /// Ce fichier est-il dans ce dossier ? Morceau par morceau : le système met une barre à la fin
+    /// d'un dossier qui existe, et pas à celle d'un dossier qui n'existe pas encore.
+    static func contient(_ dossier: URL, _ fichier: URL) -> Bool {
+        let morceaux = { (lieu: URL) in lieu.standardizedFileURL.pathComponents.filter { $0 != "/" } }
+        let la = morceaux(dossier), ici = morceaux(fichier)
+        return ici.count > la.count && ici.starts(with: la)
+    }
+
     private static func reglage(_ nom: String) -> String { Bundle.main.object(forInfoDictionaryKey: nom) as? String ?? "" }
     private static var adresse: String { reglage("RyflowUpdates") }
     /// Ce que cet hôte sait faire : une interface faite pour un autre attend le magasin.
@@ -88,7 +96,7 @@ enum MiseAJour {
         for fichier in contenu.files {
             let la = neuf.appending(path: fichier.path).standardizedFileURL
             total += max(fichier.size, 0)
-            guard fichier.size >= 0, total < 200 << 20, la.path().hasPrefix(neuf.path() + "/"),
+            guard fichier.size >= 0, total < 200 << 20, contient(neuf, la),
                   fichier.sha256.wholeMatch(of: /[0-9a-f]{64}/) != nil
             else { throw Refus.fichier(fichier.path) }
             // Ce qui n'a pas changé ne se télécharge pas.

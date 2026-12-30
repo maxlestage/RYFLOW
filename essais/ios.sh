@@ -45,6 +45,15 @@ vu=$(essai "$debut return [isSecureContext, innerWidth === document.documentElem
 echo "$vu"
 verifier "l'application vit, sans déborder" 'true.*(Prêt|À demander)' "$vu"
 simulateur io "$telephone" screenshot "$2/ios-1.png" || echo "pas de capture"
+# Rien ne sert d'essayer la suite d'une application qui ne vit pas : on dit plutôt ce que l'on voit.
+if [ $echecs -gt 0 ]; then
+  echo "--- ce qu'elle a écrit"; tail -20 "$sortie" | cut -c1-400
+  echo "--- son journal"
+  simulateur spawn "$telephone" log show --last 6m --style compact --predicate 'process == "Application" OR process CONTAINS "WebContent"' 2> /dev/null | grep -iE "error|fail|fault|crash|terminat|denied" | tail -30 | cut -c1-300 || true
+  echo "--- l'écran"
+  sips -Z 260 -s format jpeg -s formatOptions 40 "$2/ios-1.png" --out "$2/ios-petit.jpg" > /dev/null 2>&1 && base64 -i "$2/ios-petit.jpg" | fold -w 200 || true
+  exit 1
+fi
 
 for droit in location microphone; do simulateur privacy "$telephone" grant $droit $id; done
 vu=$(essai "$debut document.querySelector('#situer').click(); return await voir('#dit_locate')")

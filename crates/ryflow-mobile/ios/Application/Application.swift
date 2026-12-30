@@ -165,6 +165,12 @@ final class Page: UIViewController, WKNavigationDelegate, WKUIDelegate {
     }
 
     #if DEBUG
+    /// Une page qui ne s'ouvre pas le dit : un essai muet n'apprend rien.
+    func webView(_ vue: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError erreur: any Error) {
+        print("RYFLOW ESSAI : la page ne s'ouvre pas : \(erreur)")
+        fflush(stdout)
+    }
+
     /// Les essais : `-ryflowEssai "du JavaScript"` s'exécute quand l'application vit, et dit son résultat.
     private func essayer() {
         guard let essai = UserDefaults.standard.string(forKey: "ryflowEssai") else { return }
@@ -194,8 +200,8 @@ final class Fichiers: NSObject, WKURLSchemeHandler {
         let chemin = adresse.path(percentEncoded: false)
         let fichier = racine.appending(path: chemin == "/" ? "index.html" : chemin).standardizedFileURL
         // Rien ne sort du dossier de l'interface.
-        guard fichier.path().hasPrefix(racine.path() + "/"), let tout = try? Data(contentsOf: fichier, options: .mappedIfSafe) else {
-            repondre(tache, adresse, 404, [:], Data())
+        guard MiseAJour.contient(racine, fichier), let tout = try? Data(contentsOf: fichier, options: .mappedIfSafe) else {
+            repondre(tache, adresse, 404, ["Content-Type": "text/plain; charset=utf-8"], Data())
             return
         }
         var entetes = ["Content-Type": Self.genres[fichier.pathExtension] ?? "application/octet-stream", "Cache-Control": "no-cache"]
