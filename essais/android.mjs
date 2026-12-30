@@ -166,10 +166,18 @@ const fiche = [...adb("shell", `content query --uri ${carnet}/raw_contacts --pro
 for (const [genre, champ, valeur] of [["name", "data1", "Zoe Essai"], ["phone_v2", "data1", "0601020304"]]) {
   adb("shell", `content insert --uri ${carnet}/data --bind raw_contact_id:i:${fiche} --bind mimetype:s:vnd.android.cursor.item/${genre} --bind ${champ}:s:'${valeur}'`);
 }
-await page.click("#presenter");
-await toucher(/Zoe Essai/);
-vu = await reponse("#dit_contact", /Zoe|Annulé/);
-if (/Annulé/.test(vu)) console.log(adb("logcat", "-d", "-t", "4000").split("\n").filter((l) => /START u0|contacts.*(Activity|finish|result)|ActivityTaskManager/i.test(l)).slice(-25).join("\n"));
+const choisir = async () => {
+  await page.click("#presenter");
+  await toucher(/Zoe Essai/);
+  return reponse("#dit_contact", /Zoe|Annulé/);
+};
+vu = await choisir();
+if (/Annulé/.test(vu)) {
+  // À sa toute première ouverture, l'application Contacts demande ses permissions, se relance, et perd la question.
+  console.log("  Contacts s'ouvrait pour la première fois : on recommence");
+  await attendre(1500);
+  vu = await choisir();
+}
 dit("on choisit une personne, sans donner tout le carnet", /Zoe Essai.*06/.test(vu), vu);
 
 // Dix allers-retours de suite : rien ne se fige, et l'écran répond toujours.
