@@ -24,7 +24,7 @@ jobs:
           - { cible: ios, machine: macos-26-intel, api: intel }
     name: ${{ matrix.cible }} ${{ matrix.api }}
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: ${{ matrix.api == 'intel' && 120 || 60 }}
+    timeout-minutes: ${{ matrix.cible == 'ios' && 120 || 60 }}
     concurrency:
       group: mobile-${{ matrix.cible }}${{ matrix.api }}-${{ github.ref }}
       # Un Mac se fait attendre longtemps : un essai iOS commencé va jusqu'au bout.
@@ -147,9 +147,10 @@ jobs:
 
       - name: Essayer dans un simulateur d'iPhone
         if: matrix.cible == 'ios'
-        timeout-minutes: ${{ matrix.api == 'intel' && 75 || 20 }}
+        timeout-minutes: 75
         env:
-          RYFLOW_LENTEUR: ${{ matrix.api == 'intel' && 4 || 1 }}
+          # Même un Mac récent peut mettre six minutes à démarrer son téléphone.
+          RYFLOW_LENTEUR: 4
         run: |
           mkdir -p captures
           bash essais/ios.sh maj/appareil/build/livrables/*-simulateur.app captures maj
