@@ -35,4 +35,17 @@ Au 95e centile, dans Chromium, sur une machine de GitHub ; un téléphone modest
 
 Le moteur est celui de FACILE, un fichier WebAssembly de 7,4 Mo : l'essentiel de son temps est là. L'écran, lui, est déjà affiché, et ce que l'on touche en attendant n'est pas perdu.
 
+Où passe ce temps, pour `exemples/taches`, sur une machine de développement :
+
+| Étape | Temps |
+| --- | --- |
+| Recevoir et compiler le moteur | 25 ms |
+| `facile_load` : le premier usage du moteur, que le navigateur finit alors de compiler | 60 ms |
+| `facile_load` : lire le programme de l'application, 41 Ko | 45 ms |
+| Dessiner l'écran | 10 ms |
+| Le verre, sans carte graphique | 110 ms |
+
+- Les machines d'essai n'ont pas de carte graphique : le processeur y dessine le verre, et retient le moteur. Ce que gagne un vrai téléphone n'est pas mesuré.
+- Le reste se joue dans FACILE. Une application plus courte se lit plus vite : 15 Ko demandent 30 ms de moins.
+
 Un changement se voit dans `ryflow dev` en 180 à 400 ms selon l'application, et une construction Web prend environ une demi-seconde.
