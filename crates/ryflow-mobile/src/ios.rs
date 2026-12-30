@@ -107,7 +107,7 @@ pub fn ios(project: &Project, web: &Path, icon: Option<&Path>) -> Result<PathBuf
         (
             "clair",
             // Un serveur de cette machine, pour essayer ; jamais dans une application publiée.
-            if updates.is_local() {
+            if project.manifest.is_trial() {
                 "    <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>\n".to_string()
             } else {
                 String::new()

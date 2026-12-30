@@ -89,6 +89,7 @@ key = "3059…"                                    # la clé publique : elle vé
 - Les liens `fr.exemple.carnet:/note/3` ouvrent l'écran `#/note/3`. Avec `site`, les liens https aussi, si votre serveur le confirme (`assetlinks.json` pour Android).
 - Le geste Retour va à l'écran d'avant, puis quitte. Les barres du système, l'encoche et le clavier ne couvrent rien.
 - La taille du texte, le mode sombre et la réduction des animations sont ceux de l'appareil.
+- Pour essayer avec un serveur de votre machine, `site = "http://localhost:4000/"` marche avec `--profile debug` seulement ; sur un téléphone Android branché, `adb reverse tcp:4000 tcp:4000` le relie.
 - Les demandes à `/api/...` partent vers `site`, par l'hôte : il n'y a pas de règle CORS à ouvrir. Le cookie d'une connexion est gardé par le système ; l'interface ne le voit pas.
 - Une notification prévue survit à la fermeture de l'application et au redémarrage du téléphone.
 

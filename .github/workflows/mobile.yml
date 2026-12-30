@@ -88,13 +88,16 @@ jobs:
             [ "$attente" = 0 ] && exit 1
             sleep "$attente"
           done
-          cd ../../exemples/appareil
+          cd ../..
+          bash essais/comptes.sh ecrire maj
+          (cd maj/comptes && ../../target/release/ryflow build --target ${{ matrix.cible }} --profile debug)
+          cd exemples/appareil
           ../../target/release/ryflow build --target ${{ matrix.cible }}
           ls -la build/livrables ../../maj/appareil/build/livrables
 
       - name: Essayer dans un émulateur Android
         if: matrix.cible == 'android'
-        timeout-minutes: 25
+        timeout-minutes: 32
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
@@ -128,9 +131,10 @@ jobs:
             # Suivi dès le début : un système figé ne le donnerait plus.
             adb logcat -b main,system,crash,kernel > captures/journal.txt 2>&1 &
           }
+          bash essais/comptes.sh servir maj > captures/comptes.txt 2>&1 &
           # Un contrôle raté est un échec. On ne recommence, une fois, que si Android lui-même ne répond plus.
           for tour in 1 2; do
-            if allumer && node essais/android.mjs captures maj; then exit 0; fi
+            if allumer && node essais/android.mjs captures maj && adb install -r maj/comptes/build/livrables/*-essai.apk && node essais/comptes-android.mjs; then exit 0; fi
             vivant=$(timeout 20 adb shell echo oui 2>/dev/null | tr -d '\r' || true)
             echo "--- l'émulateur"; tail -25 captures/emulateur.log
             echo "--- l'application"; grep -E "ryflow|FATAL|ANR|lowmemorykiller" captures/journal.txt | tail -40 | cut -c1-250 || true
@@ -153,7 +157,8 @@ jobs:
           RYFLOW_LENTEUR: 4
         run: |
           mkdir -p captures
-          bash essais/ios.sh maj/appareil/build/livrables/*-simulateur.app captures maj
+          bash essais/comptes.sh servir maj > captures/comptes.txt 2>&1 &
+          bash essais/ios.sh maj/appareil/build/livrables/*-simulateur.app captures maj maj/comptes/build/livrables/*-simulateur.app
 
       - uses: actions/upload-artifact@v7
         if: always()

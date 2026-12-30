@@ -202,17 +202,11 @@ impl Updates {
         self.address.is_empty()
     }
 
-    /// Un serveur de cette machine, pour essayer.
-    pub fn is_local(&self) -> bool {
-        self.address.starts_with(LOCAL)
-    }
-
     fn validate(&self) -> Result<()> {
         if *self == Updates::default() {
             return Ok(());
         }
-        let port = self.address.strip_prefix(LOCAL).and_then(|rest| rest.strip_suffix('/'));
-        if !is_site(&self.address) && port.and_then(|p| p.parse::<u16>().ok()).is_none() {
+        if !is_site(&self.address) && !is_here(&self.address) {
             return Err(Error::Invalid(format!(
                 "updates.address : « {} » n'est pas l'adresse d'un dossier, comme https://exemple.fr/maj/, avec la barre de fin",
                 self.address
@@ -286,6 +280,11 @@ impl Profile {
 }
 
 impl Manifest {
+    /// L'application parle-t-elle à un serveur de cette machine ? C'est bon pour l'essayer, pas pour la publier.
+    pub fn is_trial(&self) -> bool {
+        is_here(&self.app.site) || is_here(&self.updates.address)
+    }
+
     /// Le manifeste d'une application neuve.
     pub fn new(id: AppId, name: impl Into<String>) -> Result<Manifest> {
         Ok(Manifest {
@@ -346,7 +345,7 @@ impl Manifest {
         if self.app.description.chars().count() > 300 || self.app.description.chars().any(char::is_control) {
             return Err(Error::Invalid("app.description a 300 caractères au plus, sur une ligne".to_string()));
         }
-        if !self.app.site.is_empty() && !is_site(&self.app.site) {
+        if !self.app.site.is_empty() && !is_site(&self.app.site) && !is_here(&self.app.site) {
             return Err(Error::Invalid(format!(
                 "app.site : « {} » n'est pas l'adresse d'un dossier, comme https://exemple.fr/carnet/, avec la barre de fin",
                 self.app.site
@@ -406,6 +405,11 @@ impl Manifest {
     pub fn to_toml(&self) -> Result<String> {
         toml::to_string(self).map_err(|e| Error::Invalid(e.to_string()))
     }
+}
+
+/// L'adresse d'un serveur de cette machine, comme `http://localhost:4000/`.
+fn is_here(address: &str) -> bool {
+    address.strip_prefix(LOCAL).and_then(|rest| rest.strip_suffix('/')).is_some_and(|port| port.parse::<u16>().is_ok())
 }
 
 /// L'adresse d'un dossier en https : un serveur, puis un chemin simple qui finit par `/`.

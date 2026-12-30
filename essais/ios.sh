@@ -1,6 +1,6 @@
 #!/bin/bash
 # L'exemple « appareil », dans le simulateur d'un iPhone : chaque capacité, par son hôte natif.
-#   essais/ios.sh APPLICATION.app DOSSIER_DES_CAPTURES [MISES_À_JOUR]
+#   essais/ios.sh APPLICATION.app DOSSIER_DES_CAPTURES [MISES_À_JOUR [COMPTES.app]]
 set -euo pipefail
 # Rien n'attend sans fin : une commande du simulateur a 60 secondes, son démarrage 6 minutes.
 borne() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }
@@ -40,6 +40,7 @@ verifier() { # nom, motif attendu, vu
 }
 debut='const dort = (n) => new Promise((f) => setTimeout(f, n)); const voir = async (s) => { for (let i = 0; i < 100 * FOIS; i++) { const e = document.querySelector(s); if (e) return e.innerText; await dort(200); } return "rien pour " + s; }; await voir("[data-live]"); await dort(1500);'
 debut=${debut//FOIS/$fois}
+vivre=$debut
 # Ce que l'appareil sait faire s'écrit après l'écran : chaque contrôle attend sa réponse.
 debut+=" const info = () => (document.querySelector('#info') || {}).innerText; for (let i = 0; i < 100 * $fois && !(info() && document.querySelector('.r-badge')); i++) await dort(200);"
 
@@ -100,5 +101,21 @@ fi
 simulateur openurl "$telephone" "$id:/rappel" || true
 sleep 3
 simulateur io "$telephone" screenshot "$2/ios-2.png" || echo "pas de capture"
+# Des comptes et leur serveur, servi par essais/comptes.sh : la connexion passe par l'hôte natif.
+if [ -n "${4:-}" ]; then
+  simulateur terminate "$telephone" $id > /dev/null 2>&1 || true
+  simulateur install "$telephone" "$4"
+  id=app.comptes
+  vivre+=" const titre = async (mot) => { for (let i = 0; i < 100 * $fois; i++) { if (document.querySelector('h1')?.innerText.includes(mot)) return true; await dort(200); } return document.querySelector('main').innerText; };"
+  vivre+=" const note = async () => { for (let i = 0; i < 100 * $fois; i++) { if (document.querySelector('main').innerText.includes('Du pain')) return 'sa note'; await dort(200); } return 'pas de note'; };"
+  vivre+=" const ecrire = async (ou, texte) => { await voir(ou); const e = document.querySelector(ou); e.value = texte; e.dispatchEvent(new Event('input', { bubbles: true })); await dort(300); };"
+  vu=$(essai "$vivre const la = await titre('Se connecter'); location.hash = '#/creer'; await ecrire('#nom', 'Ana'); await ecrire('#email', 'ana' + Date.now() + '@exemple.fr'); await ecrire('#secret', 'une phrase bien longue'); document.querySelector('#valider').click(); const entre = await titre('Bonjour Ana'); if (entre !== true) return la + ' ' + entre; await ecrire('#texte', 'Du pain'); document.querySelector('#ajouter').click(); const n = await note(); await dort(3000); return la + ' ' + entre + ' ' + n")
+  verifier "elle s'inscrit, et sa note est chez elle" 'true true sa note' "$vu"
+  vu=$(essai "$vivre return await titre('Bonjour Ana') + ' ' + await note()")
+  verifier "fermée puis rouverte, elle est toujours connectée" 'true sa note' "$vu"
+  essai "$vivre await titre('Bonjour Ana'); document.querySelector('#sortir').click(); await titre('Se connecter'); await dort(3000); return 'sortie'" > /dev/null
+  vu=$(essai "$vivre return await titre('Se connecter')")
+  verifier "sortie, elle le reste" 'true' "$vu"
+fi
 if [ $echecs -gt 0 ]; then echo "$echecs échec(s)"; exit 1; fi
 echo "iOS : tout marche"
