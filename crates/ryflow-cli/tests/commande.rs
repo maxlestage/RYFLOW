@@ -121,6 +121,27 @@ fn dev_sert_puis_refait_la_page() -> Outcome {
     Ok(())
 }
 
+/// Un changement fait pendant que l'application se construit se voit aussi.
+#[test]
+fn dev_ne_perd_pas_un_changement_du_demarrage() -> Outcome {
+    let project = project("tot")?;
+    let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ryflow"));
+    command.args(["dev", "--port", &port.to_string()]).current_dir(&project).stdout(Stdio::null()).stderr(Stdio::null());
+    let mut dev = command.spawn()?;
+    // La page construite est écrite, et rien ne la sert encore.
+    let built = (0..400).any(|_| {
+        std::thread::sleep(Duration::from_millis(25));
+        project.join("build/server/app.ry").is_file()
+    });
+    write_view(&project, "ui.heading(\"Pendant\")")?;
+    let seen = wait_for(port, "<h1 tabindex=\"-1\">Pendant</h1>");
+    Command::new("kill").arg(dev.id().to_string()).status()?;
+    dev.wait()?;
+    assert!(built && seen, "construite : {built}, vue : {seen}");
+    Ok(())
+}
+
 fn wait_for(port: u16, expected: &str) -> bool {
     (0..200).any(|_| {
         std::thread::sleep(Duration::from_millis(100));

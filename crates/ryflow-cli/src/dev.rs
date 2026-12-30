@@ -44,6 +44,8 @@ pub fn until_asked() -> Result<Arc<AtomicBool>> {
 /// Sert l'application jusqu'à `stop`, et dit où elle en est à chaque changement.
 pub fn run(project: &Project, port: u16, purpose: web::Purpose, stop: &AtomicBool, tell: impl Fn(&Status)) -> Result<()> {
     let mut status = Status::default();
+    // Vu avant de construire : ce qui change pendant le démarrage se refait, au lieu de se perdre.
+    let mut before = snapshot(project);
     // Une erreur dès le départ n'arrête que `ryflow dev` : le Studio est là pour la corriger.
     let mut child = match make(project, purpose) {
         Ok(()) => {
@@ -57,7 +59,6 @@ pub fn run(project: &Project, port: u16, purpose: web::Purpose, stop: &AtomicBoo
         }
     };
     tell(&status);
-    let mut before = snapshot(project);
     while !stop.load(Ordering::SeqCst) {
         if let Some(Ok(Some(ended))) = child.as_mut().map(|c| c.0.try_wait()) {
             return Err(Error::tool(FACILE.name, format!("le serveur s'est arrêté ({ended})")));
