@@ -83,7 +83,8 @@ if [ -n "${3:-}" ]; then
   mkdir -p "$3/serveur"
   python3 -m http.server 8099 --bind 127.0.0.1 --directory "$3/serveur" > "$2/miseajour.txt" 2>&1 &
   serveur=$!
-  version="$debut await dort(ATTENTE); return document.querySelector('#info').innerText"
+  # Sa version s'écrit quand l'appareil a répondu : on l'attend, puis on laisse le temps d'une mise à jour.
+  version="$debut const info = () => document.querySelector('#info').innerText; for (let i = 0; i < 100 * $fois && !info(); i++) await dort(200); await dort(ATTENTE); return info()"
   recevoir() { rm -rf "$2/serveur/"*; cp -r "$2/$1/." "$2/serveur/"; essai "${version/ATTENTE/$((8000 * fois))}" > /dev/null; }
   recevoir fausse "$3"
   vu=$(essai "${version/ATTENTE/500}")
