@@ -63,7 +63,13 @@ vu=$(essai "$debut document.querySelector('#situer').click(); return await voir(
 verifier "se situer" '48[.]86, 2[.]35' "$vu"
 vu=$(essai "$debut document.querySelector('#copier').click(); return await voir('#dit_copy')")
 verifier "copier" 'Copié' "$vu"
-verifier "le texte est dans le presse-papiers" 'écrite en RYTHME' "$(simulateur pbpaste "$telephone" || true)"
+# Un Mac lent rend le presse-papiers du téléphone avec un peu de retard.
+for _ in 1 2 3 4 5; do
+  vu=$(simulateur pbpaste "$telephone" || true)
+  [ -n "$vu" ] && break
+  sleep 2
+done
+verifier "le texte est dans le presse-papiers" 'écrite en RYTHME' "$vu"
 vu=$(essai "$debut document.querySelector('#enregistrer').click(); return await voir('#dit_record') + ' ' + (document.querySelector('audio')?.src ?? '').slice(0, 30)")
 verifier "enregistrer" 'Écoutez|ne sait pas' "$vu"
 echo "$vu"
