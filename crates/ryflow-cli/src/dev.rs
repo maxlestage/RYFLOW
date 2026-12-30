@@ -3,11 +3,12 @@ use crate::{server, web};
 use ryflow_core::{Dependency, Error, FACILE, MANIFEST_FILE, Profile, Project, Result};
 use std::collections::BTreeMap;
 use std::fs;
+use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
 /// Où en est l'application que l'on change.
 #[derive(Debug, Clone, Default)]
@@ -96,7 +97,17 @@ fn start(project: &Project, port: u16) -> Result<Server> {
     command.args(["serve", server::FOLDER]).current_dir(project.root()).env("PORT", port.to_string());
     // Ailleurs, FACILE lit les fichiers une seule fois : la page reprendrait l'ancien programme.
     command.env("FACILE_ENV", "development");
-    Ok(Server(FACILE.spawn(&mut command)?))
+    let mut server = Server(FACILE.spawn(&mut command)?);
+    // Dit prêt trop tôt, le Studio ouvrirait une page que rien ne sert encore, et qui resterait vide.
+    let place = SocketAddr::from(([127, 0, 0, 1], port));
+    let patience = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < patience && matches!(server.0.try_wait(), Ok(None)) {
+        if TcpStream::connect_timeout(&place, Duration::from_millis(100)).is_ok() {
+            break;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    Ok(server)
 }
 
 /// Ce dont dépend le serveur : ni `src` ni `assets`.
