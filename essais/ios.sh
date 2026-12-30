@@ -114,8 +114,9 @@ if [ -n "${4:-}" ]; then
   vu=$(essai "$vivre return await titre('Bonjour Ana') + ' ' + await note()")
   verifier "fermée puis rouverte, elle est toujours connectée" 'true sa note' "$vu"
   essai "$vivre await titre('Bonjour Ana'); document.querySelector('#sortir').click(); await titre('Se connecter'); await dort(3000); return 'sortie'" > /dev/null
-  vu=$(essai "$vivre return await titre('Se connecter')")
-  verifier "sortie, elle le reste" 'true' "$vu"
+  # Seul, un vrai s'écrit `1` sur iPhone : on le met dans une phrase.
+  vu=$(essai "$vivre return 'dehors ' + await titre('Se connecter')")
+  verifier "sortie, elle le reste" 'dehors true' "$vu"
 fi
 if [ $echecs -gt 0 ]; then echo "$echecs échec(s)"; exit 1; fi
 echo "iOS : tout marche"
