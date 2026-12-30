@@ -40,6 +40,8 @@ verifier() { # nom, motif attendu, vu
 }
 debut='const dort = (n) => new Promise((f) => setTimeout(f, n)); const voir = async (s) => { for (let i = 0; i < 100 * FOIS; i++) { const e = document.querySelector(s); if (e) return e.innerText; await dort(200); } return "rien pour " + s; }; await voir("[data-live]"); await dort(1500);'
 debut=${debut//FOIS/$fois}
+# Ce que l'appareil sait faire s'écrit après l'écran : chaque contrôle attend sa réponse.
+debut+=" const info = () => (document.querySelector('#info') || {}).innerText; for (let i = 0; i < 100 * $fois && !(info() && document.querySelector('.r-badge')); i++) await dort(200);"
 
 vu=$(essai "$debut return [isSecureContext, innerWidth === document.documentElement.scrollWidth, ...[...document.querySelectorAll('.r-badge')].map((e) => e.innerText)].join('|')")
 echo "$vu"
@@ -83,8 +85,7 @@ if [ -n "${3:-}" ]; then
   mkdir -p "$3/serveur"
   python3 -m http.server 8099 --bind 127.0.0.1 --directory "$3/serveur" > "$2/miseajour.txt" 2>&1 &
   serveur=$!
-  # Sa version s'écrit quand l'appareil a répondu : on l'attend, puis on laisse le temps d'une mise à jour.
-  version="$debut const info = () => document.querySelector('#info').innerText; for (let i = 0; i < 100 * $fois && !info(); i++) await dort(200); await dort(ATTENTE); return info()"
+  version="$debut await dort(ATTENTE); return info()"
   recevoir() { rm -rf "$2/serveur/"*; cp -r "$2/$1/." "$2/serveur/"; essai "${version/ATTENTE/$((8000 * fois))}" > /dev/null; }
   recevoir fausse "$3"
   vu=$(essai "${version/ATTENTE/500}")
