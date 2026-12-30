@@ -112,6 +112,61 @@ vu = adb("shell", "dumpsys", "activity", "activities");
 dit("le menu Partager s'ouvre", /ChooserActivity|ResolverActivity|intentresolver/.test(vu), "fermé");
 adb("shell", "input", "keyevent", "KEYCODE_BACK");
 
+// Ce que le système montre par-dessus l'application : on y touche ce qu'une personne y toucherait.
+const ecran = () => {
+  try {
+    adb("shell", "uiautomator", "dump", "/sdcard/ecran.xml");
+    return [...adb("shell", "cat", "/sdcard/ecran.xml").matchAll(/<node [^>]*>/g)].map(([n]) => {
+      const de = (nom) => new RegExp(` ${nom}="([^"]*)"`).exec(n)?.[1] ?? "";
+      return { mots: `${de("text")} ${de("content-desc")}`.trim(), paquet: de("package"), actif: de("enabled") === "true", bornes: de("bounds").match(/\d+/g)?.map(Number) };
+    });
+  } catch {
+    return [];
+  }
+};
+const toucher = async (motif) => {
+  for (let i = 0; i < 12; i++) {
+    const la = ecran().find((n) => motif.test(n.mots) && n.actif && n.paquet !== ID && n.bornes);
+    if (la) {
+      const [g, h, d, b] = la.bornes;
+      adb("shell", "input", "tap", String((g + d) >> 1), String((h + b) >> 1));
+      return true;
+    }
+    await attendre(1000);
+  }
+  console.log("  à l'écran :", ecran().map((n) => n.mots).filter(Boolean).join(" | ").slice(0, 600));
+  return false;
+};
+const reponse = async (ou, motif) => {
+  await page.waitForFunction(([o, m]) => new RegExp(m).test(document.querySelector(o)?.innerText ?? ""), [ou, motif.source], { polling: 200, timeout: 20000 }).catch(() => {});
+  return (await page.locator(ou).count()) ? page.innerText(ou) : "rien";
+};
+page = await ouvrir();
+adb("shell", "rm -f /sdcard/Download/ryflow*.txt");
+await page.click("#donner");
+await toucher(/^(save|enregistrer)$/i);
+vu = [await reponse("#dit_file", /Rangé/), adb("shell", "cat /sdcard/Download/ryflow*.txt 2>&1 || true")];
+dit("un fichier se range où l'on veut", /Rangé/.test(vu[0]) && vu[1].includes("RYTHME"), vu);
+await page.click("#choisir");
+await toucher(/^ryflow.*[.]txt/i);
+vu = await reponse("#dit_file", /ryflow.*txt/);
+dit("il se rouvre dans l'application", /ryflow.*txt/.test(vu), vu);
+await page.click("#donner");
+await attendre(2500);
+adb("shell", "input", "keyevent", "KEYCODE_BACK");
+vu = await reponse("#dit_file", /Annulé/);
+dit("renoncer à ranger se dit", /Annulé/.test(vu), vu);
+const carnet = "content://com.android.contacts";
+adb("shell", `content insert --uri ${carnet}/raw_contacts --bind account_type:n: --bind account_name:n:`);
+const fiche = [...adb("shell", `content query --uri ${carnet}/raw_contacts --projection _id`).matchAll(/_id=(\d+)/g)].at(-1)?.[1];
+for (const [genre, champ, valeur] of [["name", "data1", "Zoe Essai"], ["phone_v2", "data1", "0601020304"]]) {
+  adb("shell", `content insert --uri ${carnet}/data --bind raw_contact_id:i:${fiche} --bind mimetype:s:vnd.android.cursor.item/${genre} --bind ${champ}:s:'${valeur}'`);
+}
+await page.click("#presenter");
+await toucher(/Zoe Essai/);
+vu = await reponse("#dit_contact", /Zoe/);
+dit("on choisit une personne, sans donner tout le carnet", /Zoe Essai.*06/.test(vu), vu);
+
 // Dix allers-retours de suite : rien ne se fige, et l'écran répond toujours.
 page = await ouvrir();
 let tours = 0;
